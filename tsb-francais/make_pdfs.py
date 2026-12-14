@@ -133,6 +133,31 @@ def convert(md_path, pdf_path, meta):
                     in_table = False
             s = line.strip()
             pdf.set_x(pdf.l_margin)
+            import re as _re
+            parts = _re.split(r'(\[img:[^\]]+\])', s)
+            if any(p.startswith("[img:") for p in parts):
+                for part in parts:
+                    if part.startswith("[img:"):
+                        img_line = part
+                        # render image via same logic
+                        class _L: pass
+                        # inline image render
+                        import os as _os
+                        from PIL import Image as _Image
+                        ipath = _os.path.join("/workspace/tsb-francais", img_line[5:-1])
+                        if _os.path.exists(ipath):
+                            im = _Image.open(ipath); w, h = im.size
+                            disp_w = pdf.epw; disp_h = disp_w * h / w
+                            if disp_h > 90:
+                                disp_h = 90; disp_w = disp_h * w / h
+                            if pdf.get_y() + disp_h > pdf.page_break_trigger:
+                                pdf.add_page()
+                            pdf.image(ipath, x=pdf.l_margin + (pdf.epw - disp_w) / 2, w=disp_w, h=disp_h)
+                            pdf.ln(disp_h + 2)
+                    elif part.strip():
+                        pdf.set_font("helvetica", "", 10)
+                        pdf.multi_cell(0, 5.4, S(part.strip()))
+                continue
             if not s:
                 pdf.ln(1.5)
                 continue
@@ -159,6 +184,26 @@ def convert(md_path, pdf_path, meta):
                 x = pdf.get_x()
                 pdf.cell(5, 5.4, S("•"))
                 pdf.multi_cell(0, 5.4, S(s[2:]))
+            elif s.startswith("[img:"):
+                import os as _os
+                from PIL import Image as _Image
+                ipath = _os.path.join("/workspace/tsb-francais", s[5:-1])
+                if _os.path.exists(ipath):
+                    im = _Image.open(ipath)
+                    w, h = im.size
+                    disp_w = pdf.epw
+                    disp_h = disp_w * h / w
+                    max_h = 90
+                    if disp_h > max_h:
+                        disp_h = max_h
+                        disp_w = disp_h * w / h
+                    if pdf.get_y() + disp_h > pdf.page_break_trigger:
+                        pdf.add_page()
+                    pdf.image(ipath, x=pdf.l_margin + (pdf.epw - disp_w) / 2, w=disp_w, h=disp_h)
+                    pdf.ln(disp_h + 2)
+                else:
+                    pdf.set_font("helvetica", "I", 9)
+                    pdf.multi_cell(0, 5, S("[Image : voir PDF original]"))
             elif s.startswith("[image]"):
                 pdf.set_font("helvetica", "I", 9)
                 pdf.set_text_color(120, 120, 120)
