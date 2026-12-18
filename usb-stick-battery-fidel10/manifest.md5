@@ -1,0 +1,14 @@
+888255b0edfea0eb6e9c8674d404da5a  backup/AppHomeScreen/qml_eco3.0/HomeScreen/QHMI_HomeScreenMain_Advanced.qml
+96b4eff718b3250a695c065af88d40ed  payload/assets/battery/battery_icon_d.png
+de34ee279568c0f23881859771783e6e  payload/assets/battery/battery_icon_n.png
+515379fb5a6d04a0457b847c7d0d2ae6  payload/bin/battery_daemon
+e8799c9a880281e67b76c19a6a4e75c3  payload/hello_base.md5
+1683e172826373292ded161c5f9df623  payload/lib/install_io.sh
+f9197ce2dc119a56a13125e56cb68164  payload/qml/AppHomeScreen/qml_eco3.0/component/BatterySwitch.qml
+d88a205f3b309932fb982b33c0d34b6e  payload/qml/AppHomeScreen/qml_eco3.0/component/BatteryTile.qml
+50ecb32477c6e7188ede7851e3a940bf  payload/qml/AppHomeScreen/qml_eco3.0/HomeScreen/BatteryPage.qml
+58b951e226275d2b1cc16dba64c5cdbd  payload/qml/AppHomeScreen/qml_eco3.0/HomeScreen/QHMI_HomeScreenMain_Advanced.hello.qml
+e606727ca6c0c30a95f6350844f5ee31  payload/qml/AppHomeScreen/qml_eco3.0/HomeScreen/QHMI_HomeScreenMain_Advanced.hello_wifi.qml
+8804a5bfe4bf0dce6a1a6df6668ff215  payload/qml/AppHomeScreen/qml_eco3.0/HomeScreen/QHMI_HomeScreenMain_Advanced.qml
+f19e96c3f77dc357ab3344d18f530fcc  payload/qml/AppHomeScreen/qml_eco3.0/HomeScreen/QHMI_HomeScreenMain_Advanced.wifi.qml
+53f41d25cde08a01864f11ad347eebde  payload/systemd/battery-daemon.service
