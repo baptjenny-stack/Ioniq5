@@ -1,11 +1,27 @@
 # Ioniq5
 
-Bulletins techniques Hyundai (TSB) traduits en français — Hyundai Ioniq 5 (NE1).
+## Sous-projets écran (gen5w)
 
-## Contenu (branche `vibe/tsb-francais-*`)
+Tweaks de l'écran d'accueil Hyundai Ioniq 5 (HMC PRM/gen5,
+`AppHomeScreen` / `qml_eco3.0`), un dossier par sous-projet.
+
+| Dossier | Projet | Description |
+|---|---|---|
+| [`tuile-batterie/`](tuile-batterie/) | Tuile + page Batterie | Tuile d'accueil (température + puissance temps réel) et sous-menu Batterie : graphes T°/puissance, session, coût, preheat, trappe. Daemon `127.0.0.1:8088`. |
+| [`icone-dc-ui/`](icone-dc-ui/) | Icône charge DC UI | Indicateur « DC xxx kW » dans la barre du haut, dégradé orange/rouge défilant, visible uniquement pendant une charge rapide DC. |
+
+Chaque dossier contient son `README.md` détaillé (comportement, fichiers,
+injection, état). Les QML s'installent dans
+`/app/share/AppHomeScreen/qml_eco3.0/` — voir `tuile-batterie/scripts/install.sh`
+pour le rituel d'injection (test anti-écran-noir, md5, remount, relance UI).
+
+## Bulletins techniques Hyundai (TSB) traduits en français — Ioniq 5 (NE1)
+
+Contenu (branche `vibe/tsb-francais-*`) :
 - `tsb-francais/` : 6 bulletins traduits en PDF (chaîne T9Q + campagnes liées TAF/9A1), sources `.md` et script de génération.
 
-## Bulletins (originaux NHTSA, anglais)
+Bulletins (originaux NHTSA, anglais) :
+
 | TSB | NHTSA | Sujet |
 |---|---|---|
 | 22-01-094H | 10228645 | T9Q original — Battery Conditioning (déc. 2022) |

@@ -1,0 +1,138 @@
+# Ioniq 5 — tuile + sous-menu « Batterie » (état final V1)
+
+Tuile et sous-menu Batterie pour l'écran d'accueil Hyundai Ioniq 5
+(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État final V1** : identique
+bit à bit à l'état injecté sur la voiture (md5 vérifiés), avec la tuile
+Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
+
+![Page Batterie — jour, en charge AC](visuel/capture_jour.png)
+
+![Page Batterie — nuit (thème sombre, boxes grisées)](visuel/capture_nuit.png)
+
+## Contenu
+
+| Fichier | Rôle |
+|---|---|
+| `qml/HomeScreen/QHMI_HomeScreenMain_Advanced.qml` | Lanceur d'accueil : notre tuile Batterie sur les 3 pages, à la place de battery SCOURGE |
+| `qml/HomeScreen/main.qml` | main.qml déployé : calque icônes wifi + indicateur « DC xxx kW » dans la barre du haut |
+| `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test de l'indicateur DC : affiché en permanence, valeur figée 230 kW |
+| `qml/component/BatterieTile.qml` | Tuile de l'écran d'accueil (label « Batterie », valeurs T° + kW) |
+| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge |
+| `qml/component/battmon/BattMon.qml` | Collecte temps réel (daemon `127.0.0.1:8088`), estimations, historiques |
+| `qml/component/battmon/qmldir` | Déclaration du singleton BattMon |
+| `qml/component/battmon/ioniq5_model_small.png` | Image véhicule de la box coût |
+| `qml/component/battmon/ioniq5_wire_bg.png` | Fond d'écran filaire de la page (masqué la nuit) |
+| `scripts/install.sh` | Test anti-écran-noir puis injection (wifi ou hotspot) |
+| `visuel/` | Captures jour/nuit, GIF d'animation de charge, visuels icône charge DC (dégradé défilant) |
+| `ETAT_FINAL.md` | Journal complet des versions v11 → v30 (tests, injections, md5, backups) |
+
+## Fonctions
+
+- **Tuile d'accueil « Batterie »** : température et puissance en temps réel,
+  ouvre le sous-menu.
+- **Indicateur charge DC dans la barre du haut** : « DC xxx kW » en dégradé
+  orange/rouge défilant (vague diagonale, bouclage sans saut), visible
+  uniquement pendant une charge rapide DC (`BattMon.chgDC` + puissance valide
+  du daemon 8088). Même calque que les icônes wifi d'état (`main.qml`).
+
+![Icône charge DC (dégradé orange/rouge défilant)](visuel/icone_charge_dc.gif)
+- **Température batterie** : graphe 2 h horodaté, couleur thermique,
+  remplissage dégradé sous la courbe (style mini-graphe SOC) ; **ETA consigne
+  preheat 21 °C** pendant le preheat effectif.
+- **Puissance de recharge** : graphe 10 min en silhouette dégradée + ligne de
+  crête (AC teal / DC bleu), gestion des trous de collecte.
+- **Session** : temps, énergie, puissance moyenne, estimés 80 % / 100 % ;
+  en AC, décompte temps réel depuis le début de session + heure de fin
+  estimée dans la ligne de statut.
+- **Coût estimé** : molettes « capsule » prix du kW (dégradé
+  #1FB3A0/#1EC1D1/#13B1E1), voiture filaire, badge de charge animé
+  (voir `visuel/animation_charge.gif`).
+- **Preheat batterie** : bouton + machine d'états complète (arrêté / envoi… /
+  demandée / démarrage / préparation / actif / arrêt… / non confirmé /
+  service indisponible), pastille et texte colorés jour et nuit.
+- **Trappe de charge** : ouverture/fermeture via le daemon.
+- **Kill log** : purge des historiques temps réel.
+- **Thème jour/nuit** (thème auto de la voiture) : jour = fond filaire
+  visible, boxes blanches 80 % ; nuit = fond masqué et boxes / boutons /
+  chips en **gris #B4B4B4** (anti-éblouissement conducteur, textes noirs
+  lisibles).
+
+![Animation de charge (box coût)](visuel/animation_charge.gif)
+
+## Historique condensé (détail complet dans `ETAT_FINAL.md`)
+
+| Versions | Contenu |
+|---|---|
+| v11–v13 | Page de base : graphes, session, coût, preheat, trappe (dérivé SCOURGE) |
+| v14–v16 | Estimés 80/100 %, heure de fin AC, box coût retravaillée |
+| v17–v20 | Titre €/kW, fond filaire pleine page, gestion jour/nuit, textes noirs |
+| v21–v22 | Recolorisation « Mémos vocaux », SOC permanent horodaté 2 h, mini-graphe SOC, valeurs live en dégradé |
+| v23–v25 | Fond filaire élargi puis niveaux d'éclaircissement ajustés |
+| v24 | Molettes prix du kW en tambours « capsule » |
+| v26 | Remplissages dégradés sous les courbes T° et puissance |
+| v27–v28 | Tuile battery SCOURGE retirée/archivée, notre tuile prend sa place (slot 0 du lanceur) |
+| v29 | Fond filaire niveau B (traits −45 %) |
+| v30 | Nuit : boxes et boutons gris #B4B4B4 (anti-éblouissement) |
+
+## Prérequis
+
+- Le daemon batterie SCOURGE doit être installé et actif sur la voiture
+  (`/rw_data/battery/battery_daemon`, HTTP `127.0.0.1:8088`).
+- Un ordinateur sous Linux/macOS/Windows (Git Bash) avec `ssh`, sur le réseau
+  de la voiture (box maison, port 2222) ou sur le hotspot de la voiture.
+- L'état final suppose la tuile battery SCOURGE retirée (faite par
+  `install.sh`, avec archivage réversible dans `/rw_data/wifi/backup/`).
+
+## Installation (wifi — méthode habituelle)
+
+```bash
+cd ioniq5-tuile-batterie
+./scripts/install.sh
+```
+
+Le script :
+1. teste la voiture sur `car@192.168.1.228:2222` puis le hotspot `car@10.10.0.1:2222` ;
+2. construit une zone de test `/tmp/tuile_test` et lance `qmlscene` offscreen
+   sur la page et la tuile — **verrou anti-écran-noir** : la moindre erreur
+   propre annule l'injection ;
+3. demande `GO` ;
+4. sauvegarde les fichiers en place (`/rw_data/wifi/backup/*.avant-install`),
+   archive puis retire la tuile battery SCOURGE (`*.supprime-install`),
+   pousse les nouveaux (page, lanceur, tuile, battmon), vérifie les md5,
+   remonte la partition en read-only ;
+5. relance l'UI par `kill -15` sur le PID (jamais `killall`) ;
+6. nettoye `/tmp`.
+
+## Installation (clé USB)
+
+Le paquet `package/tuile-batterie-v1.tar.gz` est fait pour être copié sur une
+clé USB. La voiture n'a pas d'auto-exécution USB : l'injection passe toujours
+par SSH depuis un ordinateur. Le rôle de la clé est de transporter le paquet
+(ordinateur sans internet, partage à un autre propriétaire…) :
+
+```bash
+# depuis la clé montée, par exemple /media/usb
+tar xzf /media/usb/tuile-batterie-v1.tar.gz -C /tmp
+cd /tmp/tuile-batterie-v1 && ./scripts/install.sh
+```
+
+## md5 (état final V1, vérifiés sur la voiture)
+
+```
+5ace8229e0825a3b28bd6de06e352360  qml/HomeScreen/QHMI_HomeScreenMain_Advanced.qml
+e86f9fb45272e093d99fcd9ac915bd90  qml/HomeScreen/BatteriePage.qml
+8d264b8089bd0b37b2dbf32ade7bb6d9  qml/component/BatterieTile.qml
+6ad27bd7308c04cf434a5c4a5a681593  qml/component/battmon/BattMon.qml
+afcc645a237caf5734e532c5d78df587  qml/component/battmon/qmldir
+0cb1cc231db4060e38655860276e299b  qml/component/battmon/ioniq5_model_small.png
+e6f8ee518d41bf28edf7682b38a1da22  qml/component/battmon/ioniq5_wire_bg.png
+```
+
+## Origine et licences
+
+Projet dérivé de [SCOURGE](https://github.com/nickles-lee/hkg_SCOURGE)
+(bouton preheat, trappe de charge, machine d'états, daemon, gabarits de
+page/tuile) : ces parties restent sous **AGPL-3.0-only**, comme l'exige la
+licence du projet d'origine. Le reste (courbes, session, coût, décomptes AC,
+gris nocturne) est un travail original. Usage personnel, sans garantie :
+modification non officielle du logiciel de bord, à vos risques et périls.
