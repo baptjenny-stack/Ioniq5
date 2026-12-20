@@ -69,7 +69,7 @@
 
 #include "battery_stats.h"
 
-#define BATTERY_DAEMON_VERSION "2026-12-20.3"
+#define BATTERY_DAEMON_VERSION "2026-12-20.6"
 
 #define IFACE_DEFAULT "can0"
 #define HTTP_PORT 8088
@@ -404,6 +404,8 @@ static char g_stats_export_result[600] = "";
 #define SES_LIST_MAX 64
 
 static const char *g_ses_dir = "/voicememo/battmon";
+/* v4 : prix du kWh pousse par la page (molette), archive dans chaque session */
+static double g_price_eur_kwh = 0.59;
 static int g_ses_keep = SES_KEEP_DEFAULT;
 static int g_ses_fd = -1;
 static char g_ses_file[SES_NAME_MAX] = "";
@@ -1728,9 +1730,11 @@ static size_t build_status(char *buf, size_t sz)
         "\"cable_age_ms\":%lld,\"gear_age_ms\":%lld,"
         "\"temp_byte\":%d,"
         "\"soc_pct\":%.1f,\"soc_valid\":%s,"
+        /* v6 : T° exterieure poussee par la page (POST /env, fraiche 30 s) */
+        "\"ambient_c\":%.1f,\"ambient_valid\":%s,"
         "\"ready\":%s,\"utility\":%s,\"blocked\":%s,\"blocked_reason\":\"%s\","
         "\"dash\":%s,\"factory_nav\":%s,"
-        "\"ver\":\"%s\",\"send_ok\":%d,\"send_fail\":%d,"
+        "\"ver\":\"%s\",\"price_eur_kwh\":%.2f,\"send_ok\":%d,\"send_fail\":%d,"
         "\"last_send\":\"%s:%d\","
         "\"retries\":%d,\"eta_s\":%d,\"message\":\"%s\","
         "\"park\":%s,\"park_known\":%s,\"gear\":%d,"
@@ -1764,11 +1768,15 @@ static size_t build_status(char *buf, size_t sz)
         (long long)(g_park_known ? now_ms() - g_gear_ms : -1),
         g_temp_byte,
         g_soc_raw / 2.0, soc_fresh ? "true" : "false",
+        g_env_ms > 0 && now_ms() - g_env_ms <= 30000 && g_env_ambient_valid
+            ? g_env_ambient_c : -1.0,
+        g_env_ms > 0 && now_ms() - g_env_ms <= 30000 && g_env_ambient_valid
+            ? "true" : "false",
         g_ready ? "true" : "false", g_utility ? "true" : "false",
         blocked ? "true" : "false", blocked_reason(),
         g_dash_override ? "true" : "false",
         g_factory_nav ? "true" : "false",
-        BATTERY_DAEMON_VERSION, g_send_oks, g_send_fails,
+        BATTERY_DAEMON_VERSION, g_price_eur_kwh, g_send_oks, g_send_fails,
         g_last_send_cmd, g_last_send_status,
         g_retries, eta, msg,
         (park_fresh && g_park) ? "true" : "false",
@@ -2672,6 +2680,43 @@ static void ses_dir_path(char *out, size_t n)
     snprintf(out, n, "%s/sessions", g_ses_dir);
 }
 
+/* v4 : persistance du prix du kWh (g_ses_dir/price.txt) */
+static void price_path(char *out, size_t n)
+{
+    snprintf(out, n, "%.500s/price.txt", g_ses_dir);
+}
+
+static void price_save(void)
+{
+    char path[560];
+    char data[32];
+    int m;
+    price_path(path, sizeof(path));
+    m = snprintf(data, sizeof(data), "%.2f\n", g_price_eur_kwh);
+    if (m > 0)
+        (void)write_atomic_file(path, data, (size_t)m, true);
+}
+
+static void price_load(void)
+{
+    char path[560];
+    char buf[32];
+    ssize_t k;
+    int fd;
+    price_path(path, sizeof(path));
+    fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return;
+    k = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (k <= 0) return;
+    buf[k] = '\0';
+    {
+        double p = strtod(buf, NULL);
+        if (isfinite(p) && p >= 0 && p <= 9.99)
+            g_price_eur_kwh = p;
+    }
+}
+
 static void ses_file_path(const char *name, char *out, size_t n)
 {
     snprintf(out, n, "%.500s/sessions/%.95s", g_ses_dir, name);
@@ -2815,11 +2860,12 @@ static void ses_new_session(int64_t now_mono)
     g_ses_last_flush_mono = now_mono;
     g_ses_last_kw_mono = now_mono;
     g_ses_bytes = 0;
-    char hdr[144];
+    char hdr[176];
     snprintf(hdr, sizeof(hdr),
-             "# battmon-session v2 start_epoch_ms=%lld mode=DC "
-             "fields=t_rel_s,soc_pct,kw_dc,batt_min_c\n",
-             (long long)g_ses_start_wall);
+             "# battmon-session v4 start_epoch_ms=%lld mode=DC "
+             "price_eur_kwh=%.2f "
+             "fields=t_rel_s,soc_pct,kw_dc,batt_min_c,out_temp_c\n",
+             (long long)g_ses_start_wall, g_price_eur_kwh);
     (void)ses_append_line(hdr);
     ses_write_state(true, g_ses_start_wall, g_ses_last_wall);
     fprintf(stderr, "battery_daemon: DC session started %s (start %lld)\n",
@@ -2897,12 +2943,15 @@ static void ses_tick(const stats_input_t *in)
             g_ses_last_flush_mono = in->now_ms;
             int64_t rel = wall_ms() - g_ses_start_wall;
             if (rel < 0) rel = 0;
-            char line[96];
-            snprintf(line, sizeof(line), "%.1f,%.1f,%.1f,%.1f\n",
+            /* v6 : 5e champ = T° exterieure poussee par la page (POST /env,
+             * fraiche 30 s) ; -1.0 quand la page n'est pas ouverte. */
+            char line[128];
+            snprintf(line, sizeof(line), "%.1f,%.1f,%.1f,%.1f,%.1f\n",
                      (double)rel / 1000.0,
                      in->soc_valid ? in->soc_pct : -1.0,
                      in->charge_kw_valid ? in->charge_kw : -1.0,
-                     in->batt_valid ? in->batt_min_c : -1.0);
+                     in->batt_valid ? in->batt_min_c : -1.0,
+                     in->ambient_valid ? in->ambient_c : -1.0);
             if (ses_append_line(line)) {
                 g_ses_last_wall = wall_ms();
                 ses_write_state(true, g_ses_start_wall, g_ses_last_wall);
@@ -3010,6 +3059,7 @@ typedef struct {
     double energy_kwh;   /* integration trapezoidale des kW valides */
     double prev_t;       /* temps de l'echantillon precedent (-1 = aucun) */
     double prev_kw;      /* kW de l'echantillon precedent (-1 = invalide) */
+    double price_eur_kwh; /* prix archive dans l'en-tete (-1 = non enregistre) */
 } ses_scan_t;
 
 static void ses_scan_line(const char *line, ses_scan_t *s)
@@ -3018,6 +3068,14 @@ static void ses_scan_line(const char *line, ses_scan_t *s)
         long long hs = 0;
         if (sscanf(line, "# battmon-session v%*d start_epoch_ms=%lld", &hs) == 1)
             s->start = hs;
+        {
+            const char *pk = strstr(line, "price_eur_kwh=");
+            if (pk) {
+                double pv = strtod(pk + 14, NULL);
+                if (isfinite(pv) && pv >= 0 && pv <= 9.99)
+                    s->price_eur_kwh = pv;
+            }
+        }
         return;
     }
     double t = -1, soc = -1, kw = -1, temp = -1;
@@ -3030,11 +3088,12 @@ static void ses_scan_line(const char *line, ses_scan_t *s)
         if (s->soc_first < 0) s->soc_first = soc;
         s->soc_last = soc;
     }
-    /* energie : trapeze entre deux echantillons ; un trou > 1 h
-     * (reprise apres extinction) ne compte pas comme de la charge */
+    /* energie : trapeze entre deux echantillons ; un trou > 180 s
+     * (coupure contact : la charge est physiquement arretee) ne compte
+     * pas comme de la charge — le rejeu l'affiche en pointille */
     if (s->prev_t >= 0 && t > s->prev_t) {
         double dt_h = (t - s->prev_t) / 3600.0;
-        if (dt_h < 1.0) {
+        if (dt_h <= 0.05) {
             if (kw >= 0 && s->prev_kw >= 0)
                 s->energy_kwh += (s->prev_kw + kw) * 0.5 * dt_h;
             else if (kw >= 0)
@@ -3056,6 +3115,7 @@ static bool ses_scan_file(const char *path, ses_scan_t *s)
     s->soc_last = -1;
     s->prev_t = -1;
     s->prev_kw = -1;
+    s->price_eur_kwh = -1;
     char line[160];
     size_t ll = 0;
     char chunk[16384];
@@ -3130,12 +3190,13 @@ static void ses_sessions_reply(int fd)
                           "\"start_epoch_ms\":%lld,\"duration_s\":%lld,"
                           "\"samples\":%d,\"kw_max\":%.1f,"
                           "\"energy_kwh\":%.2f,\"avg_kw\":%.1f,"
-                          "\"soc_start\":%.1f,\"soc_end\":%.1f}",
+                          "\"soc_start\":%.1f,\"soc_end\":%.1f,"
+                          "\"price_eur_kwh\":%.2f}",
                           emitted ? "," : "", names[i],
                           active ? "true" : "false",
                           (long long)s.start, (long long)s.last_rel,
                           s.samples, s.kw_max, s.energy_kwh, avg,
-                          s.soc_first, s.soc_last);
+                          s.soc_first, s.soc_last, s.price_eur_kwh);
         if (n3 <= 0 || (size_t)n3 >= sizeof(out) - off) break;
         off += (size_t)n3;
         emitted++;
@@ -3233,6 +3294,7 @@ static void ses_history_reply(int fd, const char *want_file)
     sc.soc_last = -1;
     sc.prev_t = -1;
     sc.prev_kw = -1;
+    sc.price_eur_kwh = -1;
 
     size_t off = 0;
     int emitted = 0;
@@ -3240,9 +3302,9 @@ static void ses_history_reply(int fd, const char *want_file)
     while (p && *p) {
         char *nl = strchr(p, '\n');
         size_t linelen = nl ? (size_t)(nl - p) : strlen(p);
-        /* 128 : l'en-tete v2 fait ~99 caracteres (epoch 13 chiffres) */
-        if (linelen > 0 && linelen < 128) {
-            char line[128];
+        /* 160 : l'en-tete v4 (avec out_temp_c) fait ~128 caracteres */
+        if (linelen > 0 && linelen < 160) {
+            char line[160];
             memcpy(line, p, linelen);
             line[linelen] = '\0';
             if (line[0] == '#') {
@@ -3256,14 +3318,28 @@ static void ses_history_reply(int fd, const char *want_file)
                     if (strcmp(name, st_file) != 0 || st_start <= 0)
                         st_start = hstart;
                 }
+                /* v4 : prix archive dans l'en-tete */
+                {
+                    const char *pk = strstr(line, "price_eur_kwh=");
+                    if (pk) {
+                        double pv = strtod(pk + 14, NULL);
+                        if (isfinite(pv) && pv >= 0 && pv <= 9.99)
+                            sc.price_eur_kwh = pv;
+                    }
+                }
             } else {
-                double t = -1, soc = -1, kw = -1, temp = -1;
-                if (sscanf(line, "%lf,%lf,%lf,%lf",
-                           &t, &soc, &kw, &temp) == 4 && t >= 0) {
+                /* v6 : 5e champ optionnel out_temp_c (-1.0 sur les
+                 * sessions v3 sans colonne) */
+                double t = -1, soc = -1, kw = -1, temp = -1, ext = -1.0;
+                int nf = sscanf(line, "%lf,%lf,%lf,%lf,%lf",
+                                &t, &soc, &kw, &temp, &ext);
+                if (nf >= 4 && t >= 0) {
+                    if (nf < 5) ext = -1.0;
                     ses_scan_line(line, &sc);
                     int n4 = snprintf(out + off, cap - off,
-                                      "%s[%d.0,%.1f,%.1f,%.1f]",
-                                      emitted ? "," : "", (int)t, soc, kw, temp);
+                                      "%s[%d.0,%.1f,%.1f,%.1f,%.1f]",
+                                      emitted ? "," : "",
+                                      (int)t, soc, kw, temp, ext);
                     if (n4 <= 0 || (size_t)n4 >= cap - off) break;
                     off += (size_t)n4;
                     emitted++;
@@ -3282,10 +3358,12 @@ static void ses_history_reply(int fd, const char *want_file)
                           "],\"count\":%d,"
                           "\"duration_s\":%lld,\"kw_max\":%.1f,"
                           "\"energy_kwh\":%.2f,\"avg_kw\":%.1f,"
-                          "\"soc_start\":%.1f,\"soc_end\":%.1f}\n",
+                          "\"soc_start\":%.1f,\"soc_end\":%.1f,"
+                          "\"price_eur_kwh\":%.2f}\n",
                           emitted,
                           (long long)sc.last_rel, sc.kw_max,
-                          sc.energy_kwh, avg, sc.soc_first, sc.soc_last);
+                          sc.energy_kwh, avg, sc.soc_first, sc.soc_last,
+                          sc.price_eur_kwh);
         if (n5 > 0 && (size_t)n5 < cap - off) off += (size_t)n5;
     }
 
@@ -3360,6 +3438,19 @@ static void http_handle(int fd)
         ses_sessions_reply(fd);
         close(fd);
         return;
+    } else if (!strcmp(method, "GET") && !strcmp(path, "/price")) {
+        /* v4 : prix du kWh pousse par la page, archive dans les sessions */
+        char v[32];
+        if (query_get(query, "v", v, sizeof(v))) {
+            double p = strtod(v, NULL);
+            if (isfinite(p) && p >= 0 && p <= 9.99) {
+                g_price_eur_kwh = p;
+                price_save();
+            }
+        }
+        snprintf(body, sizeof(body),
+                 "{\"ok\":true,\"price_eur_kwh\":%.2f}\n",
+                 g_price_eur_kwh);
     } else if (!strcmp(method, "GET") && !strcmp(path, "/clear")) {
         ses_clear();
         snprintf(body, sizeof(body), "{\"ok\":true}\n");
@@ -3701,6 +3792,8 @@ int main(int argc, char **argv)
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
     signal(SIGPIPE, SIG_IGN);
+
+    price_load();
 
     g_can_fd = can_open(g_iface, !g_sniff);
     if (g_can_fd < 0) {

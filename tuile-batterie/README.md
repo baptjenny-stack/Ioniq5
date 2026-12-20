@@ -1,7 +1,7 @@
-# Ioniq 5 — tuile + sous-menu « Batterie » (état final V1)
+# Ioniq 5 — tuile + sous-menu « Batterie » (état final V1.2)
 
 Tuile et sous-menu Batterie pour l'écran d'accueil Hyundai Ioniq 5
-(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État final V1** : identique
+(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État final V1.2** : identique
 bit à bit à l'état injecté sur la voiture (md5 vérifiés), avec la tuile
 Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
 
@@ -17,17 +17,17 @@ Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
 | `qml/HomeScreen/main.qml` | main.qml déployé : calque icônes wifi + indicateur « DC xxx kW » dans la barre du haut |
 | `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test de l'indicateur DC : affiché en permanence, valeur figée 230 kW |
 | `qml/component/BatterieTile.qml` | Tuile de l'écran d'accueil (label « Batterie », valeurs T° + kW) |
-| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions DC (v31) |
+| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions DC, T° extérieure, SOC session (v35) |
 | `qml/component/battmon/BattMon.qml` | Collecte temps réel (daemon `127.0.0.1:8088`), estimations, historiques |
 | `qml/component/battmon/qmldir` | Déclaration du singleton BattMon |
 | `qml/component/battmon/ioniq5_model_small.png` | Image véhicule de la box coût |
 | `qml/component/battmon/ioniq5_wire_bg.png` | Fond d'écran filaire de la page (masqué la nuit) |
 | `scripts/install.sh` | Test anti-écran-noir puis injection (wifi ou hotspot) |
 | `scripts/check_qml.py` | Vérif d'équilibre des délimiteurs du QML modifié (scanner à états) |
-| `daemon/src/` | Source du daemon v3 (2026-12-20.3) : `/status`, `/sessions`, `/history` |
-| `demo/` | Session DC fictive de test (celle embarquée sur la voiture) |
-| `visuel/` | Captures jour/nuit, GIF d'animation de charge, visuels icône charge DC (dégradé défilant), mockup rejeu |
-| `ETAT_FINAL.md` | Journal complet des versions v11 → v30 (tests, injections, md5, backups) |
+| `daemon/src/` | Source du daemon v6 (2026-12-20.6) : `/status`, `/sessions`, `/history`, `/price`, `/env` — CSV sessions 5 champs (SOC, kW, T° batt, T° ext) |
+| `demo/` | Session DC fictive de test (celle embarquée sur la voiture) : charge 9 → 85 %, 40 min, coupure contact 10 min, T° ext loguée |
+| `visuel/` | Captures jour/nuit, GIF d'animation de charge, visuels icône charge DC (dégradé défilant), mockups + capture rejeu/T° ext |
+| `ETAT_FINAL.md` | Journal complet des versions v11 → v35 (tests, injections, md5, backups) |
 
 ## Fonctions
 
@@ -42,20 +42,30 @@ Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
 - **Température batterie** : graphe 2 h horodaté, couleur thermique,
   remplissage dégradé sous la courbe (style mini-graphe SOC) ; **ETA consigne
   preheat 21 °C** pendant le preheat effectif.
+- **Température extérieure (V1.2)** : « T° ext : x °C » dans la tuile
+  Température batterie (dégradé thermique), lue dans `appClimateModel.ambienTemp`
+  (même source que le cluster), poussée au daemon toutes les 10 s (`POST /env`)
+  et **historisée dans les CSV de session** (5e colonne `out_temp_c`) ;
+  affichage « -- » si indisponible.
 - **Puissance de recharge** : graphe 10 min en silhouette dégradée + ligne de
   crête (AC teal / DC bleu), gestion des trous de collecte.
 - **Session** : temps, énergie, puissance moyenne, estimés 80 % / 100 % ;
   en AC, décompte temps réel depuis le début de session + heure de fin
-  estimée dans la ligne de statut.
+  estimée dans la ligne de statut. **SOC départ → fin** de la session dans
+  la box (V1.2, affiché en rejeu).
 - **Rejeu des sessions DC** : bouton « Rejouer » + menu déroulant (10
-  dernières sessions : date · durée · kW max), courbes grisées rejouées sur
-  les 3 graphes, box session et coût recalculées (énergie de la session ×
-  prix molette), chip « Historique », retour au direct automatique dès
-  qu'une vraie charge démarre. Sessions = CSV horodatés (1 ligne / 30 s,
-  SOC/Puissance/T°) écrits par le daemon dans `/voicememo/battmon/sessions/`
-  (142 Mo dédiés) — l'enregistrement continue même contact coupé.
+  dernières sessions : date · SOC départ → fin · durée · kW max), courbes
+  grisées rejouées sur les 3 graphes, **ponts pointillés « reconstruction »**
+  sur les coupures contact (trous > 180 s), box session et coût **figés au
+  prix enregistré** (endpoint `/price`, prix écrit dans l'en-tête des CSV),
+  chip « Historique », retour au direct automatique dès qu'une vraie charge
+  démarre. Sessions = CSV horodatés (1 ligne / 30 s,
+  SOC/Puissance/T° batt/T° ext) écrits par le daemon dans
+  `/voicememo/battmon/sessions/` (142 Mo dédiés) — l'enregistrement continue
+  même contact coupé.
 
-![Rejeu d'une session DC (mockup)](visuel/mockup_rejouer_complet.png)
+![Rejeu d'une session DC : courbes, pont pointillé, box session et coût figés (mockup v34)](visuel/mockup_rejouer_v34.png)
+![État final V1.2 sur la voiture : T° ext : 8 °C, slot SOC, preheat actif avec ETA consigne 21 °C](visuel/capture_v35.png)
 - **Coût estimé** : molettes « capsule » prix du kW (dégradé
   #1FB3A0/#1EC1D1/#13B1E1), voiture filaire, badge de charge animé
   (voir `visuel/animation_charge.gif`).
@@ -85,6 +95,9 @@ Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
 | v27–v28 | Tuile battery SCOURGE retirée/archivée, notre tuile prend sa place (slot 0 du lanceur) |
 | v29 | Fond filaire niveau B (traits −45 %) |
 | v30 | Nuit : boxes et boutons gris #B4B4B4 (anti-éblouissement) |
+| v31–v31.2 | Rejeu des sessions DC complet : menu 10 sessions, fenêtre défilante 600 s, coût figé au prix enregistré (`/price`), ponts pointillés sur coupures contact, chip sans clic-traverse |
+| v33–v34 | Nouveau log fictif réaliste 9 → 85 % (plateau 120 kW, taper, coupure contact 10 min au milieu) + colonne T° ext `out_temp_c` (CSV v4) |
+| v35 | **V1.2** : T° extérieure dans la tuile (`appClimateModel.ambienTemp`, `POST /env` 10 s, daemon v6) + SOC départ → fin dans le menu et la box session |
 
 ## Prérequis
 

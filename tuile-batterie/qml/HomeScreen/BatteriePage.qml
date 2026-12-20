@@ -45,6 +45,24 @@ Item {
     readonly property bool serviceOk: BattMon.serviceOk
     readonly property bool battValid: BattMon.battValid
     readonly property int battMinC: BattMon.battMinC
+    // v31.4 : temperature exterieure — source HMI appClimateModel.ambienTemp
+    // (la meme valeur que le tableau de bord), poussee au daemon toutes les
+    // 10 s (POST /env) pour l'historisation des sessions.
+    readonly property string ambTempStr: {
+        if (typeof appClimateModel !== "undefined"
+                && appClimateModel.ambienTemp !== undefined
+                && appClimateModel.ambienTemp !== null
+                && String(appClimateModel.ambienTemp) !== "")
+            return String(appClimateModel.ambienTemp)
+        return ""
+    }
+    readonly property real ambTempC: {
+        var v = parseFloat(String(root.ambTempStr).replace(",", "."))
+        return (isNaN(v) || v < -50 || v > 60) ? -999 : v
+    }
+    function fmtAmbTemp(v) {
+        return (v % 1 === 0) ? Math.round(v) : v.toFixed(1)
+    }
     readonly property bool chargeValid: BattMon.chargeValid
     readonly property real chargeKw: BattMon.chargeKw
     readonly property bool socValid: BattMon.socValid
@@ -96,9 +114,10 @@ Item {
     property bool tempFollowLive: true
     property int tempBackOffset: 0
 
-    function panTempBy(dSamples) {
+    function panTempBy(dFrac) {
+        if (root.replayActive) return   // v31.2 : session entiere toujours visible
         var maxBack = Math.max(0, tempHist.length - viewW)
-        var v = Math.round(tempBackOffset + dSamples)
+        var v = Math.round(tempBackOffset + dFrac * root.viewW)
         if (v < 0) v = 0
         if (v > maxBack) v = maxBack
         tempBackOffset = v
@@ -117,9 +136,22 @@ Item {
     property bool socFollowLive: true
     property int socBackOffset: 0
 
-    function panSocBy(dSamples) {
+    function panSocBy(dFrac) {
+        if (root.replayActive) {
+            // v31.2 : rejeu — fenetre de 600 s dans la session (ech. de 30 s)
+            var rvis = Math.min(root.replayViewSoc, root.replaySamples.length)
+            var rmax = Math.max(0, root.replaySamples.length - rvis)
+            var rv = Math.round(socBackOffset + dFrac * root.replayViewSoc)
+            if (rv < 0) rv = 0
+            if (rv > rmax) rv = rmax
+            socBackOffset = rv
+            socFollowLive = (rv === 0)
+            socCanvas.requestPaint()
+            return
+        }
         var maxBack = Math.max(0, socHist.length - 20)   // garde ~20 pts visibles
-        var v = Math.round(socBackOffset + dSamples)
+        var v = Math.round(socBackOffset
+                           + dFrac * (root.socHist.length - root.socBackOffset))
         if (v < 0) v = 0
         if (v > maxBack) v = maxBack
         socBackOffset = v
@@ -133,12 +165,68 @@ Item {
         socCanvas.requestPaint()
     }
 
+    // v31.2 : trace d'une courbe de rejeu avec reconstruction des coupures
+    // contact : un ecart > 180 s entre deux echantillons = segment pointille
+    // (interpolation lineaire avant/apres, comme l'integration du daemon).
+    // pts = [[x(px), y(px), t(s)], ...] deja filtres et fenetres.
+    // v31.3 : pointilles dessines a la main — ctx.setLineDash n'existe pas
+    // dans le Canvas du Qt 5.4 embarque (TypeError => aucune courbe tracee).
+    function dashSeg(ctx, x0, y0, x1, y1) {
+        var dx = x1 - x0, dy = y1 - y0
+        var L = Math.sqrt(dx * dx + dy * dy)
+        if (L <= 0) return
+        var ux = dx / L, uy = dy / L
+        var s = 0
+        while (s < L) {
+            var e = s + 5
+            if (e > L) e = L
+            ctx.beginPath()
+            ctx.moveTo(x0 + ux * s, y0 + uy * s)
+            ctx.lineTo(x0 + ux * e, y0 + uy * e)
+            ctx.stroke()
+            s = e + 4
+        }
+    }
+    function strokeReplayPath(ctx, pts) {
+        var GAP_S = 180
+        var i
+        ctx.save()
+        ctx.lineJoin = "round"; ctx.lineCap = "round"
+        ctx.strokeStyle = "#808991"
+        var started = false
+        for (i = 0; i < pts.length; i++) {
+            if (!started) {
+                ctx.beginPath()
+                ctx.moveTo(pts[i][0], pts[i][1])
+                started = true
+            } else if (pts[i][2] - pts[i - 1][2] > GAP_S) {
+                ctx.stroke()                       // segment solide jusqu'a i-1
+                ctx.strokeStyle = "#A9B2BA"
+                dashSeg(ctx, pts[i - 1][0], pts[i - 1][1],
+                        pts[i][0], pts[i][1])      // pont reconstruit pointille
+                ctx.strokeStyle = "#808991"
+                ctx.beginPath()
+                ctx.moveTo(pts[i][0], pts[i][1])
+            } else {
+                ctx.lineTo(pts[i][0], pts[i][1])
+            }
+        }
+        if (started) ctx.stroke()
+        ctx.restore()
+    }
+
     // ---- v31 rejeu des sessions DC (daemon : /sessions + /history) -------
     // le rejeu n'est qu'un habillage d'affichage : BattMon continue de
     // collecter SOC/temperature/puissance en tache de fond. Sorties :
     // retaper le bouton ("Stop rejeu"), le "● Direct" des graphes, ou le
     // demarrage d'une charge reelle (auto-exit dans le timer 1 s).
     property bool replayActive: false
+    // v31.2 : prix fige pendant un rejeu (prix enregistre si present)
+    property real replayPrice: -1
+    // v31.2 : fenetre defilante dans la session rejouee — mecanique du live
+    // reutilisee ; offsets en echantillons de 30 s, 0 = fin de session
+    readonly property int replayViewPow: 20   // 600 s visibles (graphe kW)
+    readonly property int replayViewSoc: 20   // 600 s visibles (mini SOC)
     property var replaySamples: []            // [t,soc,kw,temp] par echantillon
     property var replayMeta: null             // resume /history (energy, soc_end…)
     property var sesMenuItems: []             // liste /sessions (menu deroulant)
@@ -159,6 +247,14 @@ Item {
         if (replayMeta.duration_s > 0)
             t += " (" + BattMon.fmtDur(replayMeta.duration_s / 60.0) + ")"
         return t
+    }
+    // v35 : SOC de depart -> fin d'une session (menu deroulant + box session)
+    // withEnd : "09 % → 85 %" (menu) sinon "09 → 85 %" (box)
+    function fmtSocRange(a, b, withEnd) {
+        if (a === undefined || b === undefined || a < 0 || b < 0) return ""
+        var p2 = function(x) { x = Math.round(x); return x < 10 ? "0" + x : "" + x }
+        return withEnd ? p2(a) + " % \u2192 " + p2(b) + " %"
+                       : p2(a) + " \u2192 " + p2(b) + " %"
     }
     function sesFetchList() {
         var xhr = new XMLHttpRequest()
@@ -186,6 +282,10 @@ Item {
                 if (!dd.ok || !dd.exists) return
                 replaySamples = dd.samples || []
                 replayMeta = dd
+                // v31.2 : prix fige pour le rejeu (prix enregistre si present)
+                replayPrice = (dd.price_eur_kwh !== undefined
+                               && dd.price_eur_kwh >= 0)
+                              ? dd.price_eur_kwh : costBox.priceKwh
                 replayActive = replaySamples.length >= 2
                 backOffset = 0; tempBackOffset = 0; socBackOffset = 0
                 followLive = true; tempFollowLive = true; socFollowLive = true
@@ -201,6 +301,9 @@ Item {
         replayActive = false
         replaySamples = []
         replayMeta = null
+        replayPrice = -1
+        backOffset = 0; tempBackOffset = 0; socBackOffset = 0
+        followLive = true; tempFollowLive = true; socFollowLive = true
         chargeCanvas.requestPaint()
         tempCanvas.requestPaint()
         socCanvas.requestPaint()
@@ -216,10 +319,22 @@ Item {
         return "-" + h + " h" + (mm > 0 ? (mm < 10 ? " 0" : " ") + mm : "")
     }
 
-    function panBy(dSamples) {
+    function panBy(dFrac) {
+        if (root.replayActive) {
+            // v31.2 : rejeu — fenetre de 600 s dans la session (ech. de 30 s)
+            var rvis = Math.min(root.replayViewPow, root.replaySamples.length)
+            var rmax = Math.max(0, root.replaySamples.length - rvis)
+            var rv = Math.round(backOffset + dFrac * root.replayViewPow)
+            if (rv < 0) rv = 0
+            if (rv > rmax) rv = rmax
+            backOffset = rv
+            followLive = (rv === 0)
+            chargeCanvas.requestPaint()
+            return
+        }
         var maxBack = Math.max(0, kwHist.length - viewW)
         // la courbe suit le doigt : doigt vers la droite = recul dans l'historique
-        var v = Math.round(backOffset + dSamples)
+        var v = Math.round(backOffset + dFrac * root.viewW)
         if (v < 0) v = 0
         if (v > maxBack) v = maxBack
         backOffset = v
@@ -532,6 +647,25 @@ Item {
         postDoor(doorOpen ? "/chargedoor/close" : "/chargedoor/open")
     }
 
+    // v31.4 : pousse la T° exterieure au daemon (POST /env, fraiche 30 s
+    // cote daemon) — elle est loguee dans le CSV des sessions DC.
+    function postEnv() {
+        if (root.ambTempC <= -50) return
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {}
+        xhr.open("POST", "http://127.0.0.1:8088/env?ambient_c=" + root.ambTempC)
+        xhr.send()
+    }
+
+    Timer {
+        id: envPoll
+        interval: 10000
+        repeat: true
+        running: root.visible
+        triggeredOnStart: true
+        onTriggered: root.postEnv()
+    }
+
     Timer {
         id: phPendingTimer
         interval: 3000
@@ -647,6 +781,8 @@ Item {
             id: doorButton
             property bool pressActive: false
             readonly property bool buttonEnabled: root.doorButtonEnabled()
+            // masque pendant un rejeu : le chip Historique occupe la zone
+            visible: !root.replayActive
             // centre de la page, entre les boutons de gauche et la colonne droite
             anchors.horizontalCenter: parent.horizontalCenter
             y: 22
@@ -838,6 +974,8 @@ Item {
                 font.pixelSize: 16
                 color: "#333C44"
             }
+            // absorbe les clics : rien ne doit passer au travers du chip
+            MouseArea { anchors.fill: parent }
         }
 
         // ---- v31 menu deroulant des sessions (sous le bouton) ------------
@@ -870,6 +1008,14 @@ Item {
                             x: 14; anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
                                   + (it && it.active ? "  (en cours)" : "")
+                            font.pixelSize: 15; color: "#333C44"
+                        }
+                        // v35 : SOC depart -> fin, au centre de la ligne
+                        QText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (it && !it.active)
+                                  ? root.fmtSocRange(it.soc_start, it.soc_end, true) : ""
                             font.pixelSize: 15; color: "#333C44"
                         }
                         QText {
@@ -1017,7 +1163,7 @@ Item {
                 anchors.rightMargin: 12
                 y: 13
                 visible: !root.socFollowLive
-                text: "\u25cf  Direct"
+                text: root.replayActive ? "\u25cf  fin" : "\u25cf  Direct"
                 font.pixelSize: 15; textBold: true; color: "#000000"
 
                 MouseArea {
@@ -1070,21 +1216,36 @@ Item {
                             ctx.strokeStyle = "#C8C8C8"
                             ctx.strokeRect(sAxisW, sY0, sPlotW, sY1 - sY0)
                             var sTMax = srs[srs.length - 1][0]
-                            if (sTMax > 0) {
-                                var sX = function(ix) { return sAxisW + srs[ix][0] / sTMax * sPlotW }
+                            // v31.2 : fenetre defilante de 600 s (mini SOC)
+                            var sTRight = sTMax - root.socBackOffset * 30
+                            var sTLeft = sTRight - root.replayViewSoc * 30
+                            if (sTLeft < 0) {
+                                sTLeft = 0
+                                if (sTRight < 60) sTRight = 60
+                            }
+                            if (sTMax > 0 && sTRight > sTLeft) {
+                                var sX = function(ix) {
+                                    return sAxisW + (srs[ix][0] - sTLeft)
+                                           / (sTRight - sTLeft) * sPlotW
+                                }
                                 var sY = function(iy) {
                                     return sY1 - ((srs[iy][1] - sLo) / (sHi - sLo)) * (sY1 - sY0)
                                 }
                                 ctx.lineJoin = "round"; ctx.lineCap = "round"
                                 ctx.strokeStyle = "#808991"; ctx.lineWidth = 2
+                                ctx.save()
                                 ctx.beginPath()
-                                var sStarted = false
+                                ctx.rect(sAxisW, 0, sPlotW, height)
+                                ctx.clip()
+                                var sPts = []
                                 for (si = 0; si < srs.length; si++) {
                                     if (srs[si][1] < 0) continue
-                                    if (!sStarted) { ctx.moveTo(sX(si), sY(si)); sStarted = true }
-                                    else ctx.lineTo(sX(si), sY(si))
+                                    if (srs[si][0] < sTLeft || srs[si][0] > sTRight)
+                                        continue
+                                    sPts.push([sX(si), sY(si), srs[si][0]])
                                 }
-                                ctx.stroke()
+                                root.strokeReplayPath(ctx, sPts)
+                                ctx.restore()
                             }
                         }
                         return
@@ -1153,7 +1314,6 @@ Item {
                 // glisser horizontalement = parcourir l'historique 2 h (v22)
                 MouseArea {
                     anchors.fill: parent
-                    enabled: !root.replayActive
                     property real lastX: -1
                     onPressed: { lastX = mouse.x; mouse.accepted = true }
                     onPositionChanged: {
@@ -1161,8 +1321,7 @@ Item {
                         var dx = mouse.x - lastX
                         lastX = mouse.x
                         if (dx !== 0)
-                            root.panSocBy(dx * (root.socHist.length - root.socBackOffset)
-                                          / (parent.width - 90))
+                            root.panSocBy(dx / (parent.width - 90))
                     }
                     onReleased: lastX = -1
                     onCanceled: lastX = -1
@@ -1201,6 +1360,17 @@ Item {
                 text: root.battValid ? root.battMinC + " \u00b0C" : "--"
                 font.pixelSize: 48; textBold: true
                 color: root.battValid ? root.tempColor(root.battMinC) : "#000000"
+            }
+            // v31.4 : temperature exterieure (appClimateModel, comme cluster)
+            QText {
+                anchors.right: parent.right; anchors.rightMargin: 14
+                y: 64
+                text: root.ambTempC > -50
+                      ? "T\u00b0 ext : " + root.fmtAmbTemp(root.ambTempC) + " \u00b0C"
+                      : "T\u00b0 ext : --"
+                font.pixelSize: 15
+                color: root.ambTempC > -50 ? root.tempColor(root.ambTempC)
+                                           : "#8A949E"
             }
             QText {
                 x: 20; y: 118
@@ -1295,16 +1465,12 @@ Item {
                                     ctx.fillText(tAgeMin <= 0 ? "fin" : "-" + tAgeMin + " min",
                                                  tkx - (tAgeMin <= 0 ? 12 : 16), height - 8)
                                 }
-                                ctx.lineJoin = "round"; ctx.lineCap = "round"
-                                ctx.strokeStyle = "#808991"; ctx.lineWidth = 2
-                                ctx.beginPath()
-                                var tStarted = false
+                                var tPts = []
                                 for (ti = 0; ti < trs.length; ti++) {
                                     if (trs[ti][3] < -60) continue
-                                    if (!tStarted) { ctx.moveTo(tX(ti), tY(ti)); tStarted = true }
-                                    else ctx.lineTo(tX(ti), tY(ti))
+                                    tPts.push([tX(ti), tY(ti), trs[ti][0]])
                                 }
-                                ctx.stroke()
+                                root.strokeReplayPath(ctx, tPts)
                                 ctx.fillStyle = "#808991"
                                 for (ti = 0; ti < trs.length; ti += 5) {
                                     if (trs[ti][3] < -60) continue
@@ -1399,14 +1565,13 @@ Item {
             // glisser horizontalement = parcourir l'historique
             MouseArea {
                 anchors.fill: parent
-                enabled: !root.replayActive
                 property real lastX: -1
                 onPressed: { lastX = mouse.x; mouse.accepted = true }
                 onPositionChanged: {
                     if (lastX < 0) return
                     var dx = mouse.x - lastX
                     lastX = mouse.x
-                    if (dx !== 0) root.panTempBy(dx * root.viewW / (parent.width - 90))
+                    if (dx !== 0) root.panTempBy(dx / (parent.width - 90))
                 }
                 onReleased: lastX = -1
                 onCanceled: lastX = -1
@@ -1455,7 +1620,8 @@ Item {
                 anchors.right: tempVal.left
                 anchors.rightMargin: 14
                 y: 10
-                text: root.tempFollowLive ? "\u2192 glisser : historique" : "\u25cf  Direct"
+                text: root.replayActive ? ""
+                      : (root.tempFollowLive ? "\u2192 glisser : historique" : "\u25cf  Direct")
                 font.pixelSize: 15
                 textBold: root.tempFollowLive ? false : true
                 color: "#000000"
@@ -1525,30 +1691,61 @@ Item {
                         ctx.strokeStyle = "#C8C8C8"
                         ctx.strokeRect(rAxisW, 16, rPlotW, rPlotH)
                         var rTMax = rrs.length ? rrs[rrs.length - 1][0] : 1
-                        if (rrs.length >= 2 && rTMax > 0) {
-                            var rX = function(ix) { return rAxisW + rrs[ix][0] / rTMax * rPlotW }
+                        // v31.2 : fenetre defilante de 600 s dans la session ;
+                        // backOffset (ech. de 30 s) = recul depuis la fin
+                        var rTRight = rTMax - root.backOffset * 30
+                        var rTLeft = rTRight - root.replayViewPow * 30
+                        if (rTLeft < 0) {
+                            rTLeft = 0
+                            if (rTRight < 60) rTRight = 60
+                        }
+                        if (rrs.length >= 2 && rTRight > rTLeft) {
+                            var rX = function(ix) {
+                                return rAxisW + (rrs[ix][0] - rTLeft)
+                                       / (rTRight - rTLeft) * rPlotW
+                            }
                             var rY = function(iy) {
                                 return height - rBotH - (rrs[iy][2] / rTop) * rPlotH
                             }
                             ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
                             for (var rk = 0; rk <= 4; rk++) {
                                 var rkx = rAxisW + rk * rPlotW / 4
-                                var rAgeMin = Math.round((rTMax - rTMax * rk / 4) / 60)
+                                var rkT = rTLeft + (rTRight - rTLeft) * rk / 4
+                                var rAgeMin = Math.round((rTMax - rkT) / 60)
                                 ctx.fillText(rAgeMin <= 0 ? "fin" : "-" + rAgeMin + " min",
                                              rkx - (rAgeMin <= 0 ? 12 : 16), height - 8)
                             }
-                            ctx.lineJoin = "round"; ctx.lineCap = "round"
-                            ctx.strokeStyle = "#808991"; ctx.lineWidth = 3
+                            ctx.save()
                             ctx.beginPath()
-                            ctx.moveTo(rX(0), rY(0))
-                            for (ri = 1; ri < rrs.length; ri++) ctx.lineTo(rX(ri), rY(ri))
-                            ctx.stroke()
+                            ctx.rect(rAxisW, 0, rPlotW, height)
+                            ctx.clip()
+                            var rStart = 0
+                            while (rStart < rrs.length - 1
+                                   && rrs[rStart + 1][0] < rTLeft) rStart++
+                            var rPts = []
+                            for (ri = rStart; ri < rrs.length; ri++) {
+                                if (rrs[ri][0] > rTRight) break
+                                rPts.push([rX(ri), rY(ri), rrs[ri][0]])
+                            }
+                            root.strokeReplayPath(ctx, rPts)
+                            // legende des segments reconstruits (si gap visible)
+                            var rGap = false
+                            var rgi
+                            for (rgi = 1; rgi < rPts.length; rgi++)
+                                if (rPts[rgi][2] - rPts[rgi - 1][2] > 180) rGap = true
+                            if (rGap) {
+                                ctx.fillStyle = "#5F747D"; ctx.font = "11px sans-serif"
+                                ctx.fillText("\u2500 \u2500 reconstruction",
+                                             rAxisW + 10, 28)
+                            }
                             ctx.fillStyle = "#808991"
-                            for (ri = 0; ri < rrs.length; ri += 6) {
+                            for (ri = rStart; ri < rrs.length; ri += 6) {
+                                if (rrs[ri][0] < rTLeft || rrs[ri][0] > rTRight) continue
                                 ctx.beginPath()
                                 ctx.arc(rX(ri), rY(ri), 3, 0, 2 * Math.PI)
                                 ctx.fill()
                             }
+                            ctx.restore()
                         }
                         return
                     }
@@ -1633,14 +1830,13 @@ Item {
             // glisser horizontalement = parcourir l'historique
             MouseArea {
                 anchors.fill: parent
-                enabled: !root.replayActive
                 property real lastX: -1
                 onPressed: { lastX = mouse.x; mouse.accepted = true }
                 onPositionChanged: {
                     if (lastX < 0) return
                     var dx = mouse.x - lastX
                     lastX = mouse.x
-                    if (dx !== 0) root.panBy(dx * root.viewW / (parent.width - 90))
+                    if (dx !== 0) root.panBy(dx / (parent.width - 90))
                 }
                 onReleased: lastX = -1
                 onCanceled: lastX = -1
@@ -1689,7 +1885,9 @@ Item {
                 anchors.right: chargeVal.left
                 anchors.rightMargin: 14
                 y: 10
-                text: root.followLive ? "\u2192 glisser : historique" : "\u25cf  Direct"
+                text: root.replayActive
+                      ? (root.followLive ? "\u2192 glisser : session" : "\u25cf  fin")
+                      : (root.followLive ? "\u2192 glisser : historique" : "\u25cf  Direct")
                 font.pixelSize: 15
                 textBold: root.followLive ? false : true
                 color: "#000000"
@@ -1789,7 +1987,20 @@ Item {
             }
 
             // colonne centrale : puissance moyenne depuis le debut de charge
+            // v35 : SOC de la session (depart -> fin) dans le creux du bas
             QText { x: 195; y: 48; text: "Puissance moyenne"; font.pixelSize: 15; color: "#000000" }
+            QText { x: 195; y: 126; text: "SOC"; font.pixelSize: 15; color: "#000000" }
+            QText {
+                x: 195; y: 148
+                text: {
+                    var s = (root.replayActive && root.replayMeta)
+                            ? root.fmtSocRange(root.replayMeta.soc_start,
+                                               root.replayMeta.soc_end, false) : ""
+                    return s !== "" ? s : "--"
+                }
+                font.pixelSize: 34; textBold: true
+                color: root.replayActive ? "#5F747D" : "#1FB3A0"
+            }
             QText {
                 x: 195; y: 70
                 text: {
@@ -1877,7 +2088,10 @@ Item {
                                  : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh : -1))
                     if (kwh < 0)
                         return "-- \u20ac"
-                    return (kwh * costBox.priceKwh).toFixed(2) + " \u20ac"
+                    // v31.2 : en rejeu, prix fige (enregistre si present)
+                    var p = root.replayActive && root.replayPrice >= 0
+                            ? root.replayPrice : costBox.priceKwh
+                    return (kwh * p).toFixed(2) + " \u20ac"
                 }
                 font.pixelSize: 42; textBold: true
                 color: root.replayActive ? "#5F747D" : "#13B1E1"
@@ -1889,13 +2103,35 @@ Item {
                 y: 84
                 visible: root.replayActive && root.replayMeta !== null
                 text: root.replayMeta
-                      ? ("session rejou\u00e9e \u00b7 "
-                         + (root.replayMeta.energy_kwh >= 0
-                            ? root.replayMeta.energy_kwh.toFixed(1) + " kWh \u00d7 " : "")
-                         + costBox.priceKwh.toFixed(2) + " \u20ac/kWh")
+                      ? ((root.replayMeta.energy_kwh >= 0
+                          ? root.replayMeta.energy_kwh.toFixed(1) + " kWh \u00d7 " : "")
+                         + (root.replayPrice >= 0
+                            ? root.replayPrice : costBox.priceKwh).toFixed(2)
+                         + " \u20ac/kWh"
+                         + (root.replayMeta.price_eur_kwh !== undefined
+                            && root.replayMeta.price_eur_kwh >= 0
+                            ? " \u00b7 enregistr\u00e9" : " \u00b7 prix actuel"))
                       : ""
                 font.pixelSize: 13; color: "#5F747D"
             }
+
+            // v31.2 : archive le prix aupres du daemon (price.txt + en-tete
+            // des nouvelles sessions) a chaque changement de molette
+            function pushPrice() {
+                try {
+                    var xhr = new XMLHttpRequest()
+                    xhr.open("GET", "http://127.0.0.1:8088/price?v="
+                             + costBox.priceKwh.toFixed(2), true)
+                    xhr.send(null)
+                } catch (e) {}
+            }
+            onPriceKwhChanged: pushPriceTimer.restart()
+            Timer {
+                id: pushPriceTimer
+                interval: 400
+                onTriggered: costBox.pushPrice()
+            }
+            Component.onCompleted: pushPriceTimer.restart()
 
             // ---- molette tambour 3D : tambour + glisser vertical ----
             Component {

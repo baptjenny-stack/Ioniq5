@@ -631,10 +631,70 @@ qmlscene offscreen avant injection.
 - SSH maison : ssh -p 2222 car@192.168.1.228 (BatchMode, UserKnownHostsFile kh
   du scratchpad). Hotspot : car@10.10.0.1. Backup password : car/electric.
   Connexion lente après boot → TOUT faire en un seul tar/ssh.
-- Capture : cd /tmp && XDG_RUNTIME_DIR=/run/user/root /usr/libexec/weston-screenshooter
-  puis `ssh "cat /tmp/wayland-screenshot.png" > local.png`.
+- Capture (méthode validée 20/12) : le client `/usr/libexec/weston-screenshooter`
+  IGNORE ses arguments et écrit `wayland-screenshot.png` dans le CWD du ssh ;
+  tirer puis `ssh "cat /rw_data/wifi/home/wayland-screenshot.png" > local.png`,
+  supprimer à bord. Piège : RC=0 sans écriture pendant un (re)start d'
+  AppHomeScreen (churn IVI) — vérifier l'existence du fichier et retenter.
 - Aperçus locaux : apercu_page_vN.png (aperçus PIL d'iter). OBSOLÈTES :
   apercu_tuile_v11.png, batterie_icon_d/n.png (jamais déployés).
 - Local vs production : BattMon.qml, qmldir, ioniq5_model_small.png,
   BatterieTile.qml = identiques à la production. BatteriePage.qml local = déjà
   corrige animation (voir EN ATTENTE D'INJECTION en tete), production = v11.
+
+---
+
+## ÉTAT FINAL V1.2 (20/12) — v31 → v35 : rejeu complet + T° extérieure + SOC session
+
+### v31 / v31.2 — rejeu des sessions DC (validé terrain)
+- Daemon v3 (2026-12-20.3) : `/sessions` + `/history` enrichis (energy_kwh trapézoïdal,
+  avg_kw, soc_start/soc_end, kw_max, duration_s). Pièges : push `cat >` → chmod 755 ;
+  `cp` sur binaire actif = « Text file busy » → `mv` ; pas de curl à bord → tests via tunnel
+  SSH `ssh -L 18088:127.0.0.1:8088`.
+- QML : bouton Rejouer + menu 10 sessions (rotation daemon, tri lexicographique),
+  courbes grisées sur les 3 graphes, box session + coût rejoués, auto-exit si charge réelle.
+- v31.1 : chip « Historique » rendu non-cliquable (bouton trappe dessous) ; doorButton masqué en rejeu.
+- v31.2 : coût du rejeu FIGÉ au prix d'époque — daemon v4 (2026-12-20.4) : endpoint
+  `GET /price?v=X.XX` (debounce 400 ms), persistance `/voicememo/battmon/price.txt`,
+  prix dans l'en-tête des nouveaux CSV (`price_eur_kwh=`), `/sessions` + `/history`
+  renvoient le prix (-1 = session ancienne) ; QML `replayPrice` figé.
+- v31.3 (fenêtre défilante) : mécanique live réutilisée (backOffset, 600 s visibles),
+  clipping canvas, chips « → glisser : session » / « ● fin », tap = retour fin de session ;
+  graphe T° reste pleine session (pan sans objet).
+- v31.4 (reconstruction coupures) : les coupures de contact pendant une charge DC créent des
+  trous dans le CSV (voiture endormie, reprise via session.state). QML : `strokeReplayPath`
+  ponte les trous > 180 s en pointillé gris #A9B2BA (interpolation), légende
+  « ─ ─ reconstruction » si un trou est visible dans la fenêtre.
+- Session fictive v2 (9 → 85 %, 40 min, coupure 10 min au milieu t=900→1500, courbe
+  réaliste Ioniq 5 : rampe 88→120 kW, plateau, taper quadratique 120→90 kW, énergie
+  56.80 kWh cohérente avec 76 % × 0.7474 kWh/%) : `session_20261220_141530.csv`,
+  générateur faux_session (rendement 0.97, pas 30 s). Ancienne session 063210 supprimée.
+- Daemon v5 (2026-12-20.5) : trous > 180 s = 0 kWh (l'intégration linéaire faussait l'énergie).
+- VALIDATION TERRAIN : rejeu de la session fictive conforme (« ça a l'air OK »).
+
+### v35 — V1.2 : T° extérieure + SOC session (20/12)
+- **Fix « rejeu sans courbes »** : `ctx.setLineDash` n'existe pas dans le Canvas Qt 5.4.1
+  embarqué → TypeError → les 3 canvases avortaient après la grille. Réécrit avec tirets
+  manuels (helper `dashSeg`, 5/4 px). Leçon : diff d'API Qt à chaque évolution QML.
+- **T° extérieure** — source VALIDÉE : `appClimateModel.ambienTemp` = température EXTÉRIEURE
+  (SPEC hkg_SCOURGE : « exterior temperature | appClimateModel.ambienTemp ; echoed to
+  POST /env every 10 s » ; propriété `outsideTemp` dans leur Page.qml). La température
+  d'habitacle (non récupérable côté SCOURGE) n'est PAS utilisée. Guard identique à SCOURGE
+  (undefined/null/"") + bornage -50..60 °C, fallback « T° ext : -- » gris.
+- **Daemon v6 (2026-12-20.6)** md5 binaire e1b37f57 : CSV sessions 5 champs
+  (`fields=t_rel_s,soc_pct,kw_dc,batt_min_c,out_temp_c`), `POST /env?ambient_c=`
+  stocké frais 30 s, `/status` + ambient_c/ambient_valid, `/history` échantillons 5-wide
+  (out_temp -1.0 pour les anciens CSV 4 champs — rétrocompat testée), filtre /history
+  élargi (linelen<160). Tests WSL vcan0 + cansend maison + poll /env simulé : OK complet.
+- **QML** : Timer envPoll 10 s (running: page visible, triggeredOnStart) → POST /env ;
+  tuile T° : « T° ext : x °C » à droite de la valeur (15 px, `tempColor()`, marge 14) ;
+  menu Rejouer : « 09 % → 85 % » centré entre date et durée (masqué pour la session
+  active) ; box session : label « SOC » + « 09 → 85 % » dans le creux du bas (rejeu),
+  « -- » sinon. Helper `fmtSocRange` (padded, → U+2192).
+- **CSV final embarqué** : session_20261220_141530.csv md5 80b099f2 (62 échantillons,
+  out_temp 7.9→8.3 °C, cohérent avec les 8 °C du cluster).
+- Déploiements : daemon v6 + QML 789d7c4c (v6) puis QML a8674a0a (v35). Backups :
+  battery_daemon.avant-v6-20261220, BatteriePage.avant-v6/v35-20261220.qml,
+  session_20261220_141530.avant-outtemp.csv.
+- VALIDATION À L'ÉCRAN (captures 09:19/09:41/09:49) : « T° ext : 8 °C » dans la tuile,
+  slot « SOC » dans la box, preheat actif avec ETA « consigne 21 °C dans 30 min ».
