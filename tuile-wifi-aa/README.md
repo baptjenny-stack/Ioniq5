@@ -66,6 +66,17 @@ identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
 - Pas de `wifi.txt` ni de `status.json` dans ce dépôt : la configuration
   (SSID, clés) reste sur la voiture.
 
+## Visuels
+
+Les deux états de l'icône dans la barre du haut et les icônes natives :
+
+![États de l'icône wifi dans la barre (AP / client) et icônes natives](visuel/icone_wifi_etats.png)
+
+Zooms individuels : [`visuel/icone_wifi_barre_AP.png`](visuel/icone_wifi_barre_AP.png)
+(AP en service) et [`visuel/icone_wifi_barre_client.png`](visuel/icone_wifi_barre_client.png)
+(client connecté). Règles d'affichage du calque : icône AP si `ap_active`,
+icône client si mode client avec IP valide (bloc source dans `reference/`).
+
 ## État
 
 - Système validé au quotidien (AP+AA au boot, bascules écran, icônes barre).
