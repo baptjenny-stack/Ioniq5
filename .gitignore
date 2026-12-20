@@ -1,0 +1,4 @@
+# Fichiers sensibles de la voiture — jamais dans ce dépôt public
+# (la config wifi.txt est sauvegardée dans le dépôt privé ioniq5-config-prive)
+wifi.txt
+status.json
