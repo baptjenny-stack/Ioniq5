@@ -11,9 +11,9 @@ du haut.
   les modes AP / client / CarPlay, expose l'état (`/rw_data/wifi/status.json`
   : `mode`, `ap_active`, `ip`, `ap_ssid`…) et l'API interne utilisée par la
   page et les scripts (`aa-http`).
-- **Tuile + page écran** (`qml/`, installés à la racine de
-  `qml_eco3.0/`) : `WifiTile` (tuile d'accueil), `WifiPage` (page complète),
-  `WifiButton` / `WifiSwitch` (composants). La page pilote le daemon
+- **Tuile + page écran** (`qml/`) : `WifiPage` (page complète, déployé dans
+  `qml_eco3.0/HomeScreen/`), `WifiTile` / `WifiButton` / `WifiSwitch`
+  (composants, déployés dans `qml_eco3.0/component/`). La page pilote le daemon
   (bascules AP / client / CarPlay).
 - **Android Auto sans fil** : au boot, le marqueur `/rw_data/aa/boot_aa`
   déclenche `aa-on.sh --boot` → AP « IONIQ5 » 5 GHz (5745 MHz), vbtd dbus,
@@ -25,15 +25,20 @@ du haut.
   — icône AP quand `ap_active`, icône client quand le mode client a une IP
   valide ; le bloc source est archivé dans `reference/`.
 
-## Fichiers (md5 vérifiés identiques à la voiture le 19/12)
+## Fichiers (md5 vérifiés identiques à la voiture le 20/12)
+
+Audit complet : les 12 fichiers du dépôt ont un md5 strictement égal à leur
+homologue déployé (QML wifi, daemon, scripts, icônes, et le `main.qml` du
+projet `icone-dc-ui`). Les scripts AA existent à bord en deux copies
+identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
 
 | Fichier | Rôle | md5 (réf. déployée) |
 |---|---|---|
-| `qml/WifiPage.qml` | Page wifi complète (AP / client / CarPlay) | `f6b0b4d4` |
-| `qml/WifiTile.qml` | Tuile de l'écran d'accueil | `9d380d36` |
-| `qml/WifiButton.qml` | Composant bouton | `a6287898` |
-| `qml/WifiSwitch.qml` | Composant interrupteur | `62a4026a` |
-| `daemon/wifi_daemon` | Daemon prod (AP / client / CarPlay) | `49746fa5` |
+| `qml/WifiPage.qml` | Page wifi complète (AP / client / CarPlay) — déployé : `qml_eco3.0/HomeScreen/` | `f6b0b4d4` |
+| `qml/WifiTile.qml` | Tuile de l'écran d'accueil — déployé : `qml_eco3.0/component/` | `9d380d36` |
+| `qml/WifiButton.qml` | Composant bouton — déployé : `qml_eco3.0/component/` | `a6287898` |
+| `qml/WifiSwitch.qml` | Composant interrupteur — déployé : `qml_eco3.0/component/` | `62a4026a` |
+| `daemon/wifi_daemon` | Daemon prod (AP / client / CarPlay) — déployé : `/rw_data/wifi/wifi_daemon` | `49746fa5` |
 | `scripts/aa-on.sh` | Montée AP + AA (`--boot` au démarrage) | `34fb7994` |
 | `scripts/aa-off.sh` | Arrêt AA + retour client | `0f5de889` |
 | `scripts/aa-watch.sh` | Surveillance de session | `8fc5c738` |
