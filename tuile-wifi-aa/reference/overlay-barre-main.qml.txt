@@ -1,0 +1,70 @@
+
+    // WiFi status icons - AP in service / client connected with IP (wifi chantier 20261219)
+    Item {
+        id: wifiStatusOverlay
+        z: 2
+        width:  if(AppHomeModel.isWideScr) {
+                    return DEVICE_WIDTH
+                } else {
+                    return ConstantModel.SCREEN_WIDTH
+                }
+        height: 90
+        x: AppHomeModel.isAtMediaGate? 0 : (currentScreen != HMIEVENTS.EVT_GOTO_SCREEN_WIDE_ADVANCED ? 0 : (AppHomeModel.isWideScr? Math.max(0, 1920 - AppHomeModel.homeMainContentX) : Math.max(0, 1280 - AppHomeModel.homeMainContentX)))
+        visible: AppHomeModel.showStatusbar && AppHomeModel.currentScreen !== HMIEVENTS.EVT_GOTO_SCREEN_LOADING
+
+        property bool wifiApActive: false
+        property bool wifiClientUp: false
+
+        function refreshWifiStatus() {
+            var xhr = new XMLHttpRequest()
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === XMLHttpRequest.DONE) {
+                    if (xhr.status === 200 || xhr.status === 0) {
+                        try {
+                            var d = JSON.parse(xhr.responseText)
+                            wifiApActive = d.ap_active === true
+                            wifiClientUp = (d.mode === "client")
+                                           && (typeof d.ip === "string") && d.ip !== ""
+                                           && d.ip !== "0.0.0.0"
+                        } catch (e) {
+                            wifiApActive = false
+                            wifiClientUp = false
+                        }
+                    }
+                }
+            }
+            xhr.open("GET", "file:///rw_data/wifi/status.json")
+            xhr.send()
+        }
+
+        Timer {
+            interval: 3000
+            running: wifiStatusOverlay.visible
+            repeat: true
+            triggeredOnStart: true
+            onTriggered: wifiStatusOverlay.refreshWifiStatus()
+        }
+
+        Image {
+            source: "file:///app/share/AppHomeScreen/wifi/wifi_icon_AP.png"
+            visible: wifiStatusOverlay.wifiApActive
+            width: 46
+            height: 46
+            anchors.right: parent.right
+            anchors.rightMargin: 114
+            anchors.verticalCenter: parent.verticalCenter
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+        }
+        Image {
+            source: "file:///app/share/AppHomeScreen/wifi/wifi_icon_n.png"
+            visible: wifiStatusOverlay.wifiClientUp && !wifiStatusOverlay.wifiApActive
+            width: 46
+            height: 46
+            anchors.right: parent.right
+            anchors.rightMargin: 114
+            anchors.verticalCenter: parent.verticalCenter
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+        }
+    }

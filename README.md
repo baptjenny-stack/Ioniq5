@@ -8,6 +8,7 @@ Tweaks de l'écran d'accueil Hyundai Ioniq 5 (HMC PRM/gen5,
 | Dossier | Projet | Description |
 |---|---|---|
 | [`tuile-batterie/`](tuile-batterie/) | Tuile + page Batterie | Tuile d'accueil (température + puissance temps réel) et sous-menu Batterie : graphes T°/puissance, session, coût, preheat, trappe. Daemon `127.0.0.1:8088`. |
+| [`tuile-wifi-aa/`](tuile-wifi-aa/) | Tuile wifi + Android Auto sans fil | Page wifi écran (AP / client / CarPlay), daemon wifi, boot automatique AP + AA, scripts de gestion, icônes d'état dans la barre du haut. |
 | [`icone-dc-ui/`](icone-dc-ui/) | Icône charge DC UI | Indicateur « DC xxx kW » dans la barre du haut, dégradé orange/rouge défilant, visible uniquement pendant une charge rapide DC. |
 
 Chaque dossier contient son `README.md` détaillé (comportement, fichiers,
