@@ -38,7 +38,8 @@ du haut.
 | `scripts/aa-off.sh` | Arrêt AA + retour client | `0f5de889` |
 | `scripts/aa-watch.sh` | Surveillance de session | `8fc5c738` |
 | `scripts/aa-status.sh` | Résumé d'état | `30be3dc4` |
-| `assets/wifi_icon_n.png` | Icône client (barre du haut) | — |
+| `assets/wifi_icon_AP.png` | Icône AP (barre du haut, AP en service) | `52506ee1` |
+| `assets/wifi_icon_n.png` | Icône client (barre du haut, client connecté) | `1c4587f4` |
 | `reference/overlay-barre-main.qml.txt` | Bloc calque icônes barre (inclus dans `main.qml`) | — |
 
 ## Notes
@@ -53,5 +54,5 @@ du haut.
 ## État
 
 - Système validé au quotidien (AP+AA au boot, bascules écran, icônes barre).
-- À compléter : `assets/wifi_icon_AP.png` (icône AP, md5 `52506ee1` à bord)
-  sera ajoutée dès que la voiture est de nouveau joignable.
+- Icônes de barre complètes dans `assets/` (md5 identiques aux fichiers
+  déployés `/app/share/AppHomeScreen/wifi/`, vérifiés le 20/12).
