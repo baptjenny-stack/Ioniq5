@@ -1,9 +1,11 @@
-# Ioniq 5 — tuile + sous-menu « Batterie » (état final V1.2)
+# Ioniq 5 — tuile + sous-menu « Batterie » (état final V1.2.1)
 
 Tuile et sous-menu Batterie pour l'écran d'accueil Hyundai Ioniq 5
 (HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État final V1.2** : identique
 bit à bit à l'état injecté sur la voiture (md5 vérifiés), avec la tuile
 Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
+**V1.2.1** ajoute les candidats préparés le 20/12 soir (non injectés, voiture
+hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation ».
 
 ![Page Batterie — jour, en charge AC](visuel/capture_jour.png)
 
@@ -98,6 +100,23 @@ Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
 | v31–v31.2 | Rejeu des sessions DC complet : menu 10 sessions, fenêtre défilante 600 s, coût figé au prix enregistré (`/price`), ponts pointillés sur coupures contact, chip sans clic-traverse |
 | v33–v34 | Nouveau log fictif réaliste 9 → 85 % (plateau 120 kW, taper, coupure contact 10 min au milieu) + colonne T° ext `out_temp_c` (CSV v4) |
 | v35 | **V1.2** : T° extérieure dans la tuile (`appClimateModel.ambienTemp`, `POST /env` 10 s, daemon v6) + SOC départ → fin dans le menu et la box session |
+| v36–v37 | **V1.2.1** (préparation, non injecté) : filtres rejeu (T° et kW négatifs exclus, plongées corrigées, ponts pointillés) + hint « → glisser » masqué tant que le pan n'a pas de recul |
+
+## En préparation (V1.2.1, non injecté)
+
+- `qml/HomeScreen/BatteriePage.qml.candidat-v37` (md5 `1f49ee22`) = v35 déployé
+  + filtres v36 (T°/kW < 0 exclus du rejeu) + v37 (hint conditionnel).
+- **Pourquoi le swipe « ne fait rien » en temps réel** (constaté le 20/12,
+  capture ci-dessous) : le pan est borné à `points collectés − 150` (fenêtre
+  live). Collecte 4 s en charge / 30 s à l'arrêt, rétention 2 h : il faut
+  **10 min de charge** ou **75 min à l'arrêt** avant que le glisser révèle de
+  l'historique. Sous le seuil, rien ne bouge — comportement normal, le hint
+  v37 cesse de l'annoncer.
+- Daemon v8 (compensation SOC des trous de coupure, énergie/coût rapprochés
+  de la borne : 12,67 kWh / 4,33 € estimés vs 14,4 kWh / 4,93 € délivrés) :
+  en cours, non versé ici.
+
+![Temps réel 20/12 10:31 — hint « glisser » sans historique suffisant (v36/v37 corrigeront l'affichage du hint)](visuel/capture_temps_reel_1031.jpg)
 
 ## Prérequis
 

@@ -35,8 +35,10 @@ charge DC**.
 |---|---|
 | `qml/HomeScreen/main.qml` | Version déployée (md5 `1ebdbbfd`) : calque icônes wifi d'état + indicateur DC |
 | `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test : indicateur affiché en permanence, valeur figée « 230 kW » |
+| `qml/HomeScreen/main.qml.candidat-icons` | **Candidat v2 (md5 `783828f5`, non injecté)** : icônes wifi ancrées dynamiquement à gauche du groupe natif (B / bluetooth / LIVE) au lieu de la marge fixe 114 — corrige le chevauchement quand le bluetooth téléphone est actif |
 | `visuel/icone_charge_dc.gif` | Aperçu animé (24 images, mêmes maths que le QML) |
 | `visuel/icone_charge_dc.png` / `_zoom.png` | Mockups statiques (page + zoom barre) |
+| `visuel/barre_statut_bluetooth_chevauchement.jpg` | Terrain 20/12 : chevauchement icône AP / rune B avec bluetooth actif (cause du candidat v2) |
 
 Dépendance : le singleton `BattMon` du projet
 [`tuile-batterie`](../tuile-batterie/qml/component/battmon/), déjà présent
@@ -65,3 +67,21 @@ Rollback = recopier le backup + `kill -15`. Backups à bord :
   via la version de test.
 - Reste : validation terrain lors d'une vraie session de charge DC
   (l'apparition suit `AppPHEVModel.fastChgSts` via `BattMon.chgDC`).
+
+## Candidat v2 — ancrage dynamique des icônes wifi (20/12, non injecté)
+
+Constat terrain (photo ci-dessous) : la marge `rightMargin: 114` des icônes
+wifi avait été mesurée bluetooth éteint ; dès que l'IVI affiche ses icônes
+bluetooth, le groupe natif (rune B, carré BT connecté, LIVE) grandit vers la
+gauche et chevauche notre icône AP.
+
+Le candidat `main.qml.candidat-icons` supprime la marge fixe : toutes les 3 s
+(timer déjà existant du calque wifi), il mesure dans la barre native chargée
+(`loader_4`, Loaders imbriqués traversés) le bord gauche de l'élément visible
+le plus à gauche de la zone droite (horloge ~x985-1135 et date ~x1222-1466
+exclus), et ancre les icônes wifi 7 px avant — l'écart LIVE↔B d'origine.
+Échec de mesure ou barre non chargée → repli sur 114 (comportement actuel,
+jamais pire). Le label DC suit : règle « milieu entre la date et l'icône
+wifi » conservée.
+
+![Barre de statut 20/12 — icône AP sur la rune B, bluetooth actif](visuel/barre_statut_bluetooth_chevauchement.jpg)

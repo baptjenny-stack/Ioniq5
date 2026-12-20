@@ -698,3 +698,27 @@ qmlscene offscreen avant injection.
   session_20261220_141530.avant-outtemp.csv.
 - VALIDATION À L'ÉCRAN (captures 09:19/09:41/09:49) : « T° ext : 8 °C » dans la tuile,
   slot « SOC » dans la box, preheat actif avec ETA « consigne 21 °C dans 30 min ».
+
+## ÉTAT FINAL V1.2.1 (20/12 soir) — préparation en attente de voiture (hors ligne)
+
+- Voiture passée en mode AP puis hors ligne : AUCUNE injection ce soir ; tout est
+  préparé et testé statiquement côté scratchpad, versement GitHub de l'état.
+- **v36 (QML, filtres rejeu)** : T° et kW négatifs exclus du rejeu (`tv < 0` échelle/tracé/points,
+  `rrs[ri][2] < 0` kW ; kw=0 reste valide = fin de charge). Plongées du rejeu corrigées.
+  Inclus dans le candidat v37. (Était md5 2e0d4c65 avant v37.)
+- **v37 (QML, hint swipe)** : « → glisser : historique » masqué tant que le pan n'a pas de
+  recul (tempHist > 150 pts ; puissance : kwHist > 150 en live, replaySamples > fenêtre en rejeu).
+  Constat terrain (capture visuel/capture_temps_reel_1031.jpg) : swipe inerte en temps réel
+  après ~14 min à l'arrêt — NORMAL : recul max = points collectés − 150 ; 150 pts = 10 min de
+  charge (4 s) ou 75 min à l'arrêt (30 s), rétention 2 h.
+- Candidat versé : `qml/HomeScreen/BatteriePage.qml.candidat-v37` (v35 + v36 + v37, md5 1f49ee22,
+  check statique OK). Déploiement prévu avec backup BatteriePage.avant-v36-20261220 (a8674a0a).
+- **Icônes wifi / bluetooth (icone-dc-ui)** : chevauchement constaté (bluetooth téléphone activé,
+  marge fixe 114 mesurée BT éteint le 19/12). Candidat `main.qml.candidat-icons` (md5 783828f5) :
+  mesure toutes les 3 s du bord gauche du groupe natif visible dans la barre (loader_4) et ancrage
+  7 px avant, repli 114 si mesure impossible ; label DC suit. Détail et photo dans le README
+  icone-dc-ui. Lecture seule du QML de barre native (STComponent) à faire à la reconnexion.
+- **Calcul coût v8 (préparation, python, miroir ses_scan_line)** : session réelle 090852 =
+  5,15 kWh loggés + 7,52 kWh compensés (dSOC×72,5, clamp 240 kW sur la durée horodatée, overlap
+  -0,454) = 12,67 kWh → 4,33 € @ 0,342 €/kWh vs borne 14,4 kWh / 4,93 € (−12 %). Fuseau corrigé
+  (log UTC → 10:08:52 réelles). Daemon v8 en cours (JSON builders restants), non versé ici.
