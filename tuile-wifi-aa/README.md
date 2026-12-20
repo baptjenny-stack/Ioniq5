@@ -15,11 +15,16 @@ du haut.
   `qml_eco3.0/HomeScreen/`), `WifiTile` / `WifiButton` / `WifiSwitch`
   (composants, déployés dans `qml_eco3.0/component/`). La page pilote le daemon
   (bascules AP / client / CarPlay).
-- **Android Auto sans fil** : au boot, le marqueur `/rw_data/aa/boot_aa`
-  déclenche `aa-on.sh --boot` → AP « IONIQ5 » 5 GHz (5745 MHz), vbtd dbus,
-  relay/bridge/keepalive → AA/CarPlay sans fil opérationnel ~60 s après le
-  démarrage. `aa-off.sh` repasse en mode client (bouton écran ou SSH).
-  `aa-watch.sh` surveille la session ; `aa-status.sh` résume l'état.
+- **Android Auto sans fil** : au boot, `aa-boot.sh` (lancé par le service de
+  boot) attend `/rw_data/aa` puis ne fait quelque chose **que si** le marqueur
+  `/rw_data/aa/boot_aa` existe → `aa-on.sh --boot` : AP « IONIQ5 » 5 GHz
+  (5745 MHz), vbtd dbus, relay/bridge/keepalive → AA/CarPlay sans fil
+  opérationnel ~60 s après le démarrage. Sans marqueur : inerte.
+  `aa-off.sh` repasse en mode client (bouton écran ou SSH).
+  `aa-watch.sh` surveille la session ; `aa-status.sh` résume l'état ;
+  `aa-ap-toggle.sh` arme/désarme le AA au boot ; `aa-profile-bt.sh` gère le
+  profil Bluetooth ; `aa-fw-5277.sh` et `aa-tile-remove.sh` sont des
+  utilitaires (port forward 5277, retrait d'une tuile).
 - **Icônes de la barre du haut** : calque QML dans
   [`icone-dc-ui/qml/HomeScreen/main.qml`](../icone-dc-ui/qml/HomeScreen/main.qml)
   — icône AP quand `ap_active`, icône client quand le mode client a une IP
@@ -27,9 +32,9 @@ du haut.
 
 ## Fichiers (md5 vérifiés identiques à la voiture le 20/12)
 
-Audit complet : les 12 fichiers du dépôt ont un md5 strictement égal à leur
-homologue déployé (QML wifi, daemon, scripts, icônes, et le `main.qml` du
-projet `icone-dc-ui`). Les scripts AA existent à bord en deux copies
+Audit complet : les 17 fichiers du dépôt ont un md5 strictement égal à leur
+homologue déployé (QML wifi, daemon, 9 scripts AA, icônes, et le `main.qml`
+du projet `icone-dc-ui`). Les scripts AA existent à bord en deux copies
 identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
 
 | Fichier | Rôle | md5 (réf. déployée) |
@@ -39,10 +44,15 @@ identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
 | `qml/WifiButton.qml` | Composant bouton — déployé : `qml_eco3.0/component/` | `a6287898` |
 | `qml/WifiSwitch.qml` | Composant interrupteur — déployé : `qml_eco3.0/component/` | `62a4026a` |
 | `daemon/wifi_daemon` | Daemon prod (AP / client / CarPlay) — déployé : `/rw_data/wifi/wifi_daemon` | `49746fa5` |
+| `scripts/aa-boot.sh` | Entrée de boot : inerte sans marqueur `boot_aa`, sinon lance `aa-on --boot` | `c4850ca8` |
 | `scripts/aa-on.sh` | Montée AP + AA (`--boot` au démarrage) | `34fb7994` |
 | `scripts/aa-off.sh` | Arrêt AA + retour client | `0f5de889` |
 | `scripts/aa-watch.sh` | Surveillance de session | `8fc5c738` |
 | `scripts/aa-status.sh` | Résumé d'état | `30be3dc4` |
+| `scripts/aa-ap-toggle.sh` | Arme/désarme le AA au boot, statut listeners | `4d434993` |
+| `scripts/aa-profile-bt.sh` | Gestion du profil Bluetooth | `4e908956` |
+| `scripts/aa-fw-5277.sh` | Utilitaire port forward 5277 | `73088e58` |
+| `scripts/aa-tile-remove.sh` | Retrait d'une tuile | `4747a7be` |
 | `assets/wifi_icon_AP.png` | Icône AP (barre du haut, AP en service) | `52506ee1` |
 | `assets/wifi_icon_n.png` | Icône client (barre du haut, client connecté) | `1c4587f4` |
 | `reference/overlay-barre-main.qml.txt` | Bloc calque icônes barre (inclus dans `main.qml`) | — |
