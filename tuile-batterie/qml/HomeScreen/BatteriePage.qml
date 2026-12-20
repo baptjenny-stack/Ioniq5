@@ -133,6 +133,79 @@ Item {
         socCanvas.requestPaint()
     }
 
+    // ---- v31 rejeu des sessions DC (daemon : /sessions + /history) -------
+    // le rejeu n'est qu'un habillage d'affichage : BattMon continue de
+    // collecter SOC/temperature/puissance en tache de fond. Sorties :
+    // retaper le bouton ("Stop rejeu"), le "● Direct" des graphes, ou le
+    // demarrage d'une charge reelle (auto-exit dans le timer 1 s).
+    property bool replayActive: false
+    property var replaySamples: []            // [t,soc,kw,temp] par echantillon
+    property var replayMeta: null             // resume /history (energy, soc_end…)
+    property var sesMenuItems: []             // liste /sessions (menu deroulant)
+    property bool sesMenuOpen: false
+    property bool sesLoading: false
+
+    function fmtSessionDate(ms) {
+        if (!ms || ms <= 0) return ""
+        var d = new Date(ms)
+        var jours = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."]
+        var p = function(x) { return x < 10 ? "0" + x : "" + x }
+        return jours[d.getDay()] + " " + p(d.getDate()) + "/" + p(d.getMonth() + 1)
+               + " " + p(d.getHours()) + ":" + p(d.getMinutes())
+    }
+    function replayChipText() {
+        if (!replayMeta) return "Historique"
+        var t = "Historique \u00b7 session " + fmtSessionDate(replayMeta.start_epoch_ms)
+        if (replayMeta.duration_s > 0)
+            t += " (" + BattMon.fmtDur(replayMeta.duration_s / 60.0) + ")"
+        return t
+    }
+    function sesFetchList() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            sesLoading = false
+            if (xhr.status !== 200) { sesMenuItems = []; return }
+            try {
+                var dd = JSON.parse(xhr.responseText)
+                sesMenuItems = dd.sessions || []
+            } catch (e) { sesMenuItems = [] }
+        }
+        sesLoading = true
+        xhr.open("GET", "http://127.0.0.1:8088/sessions")
+        xhr.send()
+    }
+    function loadReplay(file) {
+        sesMenuOpen = false
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) return
+            try {
+                var dd = JSON.parse(xhr.responseText)
+                if (!dd.ok || !dd.exists) return
+                replaySamples = dd.samples || []
+                replayMeta = dd
+                replayActive = replaySamples.length >= 2
+                backOffset = 0; tempBackOffset = 0; socBackOffset = 0
+                followLive = true; tempFollowLive = true; socFollowLive = true
+                chargeCanvas.requestPaint()
+                tempCanvas.requestPaint()
+                socCanvas.requestPaint()
+            } catch (e) {}
+        }
+        xhr.open("GET", "http://127.0.0.1:8088/history?file=" + file)
+        xhr.send()
+    }
+    function stopReplay() {
+        replayActive = false
+        replaySamples = []
+        replayMeta = null
+        chargeCanvas.requestPaint()
+        tempCanvas.requestPaint()
+        socCanvas.requestPaint()
+    }
+
     // age lisible sur l'axe temperature : "maintenant", "-45 min", "-1 h 30"
     function fmtAgeMin(ageMin) {
         var m = Math.round(ageMin)
@@ -182,6 +255,7 @@ Item {
         triggeredOnStart: true
         onTriggered: {
             root.etaTick++
+            if (root.replayActive && root.charging) root.stopReplay()
             tempCanvas.requestPaint()
             chargeCanvas.requestPaint()
             socCanvas.requestPaint()
@@ -671,6 +745,7 @@ Item {
         // il y a toujours une info live (vert actif, ambre transitions,
         // gris arrete, rouge service indisponible)
         Item {
+            id: phStatusItem
             anchors.left: preheatButton.right
             anchors.leftMargin: 10
             y: 22; width: 230; height: 46
@@ -686,6 +761,138 @@ Item {
                 font.pixelSize: 20; textBold: true
                 // v22 : texte du statut colore (jour et nuit) comme la pastille
                 color: root.phStatusInk()
+            }
+        }
+
+        // ---- v31 bouton Rejouer : historique des sessions DC -------------
+        // inactif pendant une charge (on ne rejoue jamais en chargeant) ;
+        // devient "Stop rejeu" (bleu) pendant un rejeu
+        Rectangle {
+            id: rejouerButton
+            property bool pressActive: false
+            readonly property bool buttonEnabled: root.serviceOk && !root.charging
+                                                  && !root.sesLoading
+            x: 640
+            y: 22
+            width: 150
+            height: 46
+            radius: 23
+            color: {
+                if (!buttonEnabled)
+                    return root.btnBgDisabled
+                if (root.replayActive)
+                    return rejouerMouse.pressed && pressActive
+                           ? "#068FC0" : "#07A8DF"
+                return rejouerMouse.pressed && pressActive
+                       ? root.btnBgPressed : root.btnBg
+            }
+            border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+            border.width: root.replayActive ? 0 : 1
+
+            QText {
+                anchors.centerIn: parent
+                text: root.sesLoading ? "\u2026"
+                                      : (root.replayActive ? "Stop rejeu" : "Rejouer")
+                font.pixelSize: ConstantModel.FONT_SIZE_24
+                textBold: true
+                color: !rejouerButton.buttonEnabled ? "#5F747D"
+                       : (root.replayActive ? "#FFFFFF" : "#000000")
+            }
+
+            MouseArea {
+                id: rejouerMouse
+                anchors.fill: parent
+                enabled: rejouerButton.buttonEnabled
+                onPressed: rejouerButton.pressActive = true
+                onPositionChanged:
+                    if (!containsMouse) rejouerButton.pressActive = false
+                onReleased: {
+                    if (rejouerButton.pressActive) {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        if (root.replayActive) {
+                            root.stopReplay()
+                        } else {
+                            root.sesMenuOpen = !root.sesMenuOpen
+                            if (root.sesMenuOpen) root.sesFetchList()
+                        }
+                    }
+                    rejouerButton.pressActive = false
+                }
+            }
+        }
+
+        // chip "Historique · session …" a cote du bouton pendant un rejeu
+        Rectangle {
+            anchors.left: rejouerButton.right
+            anchors.leftMargin: 24
+            y: 22
+            height: 46
+            radius: 23
+            color: "#E8ECEF"
+            visible: root.replayActive
+            width: chipText.width + 28
+            QText {
+                id: chipText
+                anchors.centerIn: parent
+                text: root.replayChipText()
+                font.pixelSize: 16
+                color: "#333C44"
+            }
+        }
+
+        // ---- v31 menu deroulant des sessions (sous le bouton) ------------
+        // 10 sessions max (rotation cote daemon), la plus recente d'abord
+        Rectangle {
+            id: sesMenu
+            visible: root.sesMenuOpen
+            x: 600
+            y: 78
+            width: 460
+            height: (root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length) * 36 + 12
+            radius: 12
+            color: root.pageNight ? "#B4B4B4" : "#FFFFFF"
+            border.color: "#5A646E"
+            border.width: 2
+            z: 50
+
+            Column {
+                x: 4; y: 4; width: parent.width - 8
+                Repeater {
+                    model: root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length
+                    Item {
+                        width: parent.width; height: 36
+                        property var it: root.sesMenuItems[index]
+                        Rectangle {
+                            anchors.fill: parent; anchors.margins: 2; radius: 8
+                            color: sesRowMouse.pressed ? "#E0F2FC" : "transparent"
+                        }
+                        QText {
+                            x: 14; anchors.verticalCenter: parent.verticalCenter
+                            text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
+                                  + (it && it.active ? "  (en cours)" : "")
+                            font.pixelSize: 15; color: "#333C44"
+                        }
+                        QText {
+                            anchors.right: parent.right; anchors.rightMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: it ? (BattMon.fmtDur(it.duration_s / 60.0)
+                                        + "  \u00b7  "
+                                        + (it.kw_max > 0 ? Math.round(it.kw_max) + " kW" : "--"))
+                                     : ""
+                            font.pixelSize: 15; color: "#333C44"
+                        }
+                        MouseArea {
+                            id: sesRowMouse; anchors.fill: parent
+                            onClicked: if (it) root.loadReplay(it.file)
+                        }
+                        Rectangle {
+                            anchors.bottom: parent.bottom; anchors.left: parent.left
+                            anchors.leftMargin: 8; anchors.right: parent.right
+                            anchors.rightMargin: 8; height: 1
+                            color: index < 9 ? "#E1E5E9" : "transparent"
+                        }
+                    }
+                }
             }
         }
 
@@ -831,6 +1038,57 @@ Item {
                 onPaint: {
                     var ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
+                    // ---- v31 rejeu : SOC de la session en gris ------------
+                    if (root.replayActive) {
+                        var srs = root.replaySamples
+                        var sAxisW = 30
+                        var sPlotW = width - sAxisW
+                        var sY0 = 8, sY1 = height - 8
+                        var sLo = 0, sHi = 100, sOk = 0
+                        var si
+                        for (si = 0; si < srs.length; si++) {
+                            var sv = srs[si][1]
+                            if (sv < 0) continue
+                            if (sOk === 0) { sLo = sv; sHi = sv }
+                            else {
+                                if (sv < sLo) sLo = sv
+                                if (sv > sHi) sHi = sv
+                            }
+                            sOk++
+                        }
+                        if (sOk >= 2) {
+                            sLo -= 1; sHi += 1
+                            if (sHi - sLo < 4) { sLo -= 2; sHi += 2 }
+                            ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                            ctx.fillStyle = "#000000"; ctx.font = "10px sans-serif"
+                            for (var sg = 0; sg <= 4; sg++) {
+                                var sgy = sY1 - sg * (sY1 - sY0) / 4
+                                ctx.beginPath(); ctx.moveTo(sAxisW, sgy); ctx.lineTo(width, sgy); ctx.stroke()
+                                var sval = sLo + sg * (sHi - sLo) / 4
+                                ctx.fillText(Math.round(sval) + "%", 2, sgy + 3)
+                            }
+                            ctx.strokeStyle = "#C8C8C8"
+                            ctx.strokeRect(sAxisW, sY0, sPlotW, sY1 - sY0)
+                            var sTMax = srs[srs.length - 1][0]
+                            if (sTMax > 0) {
+                                var sX = function(ix) { return sAxisW + srs[ix][0] / sTMax * sPlotW }
+                                var sY = function(iy) {
+                                    return sY1 - ((srs[iy][1] - sLo) / (sHi - sLo)) * (sY1 - sY0)
+                                }
+                                ctx.lineJoin = "round"; ctx.lineCap = "round"
+                                ctx.strokeStyle = "#808991"; ctx.lineWidth = 2
+                                ctx.beginPath()
+                                var sStarted = false
+                                for (si = 0; si < srs.length; si++) {
+                                    if (srs[si][1] < 0) continue
+                                    if (!sStarted) { ctx.moveTo(sX(si), sY(si)); sStarted = true }
+                                    else ctx.lineTo(sX(si), sY(si))
+                                }
+                                ctx.stroke()
+                            }
+                        }
+                        return
+                    }
                     var axisW = 30
                     var s = root.socHist
                     var t = root.socHistT
@@ -895,6 +1153,7 @@ Item {
                 // glisser horizontalement = parcourir l'historique 2 h (v22)
                 MouseArea {
                     anchors.fill: parent
+                    enabled: !root.replayActive
                     property real lastX: -1
                     onPressed: { lastX = mouse.x; mouse.accepted = true }
                     onPositionChanged: {
@@ -991,6 +1250,72 @@ Item {
                 onPaint: {
                     var ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
+                    // ---- v31 rejeu : temperature de la session en gris ---
+                    if (root.replayActive) {
+                        var trs = root.replaySamples
+                        var tAxisW = 44, tBotH = 26
+                        var tPlotW = width - tAxisW
+                        var tPlotH = height - 16 - tBotH
+                        var tLo = 20, tHi = 30, tOk = 0
+                        var ti
+                        for (ti = 0; ti < trs.length; ti++) {
+                            var tv = trs[ti][3]
+                            if (tv < -60) continue            // -1 = invalide
+                            if (tOk === 0) { tLo = tv; tHi = tv }
+                            else {
+                                if (tv < tLo) tLo = tv
+                                if (tv > tHi) tHi = tv
+                            }
+                            tOk++
+                        }
+                        if (tOk >= 2) {
+                            if (tHi - tLo < 4) { tLo -= 2; tHi += 2 }
+                            else { tLo -= 1; tHi += 1 }
+                            ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                            ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                            for (var tg = 0; tg <= 4; tg++) {
+                                var tgy = height - tBotH - tg * tPlotH / 4
+                                ctx.beginPath(); ctx.moveTo(tAxisW, tgy); ctx.lineTo(width, tgy); ctx.stroke()
+                                var tval = tLo + tg * (tHi - tLo) / 4
+                                ctx.fillText(Math.round(tval) + "\u00b0", 2, tgy + 4)
+                            }
+                            ctx.strokeStyle = "#C8C8C8"
+                            ctx.strokeRect(tAxisW, 16, tPlotW, tPlotH)
+                            var tTMax = trs[trs.length - 1][0]
+                            if (tTMax > 0) {
+                                var tX = function(ix) { return tAxisW + trs[ix][0] / tTMax * tPlotW }
+                                var tY = function(iy) {
+                                    return height - tBotH
+                                           - ((trs[iy][3] - tLo) / (tHi - tLo)) * tPlotH
+                                }
+                                ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                                for (var tk = 0; tk <= 4; tk++) {
+                                    var tkx = tAxisW + tk * tPlotW / 4
+                                    var tAgeMin = Math.round((tTMax - tTMax * tk / 4) / 60)
+                                    ctx.fillText(tAgeMin <= 0 ? "fin" : "-" + tAgeMin + " min",
+                                                 tkx - (tAgeMin <= 0 ? 12 : 16), height - 8)
+                                }
+                                ctx.lineJoin = "round"; ctx.lineCap = "round"
+                                ctx.strokeStyle = "#808991"; ctx.lineWidth = 2
+                                ctx.beginPath()
+                                var tStarted = false
+                                for (ti = 0; ti < trs.length; ti++) {
+                                    if (trs[ti][3] < -60) continue
+                                    if (!tStarted) { ctx.moveTo(tX(ti), tY(ti)); tStarted = true }
+                                    else ctx.lineTo(tX(ti), tY(ti))
+                                }
+                                ctx.stroke()
+                                ctx.fillStyle = "#808991"
+                                for (ti = 0; ti < trs.length; ti += 5) {
+                                    if (trs[ti][3] < -60) continue
+                                    ctx.beginPath()
+                                    ctx.arc(tX(ti), tY(ti), 2, 0, 2 * Math.PI)
+                                    ctx.fill()
+                                }
+                            }
+                        }
+                        return
+                    }
                     var axisW = 44
                     var botH = 26
                     var s = root.tempHist
@@ -1074,6 +1399,7 @@ Item {
             // glisser horizontalement = parcourir l'historique
             MouseArea {
                 anchors.fill: parent
+                enabled: !root.replayActive
                 property real lastX: -1
                 onPressed: { lastX = mouse.x; mouse.accepted = true }
                 onPositionChanged: {
@@ -1173,6 +1499,59 @@ Item {
                 onPaint: {
                     var ctx = getContext("2d")
                     ctx.clearRect(0, 0, width, height)
+                    // ---- v31 rejeu : courbe grise de la session DC -------
+                    if (root.replayActive) {
+                        var rrs = root.replaySamples
+                        var rAxisW = 52, rBotH = 26
+                        var rPlotW = width - rAxisW
+                        var rPlotH = height - 16 - rBotH
+                        var rPeak = 5
+                        var ri
+                        for (ri = 0; ri < rrs.length; ri++)
+                            if (rrs[ri][2] > rPeak) rPeak = rrs[ri][2]
+                        rPeak = rPeak * 1.05
+                        var rSteps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 250]
+                        var rTop = 1000
+                        for (ri = 0; ri < rSteps.length; ri++)
+                            if (rPeak <= rSteps[ri] * 4) { rTop = rSteps[ri] * 4; break }
+                        ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                        ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                        for (var rg = 0; rg <= 4; rg++) {
+                            var rgy = height - rBotH - rg * rPlotH / 4
+                            ctx.beginPath(); ctx.moveTo(rAxisW, rgy); ctx.lineTo(width, rgy); ctx.stroke()
+                            var rval = rg * rTop / 4
+                            ctx.fillText((rval % 1 === 0 ? rval : rval.toFixed(1)) + "", 2, rgy + 4)
+                        }
+                        ctx.strokeStyle = "#C8C8C8"
+                        ctx.strokeRect(rAxisW, 16, rPlotW, rPlotH)
+                        var rTMax = rrs.length ? rrs[rrs.length - 1][0] : 1
+                        if (rrs.length >= 2 && rTMax > 0) {
+                            var rX = function(ix) { return rAxisW + rrs[ix][0] / rTMax * rPlotW }
+                            var rY = function(iy) {
+                                return height - rBotH - (rrs[iy][2] / rTop) * rPlotH
+                            }
+                            ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                            for (var rk = 0; rk <= 4; rk++) {
+                                var rkx = rAxisW + rk * rPlotW / 4
+                                var rAgeMin = Math.round((rTMax - rTMax * rk / 4) / 60)
+                                ctx.fillText(rAgeMin <= 0 ? "fin" : "-" + rAgeMin + " min",
+                                             rkx - (rAgeMin <= 0 ? 12 : 16), height - 8)
+                            }
+                            ctx.lineJoin = "round"; ctx.lineCap = "round"
+                            ctx.strokeStyle = "#808991"; ctx.lineWidth = 3
+                            ctx.beginPath()
+                            ctx.moveTo(rX(0), rY(0))
+                            for (ri = 1; ri < rrs.length; ri++) ctx.lineTo(rX(ri), rY(ri))
+                            ctx.stroke()
+                            ctx.fillStyle = "#808991"
+                            for (ri = 0; ri < rrs.length; ri += 6) {
+                                ctx.beginPath()
+                                ctx.arc(rX(ri), rY(ri), 3, 0, 2 * Math.PI)
+                                ctx.fill()
+                            }
+                        }
+                        return
+                    }
                     var axisW = 52
                     var botH = 26
                     var s = root.kwHist
@@ -1254,6 +1633,7 @@ Item {
             // glisser horizontalement = parcourir l'historique
             MouseArea {
                 anchors.fill: parent
+                enabled: !root.replayActive
                 property real lastX: -1
                 onPressed: { lastX = mouse.x; mouse.accepted = true }
                 onPositionChanged: {
@@ -1345,6 +1725,7 @@ Item {
                 // degrade vertical — le statut ("en charge AC", etc.) est noir
                 property string stBase: {
                     var t = BattMon.tick                 // rafraichit le statut a chaque tick
+                    if (root.replayActive) return "rejeu"
                     return root.charging ? "en charge " + root.chgMode
                                          : (BattMon.lastSessMin >= 0 ? "session termin\u00e9e" : "hors charge")
                 }
@@ -1370,7 +1751,8 @@ Item {
                         ctx.fillStyle = "#000000"
                         ctx.fillText(stBase + " \u00b7 ", width - wFin, height - 4)
                     } else {
-                        ctx.fillStyle = "#000000"
+                        // v31 : "rejeu" en gris, statuts live en noir
+                        ctx.fillStyle = root.replayActive ? "#5F747D" : "#000000"
                         ctx.fillText(stBase, width, height - 4)
                     }
                 }
@@ -1382,19 +1764,28 @@ Item {
                 x: 20; y: 70
                 text: {
                     var t = BattMon.tick                  // rafraichit la duree a chaque tick
+                    if (root.replayActive && root.replayMeta)
+                        return BattMon.fmtDur(root.replayMeta.duration_s / 60.0)
                     if (root.charging && BattMon.sessStartMs > 0)
                         return BattMon.fmtDur((Date.now() - BattMon.sessStartMs) / 60000)
                     return BattMon.lastSessMin >= 0 ? BattMon.fmtDur(BattMon.lastSessMin) : "--"
                 }
-                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+                font.pixelSize: 34; textBold: true
+                color: root.replayActive ? "#5F747D" : "#1FB3A0"
             }
             QText { x: 20; y: 126; text: "Energie"; font.pixelSize: 15; color: "#000000" }
             QText {
                 x: 20; y: 148
-                text: root.charging
-                      ? (BattMon.sessKwh > 0 ? BattMon.sessKwh.toFixed(1) + " kWh" : "--")
-                      : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh.toFixed(1) + " kWh" : "--")
-                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+                text: {
+                    if (root.replayActive)
+                        return (root.replayMeta && root.replayMeta.energy_kwh >= 0)
+                               ? root.replayMeta.energy_kwh.toFixed(1) + " kWh" : "--"
+                    return root.charging
+                          ? (BattMon.sessKwh > 0 ? BattMon.sessKwh.toFixed(1) + " kWh" : "--")
+                          : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh.toFixed(1) + " kWh" : "--")
+                }
+                font.pixelSize: 34; textBold: true
+                color: root.replayActive ? "#5F747D" : "#1FB3A0"
             }
 
             // colonne centrale : puissance moyenne depuis le debut de charge
@@ -1403,6 +1794,9 @@ Item {
                 x: 195; y: 70
                 text: {
                     var t = BattMon.tick                  // rafraichit la moyenne a chaque tick
+                    if (root.replayActive && root.replayMeta)
+                        return root.replayMeta.avg_kw >= 0
+                               ? root.fmtKw(root.replayMeta.avg_kw) + " kW" : "--"
                     if (root.charging && BattMon.sessStartMs > 0) {
                         var h = (Date.now() - BattMon.sessStartMs) / 3600000.0
                         if (h > 0 && BattMon.sessKwh > 0)
@@ -1413,29 +1807,37 @@ Item {
                         return root.fmtKw(BattMon.lastSessKwh / (BattMon.lastSessMin / 60.0)) + " kW"
                     return "--"
                 }
-                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+                font.pixelSize: 34; textBold: true
+                color: root.replayActive ? "#5F747D" : "#1FB3A0"
             }
 
             // colonne droite : estimations 80 % / 100 %
             // (v14 : en AC, decompte temps-reel — re-evalue a chaque tick 2 s)
+            // v31 : pendant un rejeu, "atteint" si le SOC final l'a atteint
             QText { x: 365; y: 48; text: "Estim\u00e9 80 %"; font.pixelSize: 15; color: "#000000" }
             QText {
                 x: 365; y: 70
                 text: {
                     var t = BattMon.tick
+                    if (root.replayActive && root.replayMeta)
+                        return root.replayMeta.soc_end >= 80 ? "atteint" : "--"
                     var e = BattMon.estMinTo(80)
                     return e === -2 ? "atteint" : BattMon.fmtDur(e)
                 }
-                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+                font.pixelSize: 34; textBold: true
+                color: root.replayActive ? "#5F747D" : "#1FB3A0"
             }
             QText { x: 365; y: 126; text: "Estim\u00e9 100 %"; font.pixelSize: 15; color: "#000000" }
             QText {
                 x: 365; y: 148
                 text: {
                     var t = BattMon.tick
+                    if (root.replayActive && root.replayMeta)
+                        return root.replayMeta.soc_end >= 99.5 ? "atteint" : "--"
                     return BattMon.fmtDur(BattMon.estMinTo100())
                 }
-                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+                font.pixelSize: 34; textBold: true
+                color: root.replayActive ? "#5F747D" : "#1FB3A0"
             }
         }
 
@@ -1466,14 +1868,33 @@ Item {
                 anchors.rightMargin: 20
                 y: 32
                 text: {
-                    var kwh = root.charging
-                              ? (BattMon.sessKwh > 0 ? BattMon.sessKwh : -1)
-                              : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh : -1)
+                    // v31 : pendant un rejeu, energie de la session rejouee
+                    var kwh = root.replayActive
+                              ? (root.replayMeta && root.replayMeta.energy_kwh >= 0
+                                 ? root.replayMeta.energy_kwh : -1)
+                              : (root.charging
+                                 ? (BattMon.sessKwh > 0 ? BattMon.sessKwh : -1)
+                                 : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh : -1))
                     if (kwh < 0)
                         return "-- \u20ac"
                     return (kwh * costBox.priceKwh).toFixed(2) + " \u20ac"
                 }
-                font.pixelSize: 42; textBold: true; color: "#13B1E1"
+                font.pixelSize: 42; textBold: true
+                color: root.replayActive ? "#5F747D" : "#13B1E1"
+            }
+            // v31 : legende du rejeu sous le cout (molette x energie session)
+            QText {
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                y: 84
+                visible: root.replayActive && root.replayMeta !== null
+                text: root.replayMeta
+                      ? ("session rejou\u00e9e \u00b7 "
+                         + (root.replayMeta.energy_kwh >= 0
+                            ? root.replayMeta.energy_kwh.toFixed(1) + " kWh \u00d7 " : "")
+                         + costBox.priceKwh.toFixed(2) + " \u20ac/kWh")
+                      : ""
+                font.pixelSize: 13; color: "#5F747D"
             }
 
             // ---- molette tambour 3D : tambour + glisser vertical ----

@@ -17,13 +17,16 @@ Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
 | `qml/HomeScreen/main.qml` | main.qml déployé : calque icônes wifi + indicateur « DC xxx kW » dans la barre du haut |
 | `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test de l'indicateur DC : affiché en permanence, valeur figée 230 kW |
 | `qml/component/BatterieTile.qml` | Tuile de l'écran d'accueil (label « Batterie », valeurs T° + kW) |
-| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge |
+| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions DC (v31) |
 | `qml/component/battmon/BattMon.qml` | Collecte temps réel (daemon `127.0.0.1:8088`), estimations, historiques |
 | `qml/component/battmon/qmldir` | Déclaration du singleton BattMon |
 | `qml/component/battmon/ioniq5_model_small.png` | Image véhicule de la box coût |
 | `qml/component/battmon/ioniq5_wire_bg.png` | Fond d'écran filaire de la page (masqué la nuit) |
 | `scripts/install.sh` | Test anti-écran-noir puis injection (wifi ou hotspot) |
-| `visuel/` | Captures jour/nuit, GIF d'animation de charge, visuels icône charge DC (dégradé défilant) |
+| `scripts/check_qml.py` | Vérif d'équilibre des délimiteurs du QML modifié (scanner à états) |
+| `daemon/src/` | Source du daemon v3 (2026-12-20.3) : `/status`, `/sessions`, `/history` |
+| `demo/` | Session DC fictive de test (celle embarquée sur la voiture) |
+| `visuel/` | Captures jour/nuit, GIF d'animation de charge, visuels icône charge DC (dégradé défilant), mockup rejeu |
 | `ETAT_FINAL.md` | Journal complet des versions v11 → v30 (tests, injections, md5, backups) |
 
 ## Fonctions
@@ -44,6 +47,15 @@ Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
 - **Session** : temps, énergie, puissance moyenne, estimés 80 % / 100 % ;
   en AC, décompte temps réel depuis le début de session + heure de fin
   estimée dans la ligne de statut.
+- **Rejeu des sessions DC** : bouton « Rejouer » + menu déroulant (10
+  dernières sessions : date · durée · kW max), courbes grisées rejouées sur
+  les 3 graphes, box session et coût recalculées (énergie de la session ×
+  prix molette), chip « Historique », retour au direct automatique dès
+  qu'une vraie charge démarre. Sessions = CSV horodatés (1 ligne / 30 s,
+  SOC/Puissance/T°) écrits par le daemon dans `/voicememo/battmon/sessions/`
+  (142 Mo dédiés) — l'enregistrement continue même contact coupé.
+
+![Rejeu d'une session DC (mockup)](visuel/mockup_rejouer_complet.png)
 - **Coût estimé** : molettes « capsule » prix du kW (dégradé
   #1FB3A0/#1EC1D1/#13B1E1), voiture filaire, badge de charge animé
   (voir `visuel/animation_charge.gif`).

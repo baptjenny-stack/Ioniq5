@@ -1,4 +1,42 @@
-# ETAT FINAL — Tweaks tuile/page Batterie — v24→v30 (injectées le 19/12, GO explicites)
+# ETAT FINAL — Tweaks tuile/page Batterie — v24→v31 (injectées le 19-20/12, GO explicites)
+
+## v31 — REJEU DES SESSIONS DC (le 20/12, GO explicites)
+Demande : garder les logs au lieu de les écraser (horodatage, menu déroulant
+dans le bouton Rejouer, 10 sessions en mémoire), enregistrement qui continue
+contact coupé ; rejeu avec graphes (puissance/T°/mini-SOC), box session et
+box coût (molette × énergie de la session) recalculées ; puis session fictive
+et GO : « Ensuite tu as le GO pour envoyer l'historique crée et la nouvelle
+fonction de rejeu. On a le mot Secours au cas ou cela ne convient pas. »
+
+Déployé le 20/12 puis VALIDÉ TERRAIN (« ça a l'air OK ») :
+- Daemon v3 (2026-12-20.3) : /rw_data/battery/battery_daemon md5 c7fa6c23
+  (backup backup/battery_daemon.avant-rejeu-20261220) — nouveaux endpoints
+  /sessions (liste + résumé : durée, kW max, énergie kWh, SOC début/fin) et
+  /history (échantillons + start_epoch_ms ; fix buffer d'en-tête 96→128 qui
+  tronquait start_epoch_ms des sessions closes). Pièges rencontrés : push
+  `cat >` crée un fichier 600 → exit 126 au démarrage (fix chmod 755) ;
+  cp sur binaire en cours = « Text file busy » (utiliser mv) ; ni curl ni
+  wget à bord → tests HTTP par tunnel SSH (-L 18088:127.0.0.1:8088).
+  Sessions écrites dans /voicememo/battmon/sessions/ (142 Mo ext4 dédiés,
+  1 ligne / 30 s) — continue même contact coupé.
+- QML BatteriePage v31 : md5 d4097fb1 (backup wifi/backup/
+  BatteriePage.avant-rejeu-20261220.qml = e86f9fb4) — bouton Rejouer x640
+  y22 (grisé si charge réelle), menu déroulant 10 sessions (date · durée ·
+  kW max), chip « Historique · session … », 3 graphes en courbes grises
+  #808991 (puissance à échelle propre, T° auto-échelle, mini-graphe SOC),
+  box session grise + box coût = molette × énergie rejouée, molette INTACTE,
+  pan désactivé pendant le rejeu, SOC % et tuiles restent live, auto-exit
+  (timer 1 s) si vraie charge démarre. kill -15 AppHomeScreen (PID 5640).
+- Session fictive : /voicememo/battmon/sessions/session_20261220_063210.csv
+  md5 577fda23 (38 min, SOC 55,4→80,3 %, 147,8→56,4 kW, 63,79 kWh) —
+  /sessions à bord renvoie bien le résumé complet.
+- Sauvegarde SECOURSSSS INCHANGÉE (snapshot du 20/12 07:29, md5 87e3c489) —
+  restauration uniquement sur confirmation utilisateur.
+- GitHub baptjenny-stack/Ioniq5 (tuile-batterie/) : QML v31, main.qml
+  déployé 1ebdbbfd (+ variante main.qml.test-icone-dc f640bfcc), daemon/src
+  (source v3 : battery_daemon.c, battery_stats.c/.h, ses_section_new.c,
+  Makefile), demo/session fictive, scripts/check_qml.py,
+  visuel/mockup_rejouer_complet.png, README/ETAT_FINAL mis à jour.
 
 ## SYNCHRONISATION GITHUB — état final V1 (le 19/12, à la demande)
 Demande : « Le projet tuile batterie est a l'etat final V1. purge mon depot
