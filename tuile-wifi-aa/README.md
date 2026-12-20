@@ -14,7 +14,15 @@ du haut.
 - **Tuile + page écran** (`qml/`) : `WifiPage` (page complète, déployé dans
   `qml_eco3.0/HomeScreen/`), `WifiTile` / `WifiButton` / `WifiSwitch`
   (composants, déployés dans `qml_eco3.0/component/`). La page pilote le daemon
-  (bascules AP / client / CarPlay).
+  (bascules AP / client / CarPlay). Restylage v6 (20/12) : clavier AZERTY,
+  effet fenêtre (cartes semi-transparentes laissant voir le fond filaire
+  `component/battmon/ioniq5_wire_bg.png`, partagé avec la tuile batterie),
+  effet appuyé-relâché sur tous les boutons, bouton **Forcer AA**.
+- **Bouton « Forcer AA »** (`daemon/aa_btn/`) : `aa_btn_daemon`, démon statique
+  x86-64 à l'écoute de `127.0.0.1:8092`. Le bouton de la page envoie un POST
+  `/aa` ; le démon lance `aa-on.sh` détaché (no-op si une session AA est déjà
+  vivante), répond son état sur `GET /health`. Unité systemd `aa-btn.service`
+  activée au boot. Source C incluse (`aa_btn_daemon.c`).
 - **Android Auto sans fil** : au boot, `aa-boot.sh` (lancé par le service de
   boot) attend `/rw_data/aa` puis ne fait quelque chose **que si** le marqueur
   `/rw_data/aa/boot_aa` existe → `aa-on.sh --boot` : AP « IONIQ5 » 5 GHz
@@ -32,18 +40,21 @@ du haut.
 
 ## Fichiers (md5 vérifiés identiques à la voiture le 20/12)
 
-Audit complet : les 17 fichiers du dépôt ont un md5 strictement égal à leur
-homologue déployé (QML wifi, daemon, 9 scripts AA, icônes, et le `main.qml`
-du projet `icone-dc-ui`). Les scripts AA existent à bord en deux copies
-identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
+Audit complet : les 18 fichiers déployables du dépôt ont un md5 strictement
+égal à leur homologue déployé (QML wifi, daemon wifi, démon aa_btn, 9 scripts
+AA, icônes, et le `main.qml` du projet `icone-dc-ui`). Les scripts AA existent
+à bord en deux copies identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
 
 | Fichier | Rôle | md5 (réf. déployée) |
 |---|---|---|
-| `qml/WifiPage.qml` | Page wifi complète (AP / client / CarPlay) — déployé : `qml_eco3.0/HomeScreen/` | `f6b0b4d4` |
+| `qml/WifiPage.qml` | Page wifi v6 (AP / client / CarPlay, AZERTY, effet fenêtre, Forcer AA) — déployé : `qml_eco3.0/HomeScreen/` | `0cf4db36` |
 | `qml/WifiTile.qml` | Tuile de l'écran d'accueil — déployé : `qml_eco3.0/component/` | `9d380d36` |
-| `qml/WifiButton.qml` | Composant bouton — déployé : `qml_eco3.0/component/` | `a6287898` |
-| `qml/WifiSwitch.qml` | Composant interrupteur — déployé : `qml_eco3.0/component/` | `62a4026a` |
+| `qml/WifiButton.qml` | Composant bouton (effet appuyé-relâché) — déployé : `qml_eco3.0/component/` | `ed8a3a8f` |
+| `qml/WifiSwitch.qml` | Composant interrupteur — déployé : `qml_eco3.0/component/` | `d4194e14` |
 | `daemon/wifi_daemon` | Daemon prod (AP / client / CarPlay) — déployé : `/rw_data/wifi/wifi_daemon` | `49746fa5` |
+| `daemon/aa_btn/aa_btn_daemon` | Démon du bouton Forcer AA (POST `/aa` → `aa-on.sh`) — déployé : `/rw_data/aa/bin/aa_btn_daemon` | `bdc1b150` |
+| `daemon/aa_btn/aa_btn_daemon.c` | Source C du démon (build statique x86-64) | — |
+| `daemon/aa_btn/aa-btn.service` | Unité systemd (activée au boot) — déployée : `/etc/systemd/system/aa-btn.service` | — |
 | `scripts/aa-boot.sh` | Entrée de boot : inerte sans marqueur `boot_aa`, sinon lance `aa-on --boot` | `c4850ca8` |
 | `scripts/aa-on.sh` | Montée AP + AA (`--boot` au démarrage) | `34fb7994` |
 | `scripts/aa-off.sh` | Arrêt AA + retour client | `0f5de889` |
@@ -67,6 +78,11 @@ identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
   (SSID, clés) reste sur la voiture.
 
 ## Visuels
+
+Rendu de la page wifi v6 en mode jour (onglet WiFi : effet fenêtre, bouton
+Forcer AA dans la carte Access Point, à gauche d'« Activer l'AP ») :
+
+![Page wifi v6, mode jour](visuel/page_wifi_jour_v6.png)
 
 Les deux états de l'icône dans la barre du haut et les icônes natives :
 

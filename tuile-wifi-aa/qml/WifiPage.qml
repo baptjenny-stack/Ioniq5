@@ -1,6 +1,12 @@
+// WIFI_PAYLOAD_260128
 // SPDX-FileCopyrightText: 2026 The SCOURGE Project contributors
 // SPDX-License-Identifier: AGPL-3.0-only
-// WIFI_PAYLOAD_260128
+// v2 design natif large (20261220) : cartes claires sur le fond theme natif,
+// contenu elargi (root.width - 80), accent cyan, onglets texte + soulignement,
+// mode nuit (pageNight = dayLightSuffix !== "#GUI_DAY", cartes #B4B4B4
+// anti-eblouissement, meme mecanique que BatteriePage v18/v30).
+// FOND LOGIQUE INCHANGE : daemon HTTP 127.0.0.1:8090, endpoints, timers,
+// scan/join/clavier, ping, logs, dump, gestion Home/Back.
 import QtQuick 2.0
 import "../component"
 import "../component/common"
@@ -67,6 +73,7 @@ Item {
     property bool apActive: false
     property string apSsid: ""
     property int apClients: 0
+    property string aaFlash: ""
     property string carplaySsid: ""
     property string carplayPsk: ""
     property int carplayBand: 2
@@ -78,7 +85,7 @@ Item {
     property string daemonVer: ""
 
     // ---- tabs ----------------------------------------------------------
-    property int currentTab: 0     // 0 WiFi | 1 Redes | 2 Ping | 3 SSH | 4 Log
+    property int currentTab: 0     // 0 WiFi | 1 Reseaux | 2 Ping | 3 SSH | 4 Log
 
     // ---- scan / join ---------------------------------------------------
     property bool scanning: false
@@ -106,6 +113,36 @@ Item {
     property string dumpDir: ""
     readonly property bool dumpBusy: dumpState === "saving"
 
+    // ---- palette design natif (jour / nuit) ----------------------------
+    readonly property bool pageNight: typeof AppHomeModel !== "undefined"
+                                      && AppHomeModel.dayLightSuffix !== undefined
+                                      && AppHomeModel.dayLightSuffix !== "#GUI_DAY"
+    readonly property color cTitle:    pageNight ? "#E6E6E6" : "#333C44"
+    readonly property color cSubTitle: pageNight ? "#A6ADB4" : "#6F7880"
+    readonly property color cTabOff:   pageNight ? "#828990" : "#5A6169"
+    readonly property color cAccent:   "#00A9CE"
+    readonly property color cInk:      pageNight ? "#282E34" : "#333C44"
+    readonly property color cSub:      pageNight ? "#50575E" : "#6F7880"
+    readonly property color cLabel:    pageNight ? "#5A6169" : "#8A9199"
+    readonly property color cWarn:     pageNight ? "#7A4A12" : "#DE8F2E"
+    readonly property color cErr:      pageNight ? "#A03430" : "#C4443C"
+    readonly property color cCard:      pageNight ? "#B4B4B4" : "#CCFFFFFF"
+    readonly property color cCardBorder: pageNight ? "#8C9196" : "#DCDCDC"
+    readonly property color cSep:       pageNight ? "#969BA0" : "#E7EAEE"
+    readonly property color cChipBg:    pageNight ? "#C4C8CB" : "#EEF1F4"
+    readonly property color cChipBorder: pageNight ? "#969BA0" : "#D5DAE0"
+    readonly property color cChipSel:   pageNight ? "#9FD8E6" : "#D9F2F8"
+    readonly property color cTrack:     pageNight ? "#969BA0" : "#E4E7EA"
+    readonly property color cPillBorder: pageNight ? "#8C9196" : "#C9CDD2"
+    readonly property color cKeyBg:     pageNight ? "#C4C8CB" : "#F7F9FA"
+    readonly property color cKeyPress:  pageNight ? "#A6A6A6" : "#E2E6EA"
+    readonly property color cRowPress:  pageNight ? "#A6A6A6" : "#F0F2F5"
+    readonly property color cFieldBg:   pageNight ? "#C4C8CB" : "#F2F4F6"
+    readonly property color cResultBg:  pageNight ? "#A6A6A6" : "#CCFAFBFC"
+    readonly property color cConsoleBg: "#17191D"
+    readonly property color cConsoleBorder: "#2A2D33"
+    readonly property color cConsoleText: "#9FD6A4"
+
     // ---- helpers -------------------------------------------------------
     readonly property string modeText: mode === "client" ? "Client"
                                      : mode === "carplay"
@@ -126,6 +163,12 @@ Item {
         if (dbm >= -67) return "Bon"
         if (dbm >= -75) return "Moyen"
         return "Faible"
+    }
+
+    function signalCol(dbm) {
+        if (dbm >= -67) return root.cAccent
+        if (dbm >= -79) return root.cWarn
+        return root.cErr
     }
 
     function applyStatus(d) {
@@ -250,6 +293,26 @@ Item {
         xhr.send()
     }
 
+    // Forcer AA : pont local aa_btn_daemon (127.0.0.1:8092) -> aa-on.sh
+    function postAa() {
+        aaFlash = "AA\u2026"
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            var msg = "AA : erreur pont"
+            if (xhr.status === 200 || xhr.status === 202) {
+                try {
+                    var d = JSON.parse(xhr.responseText)
+                    msg = d.already ? "AA d\u00e9j\u00e0 actif" : "AA : lancement\u2026"
+                } catch (e) { msg = "AA : erreur pont" }
+            }
+            aaFlash = msg
+            aaFlashTimer.restart()
+        }
+        xhr.open("POST", "http://127.0.0.1:8092/aa")
+        xhr.send()
+    }
+
     // ---- scan ----------------------------------------------------------
     function scan() {
         if (scanning || mode === "carplay") return
@@ -304,7 +367,7 @@ Item {
             joinGw = "192.168.1.254"
         }
         joinNote.text = "IP " + joinIp + "  \u00b7  gw " + joinGw
-        joinNote.color = "#9A9A9A"
+        joinNote.color = "#8A9199"
         pskField.forceActiveFocus()
     }
 
@@ -313,14 +376,14 @@ Item {
         joinGw = gw
         joinNote.text = ip === "" ? "Garder l'IP actuelle"
                                   : "IP " + ip + "  \u00b7  gw " + gw
-        joinNote.color = "#9A9A9A"
+        joinNote.color = "#8A9199"
     }
 
     function joinNetwork() {
         var p = pskField.text
         if (joinSecurity !== "Open" && p.length > 0 && p.length < 8) {
             joinNote.text = "Le mot de passe WPA2 doit faire 8 \u00e0 63 caract\u00e8res."
-            joinNote.color = "#EF5350"
+            joinNote.color = "#C4443C"
             return
         }
         var url = "http://127.0.0.1:8090/client/join?ssid=" + encodeURIComponent(joinSsid)
@@ -342,6 +405,7 @@ Item {
     function kbKey(k) {
         if (k === "SHIFT") { kbShift = !kbShift; return }
         if (k === "SYM") { kbSym = !kbSym; return }
+        if (k === "abc") { kbSym = false; return }
         if (k === "SPACE") { pskField.text += " "; return }
         if (k === "BKSP") {
             pskField.text = pskField.text.substring(0, pskField.text.length - 1)
@@ -431,11 +495,27 @@ Item {
         onTriggered: root.refreshConsole()
     }
 
+    Timer {
+        id: aaFlashTimer
+        interval: 3000
+        onTriggered: root.aaFlash = ""
+    }
+
     // ---- background: the stock themed home background (styleguide §3) ----
     Q_ThemeImage {
         anchors.fill: parent
         themeSource: AppHomeModel.isWideScr
                       ? defineModel.home_main_bg_01 : defineModel.home_main_bg_02
+    }
+
+    // Fond filaire IONIQ5 — meme image que la tuile batterie (etire plein
+    // cadre, dessine apres le fond theme et avant le bouclier d'entree ;
+    // masque la nuit, aspect BatteriePage v19)
+    Image {
+        anchors.fill: parent
+        fillMode: Image.Stretch
+        visible: !root.pageNight
+        source: "../component/battmon/ioniq5_wire_bg.png"
     }
 
     // Full-screen input shield: accept every press/release/wheel so no
@@ -455,9 +535,9 @@ Item {
     Item {
         id: content
         z: 2
-        width: 1180
-        height: 630
-        x: (root.width - width) / 2
+        x: 40
+        width: parent.width - 80
+        height: parent.height
 
         Image {
             id: headerIcon
@@ -466,7 +546,9 @@ Item {
             width: 56
             height: 56
             smooth: true
-            source: "file:///app/share/AppHomeScreen/wifi/wifi_icon_n.png"
+            source: root.pageNight
+                    ? "file:///app/share/AppHomeScreen/wifi/wifi_icon_d.png"
+                    : "file:///app/share/AppHomeScreen/wifi/wifi_icon_n.png"
         }
 
         QText {
@@ -476,7 +558,7 @@ Item {
             text: "WiFi"
             font.pixelSize: ConstantModel.FONT_SIZE_42
             textBold: true
-            color: HomeThemeHelper.normalTextColor
+            color: root.cTitle
         }
 
         QText {
@@ -490,113 +572,74 @@ Item {
                        + "   \u00b7   " + svc
             }
             font.pixelSize: ConstantModel.FONT_SIZE_21
-            color: HomeThemeHelper.normalTextColor
+            color: root.cSubTitle
         }
 
-        // ---- top buttons --------------------------------------------------
-        Rectangle {
+        WifiButton {
             id: closeButton
-            property bool pressActive: false
             anchors.right: parent.right
             y: 22
             width: 130
             height: 46
-            radius: 23
-            color: closeMouse.pressed && pressActive
-                   ? ConstantModel.GENERAL_COLOR_FOCUS_GREY
-                   : ConstantModel.GENERAL_COLOR_BUTTON_GREY
-            border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
-            border.width: 1
-
-            QText {
-                anchors.centerIn: parent
-                text: "\u2715  Quitter"
-                font.pixelSize: ConstantModel.FONT_SIZE_21
-                color: HomeThemeHelper.normalTextColor
-            }
-
-            MouseArea {
-                id: closeMouse
-                anchors.fill: parent
-                onPressed: closeButton.pressActive = true
-                onPositionChanged:
-                    if (!containsMouse) closeButton.pressActive = false
-                onReleased: {
-                    if (closeButton.pressActive) {
-                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
-                        root.close()
-                    }
-                    closeButton.pressActive = false
-                }
+            label: "\u00d7  Quitter"
+            night: root.pageNight
+            onClicked: {
+                QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                root.close()
             }
         }
 
-        Rectangle {
+        WifiButton {
             id: saveLogsButton
-            property bool pressActive: false
             anchors.right: closeButton.left
             anchors.rightMargin: 10
             y: 22
-            width: 150
+            width: 200
             height: 46
-            radius: 23
-            color: saveLogsMouse.pressed && pressActive
-                   ? ConstantModel.GENERAL_COLOR_FOCUS_GREY
-                   : ConstantModel.GENERAL_COLOR_BUTTON_GREY
-            border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
-            border.width: 1
-            opacity: (root.serviceOk && !root.dumpBusy) ? 1.0 : 0.55
-
-            QText {
-                anchors.centerIn: parent
-                text: root.dumpBusy ? "Enregistrement\u2026" : "Enregistrer les logs"
-                font.pixelSize: ConstantModel.FONT_SIZE_21
-                color: HomeThemeHelper.normalTextColor
-            }
-
-            MouseArea {
-                id: saveLogsMouse
-                anchors.fill: parent
-                onPressed: saveLogsButton.pressActive = true
-                onPositionChanged:
-                    if (!containsMouse) saveLogsButton.pressActive = false
-                onReleased: {
-                    if (saveLogsButton.pressActive && root.serviceOk && !root.dumpBusy)
-                        root.post("/logs/dump")
-                    saveLogsButton.pressActive = false
-                }
-            }
+            label: root.dumpBusy ? "Enregistrement\u2026" : "Enregistrer les logs"
+            night: root.pageNight
+            buttonEnabled: root.serviceOk && !root.dumpBusy
+            onClicked: root.post("/logs/dump")
         }
 
-        // ---- tab row (VISIBLE, above the content) -------------------------
+        // ---- tab row: texte + soulignement cyan --------------------------
         Row {
             id: tabRow
             x: 0
             y: 100
-            spacing: 10
+            spacing: 0
 
             Repeater {
-                model: ["WiFi", "Redes", "Ping", "SSH", "Log"]
-                delegate: Rectangle {
-                    width: 170
+                model: ["WiFi", "R\u00e9seaux", "Ping", "SSH", "Log"]
+                delegate: Item {
+                    width: 220
                     height: 46
-                    radius: 23
-                    color: root.currentTab === index
-                           ? "#3A3A3A" : ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                    border.color: root.currentTab === index
-                                  ? "#8A8A8A" : ConstantModel.GENERAL_COLOR_FOCUS_GREY
-                    border.width: root.currentTab === index ? 2 : 1
+                    scale: tabMouse.pressed ? 0.95 : 1.0
+                    Behavior on scale {
+                        NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                    }
 
                     QText {
+                        id: tabText
                         anchors.centerIn: parent
                         text: modelData
                         font.pixelSize: ConstantModel.FONT_SIZE_21
                         textBold: root.currentTab === index
-                        color: root.currentTab === index
-                               ? "#FFFFFF" : HomeThemeHelper.normalTextColor
+                        color: root.currentTab === index ? root.cAccent : root.cTabOff
+                    }
+
+                    Rectangle {
+                        visible: root.currentTab === index
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 38
+                        width: tabText.width + 20
+                        height: 5
+                        radius: 2
+                        color: root.cAccent
                     }
 
                     MouseArea {
+                        id: tabMouse
                         anchors.fill: parent
                         onClicked: {
                             QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
@@ -615,168 +658,129 @@ Item {
         }
 
         // =================================================================
-        // WiFi tab: one compact summary panel
+        // Onglet WiFi : statut, connexion, access point
         // =================================================================
         Item {
             visible: root.currentTab === 0
+            width: parent.width
+            height: parent.height
 
             Rectangle {
                 x: 0
                 y: 166
-                width: 1180
-                height: 150
-                radius: 14
-                color: ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                width: parent.width
+                height: 140
+                radius: 12
+                color: root.cCard
+                border.color: root.cCardBorder
                 border.width: 1
 
-                // WiFi on/off
-                QText {
-                    x: 28
-                    y: 14
-                    text: "WiFi"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 28
-                    y: 40
-                    text: root.wlanOn ? "On" : "Off"
-                    font.pixelSize: 34
-                    textBold: true
-                    color: root.wlanOn ? "#4CAF50" : HomeThemeHelper.normalTextColor
-                }
+                QText { x: 32; y: 14; text: "WiFi"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 32; y: 38
+                        text: root.wlanOn ? "On" : "Off"
+                        font.pixelSize: 34
+                        textBold: true
+                        color: root.wlanOn ? root.cAccent : root.cInk }
                 WifiSwitch {
-                    x: 28
+                    x: 32
                     y: 88
                     checked: root.wlanOn
                     switchEnabled: root.serviceOk && !root.applying
                     onToggled: root.post("/wlan?on=" + (root.wlanOn ? "0" : "1"))
                 }
 
-                Rectangle { x: 220; y: 16; width: 1; height: 118; color: "#3A3A3A" }
+                Rectangle { x: 300; y: 16; width: 1; height: 108; color: root.cSep }
 
-                // SSID
-                QText {
-                    x: 252
-                    y: 14
-                    text: "SSID"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 252
-                    y: 40
-                    width: 250
-                    text: root.clientSsid !== "" ? root.clientSsid
-                         : (root.ssid !== "" ? root.ssid : "--")
-                    font.pixelSize: ConstantModel.FONT_SIZE_30
-                    textBold: true
-                    elide: Text.ElideRight
-                    color: HomeThemeHelper.normalTextColor
-                }
-                QText {
-                    x: 252
+                QText { x: 332; y: 14; text: "R\u00e9seau"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 332; y: 38; width: 400
+                        text: root.clientSsid !== "" ? root.clientSsid
+                              : (root.ssid !== "" ? root.ssid : "--")
+                        font.pixelSize: 28
+                        textBold: true
+                        elide: Text.ElideRight
+                        color: root.cInk }
+                Row {
+                    x: 332
                     y: 88
-                    width: 250
-                    text: root.ip !== "" ? root.ip : "sans IP"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    elide: Text.ElideRight
-                    color: root.ip !== "" ? "#4CAF50" : "#9A9A9A"
+                    spacing: 8
+                    QText { text: root.ip !== "" ? root.ip : "sans IP"
+                            font.pixelSize: ConstantModel.FONT_SIZE_18
+                            color: root.ip !== "" ? root.cAccent : root.cLabel }
+                    QText { text: root.clientFreq !== ""
+                                 ? "\u00b7   " + root.clientFreq : ""
+                            font.pixelSize: ConstantModel.FONT_SIZE_18
+                            color: root.cLabel }
                 }
 
-                Rectangle { x: 534; y: 16; width: 1; height: 118; color: "#3A3A3A" }
+                Rectangle { x: 760; y: 16; width: 1; height: 108; color: root.cSep }
 
-                // Signal
-                QText {
-                    x: 566
-                    y: 14
-                    text: "Sinal"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 566
-                    y: 40
-                    width: 200
-                    text: (root.mode === "client" && root.wlanOn && root.driver)
-                          ? root.signalWord(root.wlanSignal) : "--"
-                    font.pixelSize: ConstantModel.FONT_SIZE_30
-                    textBold: true
-                    elide: Text.ElideRight
-                    color: (root.wlanOn && root.wlanSignal >= -67)
-                           ? "#4CAF50" : HomeThemeHelper.normalTextColor
-                }
-                QText {
-                    x: 566
-                    y: 88
-                    text: (root.mode === "client" && root.wlanOn && root.driver)
-                          ? root.wlanSignal + " dBm" : "--"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                // signal bar
+                QText { x: 792; y: 14; text: "Signal"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 792; y: 38; width: 300
+                        text: (root.mode === "client" && root.wlanOn && root.driver)
+                              ? root.signalWord(root.wlanSignal) : "--"
+                        font.pixelSize: ConstantModel.FONT_SIZE_30
+                        textBold: true
+                        elide: Text.ElideRight
+                        color: (root.mode === "client" && root.wlanOn && root.driver)
+                               ? root.signalCol(root.wlanSignal) : root.cInk }
+                QText { x: 792; y: 86
+                        text: (root.mode === "client" && root.wlanOn && root.driver)
+                              ? root.wlanSignal + " dBm" : "--"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
                 Rectangle {
-                    x: 566
+                    x: 792
                     y: 118
                     width: 200
                     height: 6
                     radius: 3
-                    color: "#2A2A2E"
+                    color: root.cTrack
                     Rectangle {
                         width: (root.mode === "client" && root.wlanOn && root.driver)
                                ? parent.width * root.signalPct(root.wlanSignal) / 100 : 0
                         height: parent.height
                         radius: 3
-                        color: root.wlanSignal >= -67 ? "#4CAF50"
-                             : root.wlanSignal >= -75 ? "#FFB300" : "#EF5350"
+                        color: root.signalCol(root.wlanSignal)
                     }
                 }
 
-                Rectangle { x: 806; y: 16; width: 1; height: 118; color: "#3A3A3A" }
+                Rectangle { x: 1180; y: 16; width: 1; height: 108; color: root.cSep }
 
-                // SSH
-                QText {
-                    x: 838
-                    y: 14
-                    text: "SSH"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 838
-                    y: 40
-                    width: 300
-                    text: root.sshActive ? "On" : "Off"
-                    font.pixelSize: ConstantModel.FONT_SIZE_30
-                    textBold: true
-                    color: root.sshActive ? "#4CAF50" : HomeThemeHelper.normalTextColor
-                }
-                QText {
-                    x: 838
-                    y: 88
-                    width: 300
-                    text: root.sshActive ? root.sshCommand : "inativo"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    elide: Text.ElideRight
-                    color: "#9A9A9A"
-                }
+                QText { x: 1212; y: 14; text: "SSH"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 1212; y: 38
+                        text: root.sshActive ? "On" : "Off"
+                        font.pixelSize: 34
+                        textBold: true
+                        color: root.sshActive ? root.cAccent : root.cInk }
+                QText { x: 1212; y: 88; width: parent.width - 1212 - 32
+                        text: root.sshActive ? root.sshCommand : "inactif"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        elide: Text.ElideRight
+                        color: root.cLabel }
             }
 
-            // connection actions, compact
             Rectangle {
                 x: 0
-                y: 330
-                width: 1180
-                height: 100
-                radius: 14
-                color: ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                y: 320
+                width: parent.width
+                height: 110
+                radius: 12
+                color: root.cCard
+                border.color: root.cCardBorder
                 border.width: 1
 
                 QText {
-                    x: 28
-                    y: 7
+                    x: 32
+                    y: 10
+                    width: 900
                     text: root.apActive
                           ? "AP " + (root.ap5g ? "5 GHz" : "2.4 GHz") + "  \u00b7  "
                             + (root.apSsid !== "" ? root.apSsid : root.carplaySsid)
@@ -786,14 +790,13 @@ Item {
                     font.pixelSize: ConstantModel.FONT_SIZE_21
                     textBold: true
                     elide: Text.ElideRight
-                    width: 600
                     color: (root.apActive || (root.mode === "client" && root.ip !== ""))
-                           ? "#4CAF50" : HomeThemeHelper.normalTextColor
+                           ? root.cAccent : root.cInk
                 }
                 QText {
-                    x: 28
-                    y: 35
-                    width: 600
+                    x: 32
+                    y: 38
+                    width: 900
                     text: root.applying
                           ? root.daemonMessage
                           : (root.apActive
@@ -805,19 +808,25 @@ Item {
                                 : (root.daemonMessage !== "" ? root.daemonMessage : "Non connect\u00e9")))
                     font.pixelSize: ConstantModel.FONT_SIZE_18
                     elide: Text.ElideRight
-                    color: root.applying ? "#FFB300" : "#9A9A9A"
+                    color: root.applying ? root.cWarn : root.cSub
                 }
-                // redes default: tocar abre o join j\u00e1 com SSID + IP/gw
                 Rectangle {
-                    x: 28; y: 64; width: 232; height: 30; radius: 8
-                    color: "#2A2A2E"; border.color: "#3A3A3A"; border.width: 1
+                    x: 32; y: 64; width: 290; height: 30; radius: 8
+                    color: root.cChipBg
+                    border.color: root.cChipBorder
+                    border.width: 1
+                    scale: chip24Mouse.pressed ? 0.95 : 1.0
+                    Behavior on scale {
+                        NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                    }
                     QText {
-                        x: 12; y: 5; width: 208
-                        text: "HUAWEI_B628_E6BB  \u00b7  192.168.1.228"
+                        x: 12; y: 7; width: 266
+                        text: "2.4 GHz  \u00b7  HUAWEI_B628_E6BB"
                         font.pixelSize: 15
-                        color: "#E6E6E6"
+                        color: root.cInk
                     }
                     MouseArea {
+                        id: chip24Mouse
                         anchors.fill: parent
                         onClicked: {
                             root.openJoin("HUAWEI_B628_E6BB", "WPA2")
@@ -826,32 +835,22 @@ Item {
                     }
                 }
                 Rectangle {
-                    x: 270; y: 64; width: 232; height: 30; radius: 8
-                    color: "#2A2A2E"; border.color: "#3A3A3A"; border.width: 1
+                    x: 332; y: 64; width: 290; height: 30; radius: 8
+                    color: root.cChipBg
+                    border.color: root.cChipBorder
+                    border.width: 1
+                    scale: chip5Mouse.pressed ? 0.95 : 1.0
+                    Behavior on scale {
+                        NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                    }
                     QText {
-                        x: 12; y: 5; width: 208
-                        text: "HUAWEI_B628_E6BB  \u00b7  192.168.1.228"
+                        x: 12; y: 7; width: 266
+                        text: "5 GHz  \u00b7  HUAWEI_B628_E6BB-5G"
                         font.pixelSize: 15
-                        color: "#E6E6E6"
+                        color: root.cInk
                     }
                     MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            root.openJoin("HUAWEI_B628_E6BB", "WPA2")
-                            root.setJoinPreset("192.168.1.228", "192.168.1.254")
-                        }
-                    }
-                }
-                Rectangle {
-                    x: 512; y: 64; width: 232; height: 30; radius: 8
-                    color: "#2A2A2E"; border.color: "#3A3A3A"; border.width: 1
-                    QText {
-                        x: 12; y: 5; width: 208
-                        text: "HUAWEI_B628_E6BB-5G  \u00b7  192.168.1.228"
-                        font.pixelSize: 15
-                        color: "#E6E6E6"
-                    }
-                    MouseArea {
+                        id: chip5Mouse
                         anchors.fill: parent
                         onClicked: {
                             root.openJoin("HUAWEI_B628_E6BB-5G", "WPA2")
@@ -860,223 +859,204 @@ Item {
                     }
                 }
                 WifiButton {
-                    x: 780
+                    anchors.right: parent.right
                     y: 26
-                    width: 120
+                    width: 110
+                    height: 48
                     label: "IOT"
+                    primary: true
+                    night: root.pageNight
                     buttonEnabled: root.serviceOk && !root.applying
                     onClicked: root.post("/client/connect")
                 }
                 WifiButton {
-                    x: 910
+                    anchors.right: parent.right
+                    anchors.rightMargin: 122
                     y: 26
-                    width: 120
-                    label: "Desligar"
+                    width: 150
+                    height: 48
+                    label: "D\u00e9connecter"
+                    night: root.pageNight
                     buttonEnabled: root.serviceOk && !root.applying
                     onClicked: root.post("/client/disconnect")
                 }
                 WifiButton {
-                    x: 1040
+                    anchors.right: parent.right
+                    anchors.rightMargin: 284
                     y: 26
-                    width: 110
-                    label: root.band5g ? "5 GHz" : "2.4 GHz"
+                    width: 130
+                    height: 48
+                    label: root.band5g ? "\u2192 2.4 GHz" : "\u2192 5 GHz"
+                    night: root.pageNight
                     buttonEnabled: root.serviceOk && !root.applying
                     onClicked: root.post("/client/band?value="
                                          + (root.band5g ? "2.4" : "5"))
                 }
             }
 
-            // ---- AP mode (hot-spot em 5 GHz) ---------------------------
             Rectangle {
                 x: 0
                 y: 444
-                width: 1180
-                height: 180
-                radius: 14
-                color: ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                border.color: root.apActive ? "#4CAF50"
-                             : (root.mode === "carplay" ? "#FFB300"
-                                                        : ConstantModel.GENERAL_COLOR_FOCUS_GREY)
+                width: parent.width
+                height: 170
+                radius: 12
+                color: root.cCard
+                border.color: root.apActive ? root.cAccent
+                              : (root.mode === "carplay" ? root.cWarn
+                                                         : root.cCardBorder)
                 border.width: 1
 
-                QText {
-                    x: 28
-                    y: 14
-                    text: "Access Point"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 28
-                    y: 40
-                    text: root.apActive ? "Ligado"
-                          : (root.mode === "carplay"
-                             ? (root.applying ? "Connexion\u2026" : "Falhou")
-                             : "D\u00e9sactiv\u00e9")
-                    font.pixelSize: 34
-                    textBold: true
-                    color: root.apActive ? "#4CAF50"
-                           : (root.mode === "carplay" ? "#FFB300"
-                                                      : HomeThemeHelper.normalTextColor)
-                }
-                QText {
-                    x: 28
-                    y: 88
-                    width: 180
-                    text: root.ap5g ? "5 GHz" : "2.4 GHz"
-                    font.pixelSize: ConstantModel.FONT_SIZE_21
-                    color: root.ap5g ? "#4CAF50" : "#FFB300"
-                }
+                QText { x: 32; y: 14; text: "Access Point"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 32; y: 40
+                        text: root.apActive ? "Activ\u00e9"
+                              : (root.mode === "carplay"
+                                 ? (root.applying ? "Connexion\u2026" : "\u00c9chec")
+                                 : "D\u00e9sactiv\u00e9")
+                        font.pixelSize: 34
+                        textBold: true
+                        color: root.apActive ? root.cAccent
+                               : (root.mode === "carplay" ? root.cWarn : root.cInk) }
+                QText { x: 32; y: 92; width: 200
+                        text: root.ap5g ? "5 GHz" : "2.4 GHz"
+                        font.pixelSize: ConstantModel.FONT_SIZE_21
+                        color: root.apActive ? root.cAccent : root.cSub }
 
-                Rectangle { x: 220; y: 16; width: 1; height: 148; color: "#3A3A3A" }
+                Rectangle { x: 300; y: 16; width: 1; height: 138; color: root.cSep }
 
-                QText {
-                    x: 252
-                    y: 14
-                    text: "SSID"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 252
-                    y: 40
-                    width: 290
-                    text: root.carplaySsid !== "" ? root.carplaySsid : "--"
-                    font.pixelSize: ConstantModel.FONT_SIZE_30
-                    textBold: true
-                    elide: Text.ElideRight
-                    color: HomeThemeHelper.normalTextColor
-                }
-                QText {
-                    x: 252
-                    y: 88
-                    width: 290
-                    text: root.carplayPsk !== "" ? "psk " + root.carplayPsk : ""
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    elide: Text.ElideRight
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 252
-                    y: 118
-                    width: 290
-                    text: root.apActive && root.apSsid !== "" ? "diffus\u00e9" : ""
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#4CAF50"
-                }
+                QText { x: 332; y: 14; text: "SSID"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 332; y: 40; width: 400
+                        text: root.carplaySsid !== "" ? root.carplaySsid : "--"
+                        font.pixelSize: ConstantModel.FONT_SIZE_30
+                        textBold: true
+                        elide: Text.ElideRight
+                        color: root.cInk }
+                QText { x: 332; y: 86; width: 400
+                        text: root.carplayPsk !== "" ? "psk " + root.carplayPsk : ""
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        elide: Text.ElideRight
+                        color: root.cLabel }
+                QText { x: 332; y: 114; width: 400
+                        text: root.apActive && root.apSsid !== "" ? "diffus\u00e9" : ""
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cAccent }
 
-                Rectangle { x: 566; y: 16; width: 1; height: 148; color: "#3A3A3A" }
+                Rectangle { x: 760; y: 16; width: 1; height: 138; color: root.cSep }
 
-                QText {
-                    x: 598
-                    y: 14
-                    text: "Canal"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 598
-                    y: 40
-                    width: 200
-                    text: "ch " + root.carplayChannel
-                    font.pixelSize: ConstantModel.FONT_SIZE_30
-                    textBold: true
-                    color: HomeThemeHelper.normalTextColor
-                }
-                QText {
-                    x: 598
-                    y: 88
-                    text: root.apFreq + " MHz"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 598
-                    y: 118
-                    text: root.apClients + " cliente(s)"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
+                QText { x: 792; y: 14; text: "Canal"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 792; y: 40
+                        text: "ch " + root.carplayChannel
+                        font.pixelSize: ConstantModel.FONT_SIZE_30
+                        textBold: true
+                        color: root.cInk }
+                QText { x: 792; y: 86
+                        text: root.apFreq + " MHz   \u00b7   " + root.apClients + " cliente(s)"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
 
                 WifiButton {
-                    x: 940
+                    anchors.right: parent.right
+                    anchors.rightMargin: 222
+                    y: 26
+                    width: 160
+                    height: 48
+                    label: root.aaFlash !== "" ? root.aaFlash : "Forcer AA"
+                    night: root.pageNight
+                    buttonEnabled: root.serviceOk
+                    onClicked: root.postAa()
+                }
+                WifiButton {
+                    anchors.right: parent.right
                     y: 26
                     width: 210
-                    label: root.mode === "carplay" ? "\u00c9teindre l'AP" : "Ligar AP"
+                    height: 48
+                    label: root.mode === "carplay" ? "\u00c9teindre l'AP" : "Activer l'AP"
+                    primary: true
+                    night: root.pageNight
                     buttonEnabled: root.serviceOk
                                    && (!root.applying || root.mode === "carplay")
                     onClicked: root.post(root.mode === "carplay"
                                          ? "/mode?value=client" : "/carplay/start")
                 }
                 QText {
-                    x: 940
-                    y: 88
-                    width: 210
+                    anchors.right: parent.right
+                    y: 90
+                    width: 230
                     text: "SSH coup\u00e9 quand l'AP est allum\u00e9"
                     font.pixelSize: ConstantModel.FONT_SIZE_18
-                    elide: Text.ElideRight
-                    color: "#FFB300"
+                    wrapMode: Text.WordWrap
+                    color: root.cWarn
                 }
             }
         }
 
         // =================================================================
-        // Redes tab: scan with signal strength + join
+        // Onglet Reseaux : scan + liste + connexion
         // =================================================================
         Item {
             visible: root.currentTab === 1
+            width: parent.width
+            height: parent.height
 
             WifiButton {
                 id: scanButton
                 x: 0
                 y: 166
                 width: 150
+                height: 48
                 label: root.scanning ? "Recherche\u2026" : "Scanner"
+                primary: true
+                night: root.pageNight
                 buttonEnabled: root.serviceOk && root.wlanOn && !root.scanning
                                && root.mode !== "carplay"
                 onClicked: root.scan()
             }
             QText {
                 x: 166
-                y: 176
-                width: 500
+                y: 178
+                width: 700
                 text: !root.wlanOn ? "WiFi d\u00e9sactiv\u00e9 \u2014 active-le dans l'onglet WiFi"
                       : root.scanError !== "" ? root.scanError
                       : (root.scanning ? "Recherche des r\u00e9seaux\u2026"
                          : scanModel.count + " r\u00e9seau(x)")
                 font.pixelSize: ConstantModel.FONT_SIZE_18
                 elide: Text.ElideRight
-                color: (!root.wlanOn || root.scanError !== "")
-                       ? "#FFB300" : "#9A9A9A"
+                color: (!root.wlanOn || root.scanError !== "") ? root.cWarn : root.cSub
             }
             QText {
-                x: 700
-                y: 176
+                anchors.right: parent.right
+                anchors.rightMargin: 32
+                y: 178
                 width: 480
                 horizontalAlignment: Text.AlignRight
-                text: root.clientSsid !== ""
-                      ? "connect\u00e9 \u00e0 " + root.clientSsid : ""
+                visible: root.clientSsid !== ""
+                text: "connect\u00e9 \u00e0 " + root.clientSsid
                 font.pixelSize: ConstantModel.FONT_SIZE_18
                 elide: Text.ElideRight
-                color: "#4CAF50"
+                color: root.cAccent
             }
 
             Rectangle {
                 x: 0
                 y: 224
-                width: 1180
+                width: parent.width
                 height: 406
-                radius: 14
-                color: ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                radius: 12
+                color: root.cCard
+                border.color: root.cCardBorder
                 border.width: 1
 
                 ListView {
                     id: scanView
                     anchors.fill: parent
-                    anchors.margins: 10
+                    anchors.margins: 4
                     clip: true
-                    spacing: 6
+                    spacing: 0
                     model: scanModel
 
                     QText {
@@ -1084,67 +1064,70 @@ Item {
                         visible: scanModel.count === 0 && !root.scanning
                         text: "Aucun r\u00e9seau. Appuie sur Scanner."
                         font.pixelSize: ConstantModel.FONT_SIZE_18
-                        color: "#9A9A9A"
+                        color: root.cSub
                     }
 
-                    delegate: Rectangle {
+                    delegate: Item {
                         width: scanView.width
-                        height: 62
-                        radius: 10
-                        color: rowMouse.pressed && pressActive
-                               ? "#3A3A3A" : "#23252A"
-                        border.color: root.clientBssid !== ""
-                                      && ("" + bssid).toLowerCase()
-                                         === root.clientBssid.toLowerCase()
-                                      ? "#4CAF50" : "#2E3138"
-                        border.width: 1
+                        height: 71
 
-                        property bool pressActive: false
+                        Rectangle {
+                            anchors.fill: parent
+                            color: rowMouse.pressed ? root.cRowPress : "transparent"
+                        }
+                        Rectangle {
+                            visible: index > 0
+                            x: 32
+                            y: 0
+                            width: parent.width - 64
+                            height: 1
+                            color: root.cSep
+                        }
 
                         QText {
-                            x: 18
+                            x: 32
                             y: 8
-                            width: 420
+                            width: 700
                             text: ssid
                             font.pixelSize: ConstantModel.FONT_SIZE_21
+                            textBold: true
                             elide: Text.ElideRight
-                            color: HomeThemeHelper.normalTextColor
+                            color: root.cInk
                         }
                         QText {
-                            x: 18
-                            y: 34
-                            width: 520
-                            text: security + "   \u00b7   " + signal
-                                  + " dBm   \u00b7   " + root.signalPct(signal) + "%"
+                            x: 32
+                            y: 38
+                            width: 1000
+                            text: security + "   \u00b7   " + signal + " dBm   \u00b7   "
+                                  + root.signalPct(signal) + "%"
                                   + (freq !== undefined && freq !== ""
                                      ? "   \u00b7   " + freq + " MHz" : "")
                                   + (bssid !== undefined && bssid !== ""
                                      ? "   \u00b7   \u2026" + ("" + bssid).slice(-5) : "")
                             font.pixelSize: ConstantModel.FONT_SIZE_18
                             elide: Text.ElideRight
-                            color: "#9A9A9A"
+                            color: root.cLabel
                         }
 
-                        // strength bar
                         Rectangle {
-                            x: 560
-                            y: 26
-                            width: 300
+                            x: 1180
+                            y: 28
+                            width: 280
                             height: 10
                             radius: 5
-                            color: "#15171B"
+                            color: root.cTrack
                             Rectangle {
                                 width: parent.width * root.signalPct(signal) / 100
                                 height: parent.height
                                 radius: 5
-                                color: signal >= -67 ? "#4CAF50"
-                                     : signal >= -75 ? "#FFB300" : "#EF5350"
+                                color: root.signalCol(signal)
                             }
                         }
 
                         QText {
-                            x: 890
-                            y: 20
+                            anchors.right: parent.right
+                            anchors.rightMargin: 32
+                            y: 24
                             width: 200
                             horizontalAlignment: Text.AlignRight
                             text: (root.clientBssid !== ""
@@ -1153,23 +1136,21 @@ Item {
                                   ? "connect\u00e9"
                                   : (root.scanning ? "" : "Connecter  \u203a")
                             font.pixelSize: ConstantModel.FONT_SIZE_18
+                            textBold: (root.clientBssid !== ""
+                                       && ("" + bssid).toLowerCase()
+                                          === root.clientBssid.toLowerCase())
                             color: (root.clientBssid !== ""
                                     && ("" + bssid).toLowerCase()
                                        === root.clientBssid.toLowerCase())
-                                   ? "#4CAF50" : "#CFCFD4"
+                                   ? root.cAccent : root.cSub
                         }
 
                         MouseArea {
                             id: rowMouse
                             anchors.fill: parent
-                            onPressed: parent.pressActive = true
-                            onPositionChanged: if (!containsMouse) parent.pressActive = false
-                            onReleased: {
-                                if (parent.pressActive) {
-                                    QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
-                                    root.openJoin(ssid, security)
-                                }
-                                parent.pressActive = false
+                            onClicked: {
+                                QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                                root.openJoin(ssid, security)
                             }
                         }
                     }
@@ -1178,44 +1159,48 @@ Item {
         }
 
         // =================================================================
-        // Ping tab
+        // Onglet Ping
         // =================================================================
         Item {
             visible: root.currentTab === 2
+            width: parent.width
+            height: parent.height
 
             Row {
                 x: 0
                 y: 166
-                spacing: 8
+                spacing: 12
 
                 Repeater {
                     model: root.pingTargets
                     delegate: Rectangle {
-                        width: 218
+                        width: 380
                         height: 68
                         radius: 12
-                        color: "#23252A"
-                        border.color: root.pingStateOk(modelData)
-                                      ? "#4CAF50" : "#2E3138"
+                        color: root.cCard
+                        border.color: root.pingStateOk(modelData) ? root.cAccent
+                                      : root.cCardBorder
                         border.width: 1
 
                         QText {
-                            x: 14
+                            x: 16
                             y: 8
-                            width: parent.width - 28
+                            width: parent.width - 32
                             text: modelData
                             font.pixelSize: ConstantModel.FONT_SIZE_21
+                            textBold: true
                             elide: Text.ElideRight
-                            color: HomeThemeHelper.normalTextColor
+                            color: root.cInk
                         }
                         QText {
-                            x: 14
+                            x: 16
                             y: 38
-                            width: parent.width - 28
+                            width: parent.width - 32
                             text: root.pingStateText(modelData)
                             font.pixelSize: ConstantModel.FONT_SIZE_18
                             elide: Text.ElideRight
-                            color: root.pingStateOk(modelData) ? "#4CAF50" : "#9A9A9A"
+                            color: root.pingStateOk(modelData) ? root.cAccent
+                                   : root.cLabel
                         }
 
                         MouseArea {
@@ -1230,11 +1215,13 @@ Item {
             }
 
             WifiButton {
-                x: 1040
-                y: 166
-                width: 140
-                height: 68
+                anchors.right: parent.right
+                y: 176
+                width: 180
+                height: 48
                 label: "Ping all"
+                primary: true
+                night: root.pageNight
                 buttonEnabled: root.serviceOk && !root.pingBusy
                 onClicked: root.pingAll()
             }
@@ -1242,90 +1229,93 @@ Item {
             Rectangle {
                 x: 0
                 y: 250
-                width: 1180
+                width: parent.width
                 height: 380
-                radius: 14
-                color: "#141518"
-                border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                radius: 12
+                color: root.cResultBg
+                border.color: root.cCardBorder
                 border.width: 1
 
                 QText {
-                    x: 20
+                    x: 32
                     y: 12
-                    text: "Resultado"
+                    text: "R\u00e9sultat"
                     font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
+                    color: root.cLabel
                 }
                 QText {
-                    x: 20
+                    x: 32
                     y: 42
-                    width: parent.width - 40
+                    width: parent.width - 64
                     height: parent.height - 56
                     text: root.pingResult
                     font.pixelSize: 17
                     wrapMode: Text.WordWrap
                     clip: true
-                    color: "#D8D8DC"
+                    color: root.cInk
                 }
             }
         }
 
         // =================================================================
-        // SSH tab
+        // Onglet SSH
         // =================================================================
         Item {
             visible: root.currentTab === 3
+            width: parent.width
+            height: parent.height
 
             Rectangle {
                 x: 0
                 y: 166
-                width: 1180
-                height: 160
-                radius: 14
-                color: ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                width: parent.width
+                height: 170
+                radius: 12
+                color: root.cCard
+                border.color: root.cCardBorder
                 border.width: 1
 
-                QText {
-                    x: 28
-                    y: 14
-                    text: "Serveur SSH (dropbear)"
-                    font.pixelSize: ConstantModel.FONT_SIZE_21
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 28
-                    y: 44
-                    text: root.sshActive ? "On" : "Off"
-                    font.pixelSize: ConstantModel.FONT_SIZE_30
-                    textBold: true
-                    color: root.sshActive ? "#4CAF50" : HomeThemeHelper.normalTextColor
-                }
-                QText {
-                    x: 28
-                    y: 88
-                    text: root.sshEnabled
-                          ? "port " + root.sshPort
-                            + (root.sshPortFallback ? " (fallback)" : "")
-                          : "desativado"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#9A9A9A"
-                }
-                QText {
-                    x: 28
-                    y: 120
-                    width: 700
-                    text: root.sshCommand
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    textBold: true
-                    elide: Text.ElideRight
-                    color: root.sshActive ? "#4CAF50" : HomeThemeHelper.normalTextColor
+                QText { x: 32; y: 16; text: "Serveur SSH (dropbear)"
+                        font.pixelSize: ConstantModel.FONT_SIZE_21
+                        color: root.cLabel }
+                QText { x: 32; y: 44
+                        text: root.sshActive ? "On" : "Off"
+                        font.pixelSize: 34
+                        textBold: true
+                        color: root.sshActive ? root.cAccent : root.cInk }
+                QText { x: 32; y: 92
+                        text: root.sshEnabled
+                              ? "port " + root.sshPort
+                                + (root.sshPortFallback ? " (fallback)" : "")
+                              : "d\u00e9sactiv\u00e9"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+
+                Rectangle {
+                    x: 32
+                    y: 124
+                    width: 420
+                    height: 34
+                    radius: 8
+                    color: root.cChipBg
+                    border.color: root.cChipBorder
+                    border.width: 1
+                    QText {
+                        x: 16
+                        y: 8
+                        width: 388
+                        text: root.sshCommand
+                        font.pixelSize: 17
+                        textBold: true
+                        elide: Text.ElideRight
+                        color: root.cInk
+                    }
                 }
 
                 WifiSwitch {
                     anchors.right: parent.right
-                    anchors.rightMargin: 28
-                    y: 30
+                    anchors.rightMargin: 32
+                    y: 42
                     checked: root.sshEnabled
                     switchEnabled: root.serviceOk
                     onToggled: root.post("/ssh?enabled=" + (root.sshEnabled ? "0" : "1"))
@@ -1334,38 +1324,32 @@ Item {
 
             Rectangle {
                 x: 0
-                y: 342
-                width: 1180
-                height: 100
-                radius: 14
-                color: ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                y: 352
+                width: parent.width
+                height: 110
+                radius: 12
+                color: root.cCard
+                border.color: root.cCardBorder
                 border.width: 1
 
-                QText {
-                    x: 28
-                    y: 14
-                    text: "user car   \u00b7   mot de passe initial electric   \u00b7   \u00e0 changer"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: "#FFB300"
-                }
-                QText {
-                    x: 28
-                    y: 46
-                    width: 700
-                    text: root.debugConsole
-                          ? "console s\u00e9curis\u00e9e du constructeur D\u00c9SACTIV\u00c9E"
-                          : "la console du constructeur peut restreindre l'acc\u00e8s"
-                    font.pixelSize: ConstantModel.FONT_SIZE_18
-                    elide: Text.ElideRight
-                    color: root.debugConsole ? "#4CAF50" : "#9A9A9A"
-                }
+                QText { x: 32; y: 16; width: 900
+                        text: "user car   \u00b7   mot de passe initial electric   \u00b7   \u00e0 changer"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cWarn }
+                QText { x: 32; y: 46; width: 900
+                        text: root.debugConsole
+                              ? "console s\u00e9curis\u00e9e du constructeur D\u00c9SACTIV\u00c9E"
+                              : "la console du constructeur peut restreindre l'acc\u00e8s"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        elide: Text.ElideRight
+                        color: root.debugConsole ? root.cAccent : root.cSub }
                 WifiButton {
                     anchors.right: parent.right
-                    anchors.rightMargin: 28
-                    y: 26
+                    y: 31
                     width: 150
+                    height: 48
                     label: "Cl\u00e9s USB"
+                    night: root.pageNight
                     buttonEnabled: root.serviceOk
                     onClicked: root.post("/ssh/import")
                 }
@@ -1373,33 +1357,42 @@ Item {
         }
 
         // =================================================================
-        // Log tab (full width, larger)
+        // Onglet Log (console sombre, usage terminal)
         // =================================================================
         Item {
             visible: root.currentTab === 4
+            width: parent.width
+            height: parent.height
 
             Row {
                 x: 0
-                y: 166
-                spacing: 8
+                y: 170
+                spacing: 0
 
                 Repeater {
                     model: [["Daemon", "daemon"], ["WPA", "wpa"], ["SSH", "ssh"]]
-                    delegate: Rectangle {
-                        width: 120
-                        height: 44
-                        radius: 22
-                        color: root.consoleSource === modelData[1]
-                               ? "#3A3A3A" : ConstantModel.GENERAL_COLOR_BUTTON_GREY
-                        border.color: root.consoleSource === modelData[1]
-                                      ? "#8A8A8A" : ConstantModel.GENERAL_COLOR_FOCUS_GREY
-                        border.width: 1
+                    delegate: Item {
+                        width: 140
+                        height: 40
 
                         QText {
-                            anchors.centerIn: parent
+                            id: srcText
+                            x: 0
+                            y: 2
                             text: modelData[0]
-                            font.pixelSize: ConstantModel.FONT_SIZE_18
-                            color: HomeThemeHelper.normalTextColor
+                            font.pixelSize: 19
+                            textBold: root.consoleSource === modelData[1]
+                            color: root.consoleSource === modelData[1]
+                                   ? root.cAccent : root.cTabOff
+                        }
+                        Rectangle {
+                            visible: root.consoleSource === modelData[1]
+                            x: 0
+                            y: 28
+                            width: srcText.width + 16
+                            height: 5
+                            radius: 2
+                            color: root.cAccent
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -1416,11 +1409,11 @@ Item {
             Rectangle {
                 x: 0
                 y: 224
-                width: 1180
+                width: parent.width
                 height: 406
-                radius: 14
-                color: "#0B0B0B"
-                border.color: "#333333"
+                radius: 12
+                color: root.cConsoleBg
+                border.color: root.cConsoleBorder
                 border.width: 1
 
                 ListView {
@@ -1433,7 +1426,7 @@ Item {
                         width: consoleView.width
                         text: line
                         font.pixelSize: 14
-                        color: "#8FD18F"
+                        color: root.cConsoleText
                         wrapMode: Text.WrapAnywhere
                     }
                     onCountChanged: positionViewAtEnd()
@@ -1443,14 +1436,11 @@ Item {
         }
 
         // =================================================================
-        // Join dialog + on-screen keyboard
+        // Boite de connexion + clavier
         // =================================================================
         Rectangle {
             visible: root.joinDialog
-            x: 0
-            y: 0
-            width: 1180
-            height: 630
+            anchors.fill: parent
             color: "#000000"
             opacity: 0.55
             z: 20
@@ -1460,13 +1450,13 @@ Item {
 
         Rectangle {
             visible: root.joinDialog
-            x: 180
+            x: (parent.width - 820) / 2
             y: 35
             width: 820
             height: 560
             radius: 16
-            color: "#1A1C21"
-            border.color: "#4A4E58"
+            color: root.cCard
+            border.color: root.cPillBorder
             border.width: 1
             z: 21
 
@@ -1478,26 +1468,26 @@ Item {
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
                 elide: Text.ElideRight
-                color: "#FFFFFF"
+                color: root.cInk
             }
             QText {
                 x: 28
-                y: 50
+                y: 52
                 text: root.joinSecurity
                       + (root.joinSecurity === "Open"
                          ? "   \u00b7   sans mot de passe" : "   \u00b7   mot de passe du r\u00e9seau")
                 font.pixelSize: ConstantModel.FONT_SIZE_18
-                color: "#9A9A9A"
+                color: root.cSub
             }
 
             Rectangle {
                 x: 28
-                y: 80
+                y: 82
                 width: 764
                 height: 54
                 radius: 10
-                color: "#101114"
-                border.color: pskField.activeFocus ? "#4CAF50" : "#3A3E47"
+                color: root.cFieldBg
+                border.color: pskField.activeFocus ? root.cAccent : root.cPillBorder
                 border.width: 2
 
                 TextInput {
@@ -1509,7 +1499,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 34
                     font.pixelSize: 24
-                    color: "#FFFFFF"
+                    color: root.cInk
                     echoMode: (root.joinSecurity === "Open")
                               ? TextInput.Normal : TextInput.Password
                     selectByMouse: true
@@ -1528,7 +1518,7 @@ Item {
                       ? "R\u00e9seau ouvert : appuie sur Connecter."
                       : "8 \u00e0 63 caract\u00e8res (WPA2)"
                 font.pixelSize: ConstantModel.FONT_SIZE_18
-                color: "#9A9A9A"
+                color: root.cLabel
             }
 
             Rectangle {
@@ -1538,17 +1528,22 @@ Item {
                 height: 32
                 radius: 16
                 color: root.joinIp === "192.168.0.228"
-                       ? "#3A3A3A" : ConstantModel.GENERAL_COLOR_BUTTON_GREY
+                       ? root.cChipSel : root.cCard
                 border.color: root.joinIp === "192.168.0.228"
-                              ? "#8A8A8A" : ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                              ? root.cAccent : root.cPillBorder
                 border.width: 1
+                scale: pMaisonMouse.pressed ? 0.95 : 1.0
+                Behavior on scale {
+                    NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                }
                 QText {
                     anchors.centerIn: parent
                     text: "Maison 0.x"
                     font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: HomeThemeHelper.normalTextColor
+                    color: root.cInk
                 }
                 MouseArea {
+                    id: pMaisonMouse
                     anchors.fill: parent
                     onClicked: {
                         QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
@@ -1563,17 +1558,22 @@ Item {
                 height: 32
                 radius: 16
                 color: root.joinIp === "192.168.50.228"
-                       ? "#3A3A3A" : ConstantModel.GENERAL_COLOR_BUTTON_GREY
+                       ? root.cChipSel : root.cCard
                 border.color: root.joinIp === "192.168.50.228"
-                              ? "#8A8A8A" : ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                              ? root.cAccent : root.cPillBorder
                 border.width: 1
+                scale: pIotMouse.pressed ? 0.95 : 1.0
+                Behavior on scale {
+                    NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                }
                 QText {
                     anchors.centerIn: parent
                     text: "IOT 50.x"
                     font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: HomeThemeHelper.normalTextColor
+                    color: root.cInk
                 }
                 MouseArea {
+                    id: pIotMouse
                     anchors.fill: parent
                     onClicked: {
                         QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
@@ -1588,17 +1588,22 @@ Item {
                 height: 32
                 radius: 16
                 color: root.joinIp === ""
-                       ? "#3A3A3A" : ConstantModel.GENERAL_COLOR_BUTTON_GREY
+                       ? root.cChipSel : root.cCard
                 border.color: root.joinIp === ""
-                              ? "#8A8A8A" : ConstantModel.GENERAL_COLOR_FOCUS_GREY
+                              ? root.cAccent : root.cPillBorder
                 border.width: 1
+                scale: pActuelMouse.pressed ? 0.95 : 1.0
+                Behavior on scale {
+                    NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
+                }
                 QText {
                     anchors.centerIn: parent
-                    text: "Atual"
+                    text: "Actuel"
                     font.pixelSize: ConstantModel.FONT_SIZE_18
-                    color: HomeThemeHelper.normalTextColor
+                    color: root.cInk
                 }
                 MouseArea {
+                    id: pActuelMouse
                     anchors.fill: parent
                     onClicked: {
                         QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
@@ -1620,10 +1625,10 @@ Item {
                        ["(", ")", ".", ",", "?", "/", "=", ":", ";", "~"],
                        ["abc", "SPACE", "BKSP"]]
                     : [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-                       ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-                       ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-                       ["SHIFT", "z", "x", "c", "v", "b", "n", "m", "BKSP"],
-                       ["SYM", ",", "SPACE", "."]]
+                       ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
+                       ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"],
+                       ["SHIFT", "w", "x", "c", "v", "b", "n", ",", "BKSP"],
+                       ["SYM", ".", "SPACE", "'"]]
 
                 Column {
                     spacing: 8
@@ -1643,40 +1648,31 @@ Item {
                                             || modelData === "abc") ? 86 : 64
                                     height: 46
                                     radius: 8
-                                    color: keyMouse.pressed && pressActive
-                                           ? "#3E424B" : "#262A31"
-                                    border.color: "#3A3E47"
+                                    color: keyMouse.pressed ? root.cKeyPress : root.cKeyBg
+                                    border.color: root.cChipBorder
                                     border.width: 1
-
-                                    property bool pressActive: false
 
                                     QText {
                                         anchors.centerIn: parent
                                         text: {
-                                            if (modelData === "BKSP") return "\u232b"
-                                            if (modelData === "SHIFT")
-                                                return "\u21e7"
-                                            if (modelData === "SPACE") return "espaco"
+                                            if (modelData === "BKSP") return "\u2190"
+                                            if (modelData === "SHIFT") return "Maj"
+                                            if (modelData === "SPACE") return "espace"
                                             if (modelData === "SYM") return "?123"
                                             if (modelData === "abc") return "abc"
                                             return (!root.kbSym && root.kbShift)
                                                    ? modelData.toUpperCase() : modelData
                                         }
                                         font.pixelSize: ConstantModel.FONT_SIZE_18
-                                        color: "#E8E8EA"
+                                        color: root.cInk
                                     }
 
                                     MouseArea {
                                         id: keyMouse
                                         anchors.fill: parent
-                                        onPressed: parent.pressActive = true
-                                        onPositionChanged: if (!containsMouse) parent.pressActive = false
-                                        onReleased: {
-                                            if (parent.pressActive) {
-                                                root.kbKey(modelData)
-                                                pskField.forceActiveFocus()
-                                            }
-                                            parent.pressActive = false
+                                        onClicked: {
+                                            root.kbKey(modelData)
+                                            pskField.forceActiveFocus()
                                         }
                                     }
                                 }
@@ -1692,6 +1688,7 @@ Item {
                 width: 180
                 height: 48
                 label: "Annuler"
+                night: root.pageNight
                 onClicked: root.joinDialog = false
             }
             WifiButton {
@@ -1700,6 +1697,8 @@ Item {
                 width: 180
                 height: 48
                 label: "Connecter"
+                primary: true
+                night: root.pageNight
                 buttonEnabled: root.joinSecurity === "Open"
                                || pskField.text.length >= 8
                 onClicked: root.joinNetwork()
