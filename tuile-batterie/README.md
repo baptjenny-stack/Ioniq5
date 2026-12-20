@@ -102,21 +102,26 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
 | v35 | **V1.2** : T° extérieure dans la tuile (`appClimateModel.ambienTemp`, `POST /env` 10 s, daemon v6) + SOC départ → fin dans le menu et la box session |
 | v36–v37 | **V1.2.1** (préparation, non injecté) : filtres rejeu (T° et kW négatifs exclus, plongées corrigées, ponts pointillés) + hint « → glisser » masqué tant que le pan n'a pas de recul |
 
-## En préparation (V1.2.1, non injecté)
+## V1.2.1 déployée (20/12 soir)
 
-- `qml/HomeScreen/BatteriePage.qml.candidat-v37` (md5 `1f49ee22`) = v35 déployé
-  + filtres v36 (T°/kW < 0 exclus du rejeu) + v37 (hint conditionnel).
+- `qml/HomeScreen/BatteriePage.qml` (md5 `1f49ee22`) = v35 + filtres v36
+  (T°/kW < 0 exclus du rejeu) + hint v37 conditionnel — **posé à bord le
+  20/12 soir, md5 vérifié** (backup `BatteriePage.avant-v37-20261220.qml`,
+  a8674a0a). Test offscreen avec les args du live : zéro erreur QML.
 - **Pourquoi le swipe « ne fait rien » en temps réel** (constaté le 20/12,
   capture ci-dessous) : le pan est borné à `points collectés − 150` (fenêtre
   live). Collecte 4 s en charge / 30 s à l'arrêt, rétention 2 h : il faut
   **10 min de charge** ou **75 min à l'arrêt** avant que le glisser révèle de
   l'historique. Sous le seuil, rien ne bouge — comportement normal, le hint
   v37 cesse de l'annoncer.
-- Daemon v8 (compensation SOC des trous de coupure, énergie/coût rapprochés
-  de la borne : 12,67 kWh / 4,33 € estimés vs 14,4 kWh / 4,93 € délivrés) :
-  en cours, non versé ici.
+- **Daemon v8 déployé** (md5 `476fb23d`, backup `battery_daemon.avant-v8-20261220`)
+  : compensation SOC des trous de coupure (`gap_est_kwh`, `energy_total_kwh`
+  dans /sessions et /history, clamp 240 kW, fuseau CET) + règle v7 (kw<5 et
+  SOC +1.0 %/30 s → kw=-1). Tests v8 12/12 et régression v7 OK.
+- Session réelle 090852 (CSV patché, backup `.avant-patch-v8`) : **5,15 kWh
+  loggés + 7,52 compensés = 12,67 kWh** vs borne 14,4 kWh / 4,93 € (−12 %).
 
-![Temps réel 20/12 10:31 — hint « glisser » sans historique suffisant (v36/v37 corrigeront l'affichage du hint)](visuel/capture_temps_reel_1031.jpg)
+![Temps réel 20/12 10:31 — hint « glisser » sans historique suffisant (v37 masque ce hint sous le seuil)](visuel/capture_temps_reel_1031.jpg)
 
 ## Prérequis
 

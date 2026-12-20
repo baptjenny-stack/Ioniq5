@@ -1430,7 +1430,7 @@ Item {
                         var ti
                         for (ti = 0; ti < trs.length; ti++) {
                             var tv = trs[ti][3]
-                            if (tv < -60) continue            // -1 = invalide
+                            if (tv < 0) continue              // -1 = invalide
                             if (tOk === 0) { tLo = tv; tHi = tv }
                             else {
                                 if (tv < tLo) tLo = tv
@@ -1467,13 +1467,13 @@ Item {
                                 }
                                 var tPts = []
                                 for (ti = 0; ti < trs.length; ti++) {
-                                    if (trs[ti][3] < -60) continue
+                                    if (trs[ti][3] < 0) continue
                                     tPts.push([tX(ti), tY(ti), trs[ti][0]])
                                 }
                                 root.strokeReplayPath(ctx, tPts)
                                 ctx.fillStyle = "#808991"
                                 for (ti = 0; ti < trs.length; ti += 5) {
-                                    if (trs[ti][3] < -60) continue
+                                    if (trs[ti][3] < 0) continue
                                     ctx.beginPath()
                                     ctx.arc(tX(ti), tY(ti), 2, 0, 2 * Math.PI)
                                     ctx.fill()
@@ -1620,6 +1620,11 @@ Item {
                 anchors.right: tempVal.left
                 anchors.rightMargin: 14
                 y: 10
+                // v37 : le hint n'a de sens que si le pan a du recul —
+                // avant 150 pts (75 min a l'arret, 10 min en charge),
+                // glisser ne peut rien montrer de plus que le live
+                visible: root.replayActive ? false
+                         : (root.tempFollowLive ? root.tempHist.length > root.viewW : true)
                 text: root.replayActive ? ""
                       : (root.tempFollowLive ? "\u2192 glisser : historique" : "\u25cf  Direct")
                 font.pixelSize: 15
@@ -1724,6 +1729,7 @@ Item {
                                    && rrs[rStart + 1][0] < rTLeft) rStart++
                             var rPts = []
                             for (ri = rStart; ri < rrs.length; ri++) {
+                                if (rrs[ri][2] < 0) continue
                                 if (rrs[ri][0] > rTRight) break
                                 rPts.push([rX(ri), rY(ri), rrs[ri][0]])
                             }
@@ -1885,6 +1891,10 @@ Item {
                 anchors.right: chargeVal.left
                 anchors.rightMargin: 14
                 y: 10
+                // v37 : idem temperature — pas de hint sans recul possible
+                // (live : 150 pts = 10 min de charge ; rejeu : fenetre 600 s)
+                visible: root.replayActive ? root.replaySamples.length > root.replayViewPow
+                         : (root.followLive ? root.kwHist.length > root.viewW : true)
                 text: root.replayActive
                       ? (root.followLive ? "\u2192 glisser : session" : "\u25cf  fin")
                       : (root.followLive ? "\u2192 glisser : historique" : "\u25cf  Direct")

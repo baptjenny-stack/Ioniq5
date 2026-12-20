@@ -33,9 +33,8 @@ charge DC**.
 
 | Fichier | Rôle |
 |---|---|
-| `qml/HomeScreen/main.qml` | Version déployée (md5 `1ebdbbfd`) : calque icônes wifi d'état + indicateur DC |
+| `qml/HomeScreen/main.qml` | Version déployée (md5 `783828f5`, 20/12 soir) : calque icônes wifi d'état + indicateur DC + ancrage dynamique v2 |
 | `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test : indicateur affiché en permanence, valeur figée « 230 kW » |
-| `qml/HomeScreen/main.qml.candidat-icons` | **Candidat v2 (md5 `783828f5`, non injecté)** : icônes wifi ancrées dynamiquement à gauche du groupe natif (B / bluetooth / LIVE) au lieu de la marge fixe 114 — corrige le chevauchement quand le bluetooth téléphone est actif |
 | `visuel/icone_charge_dc.gif` | Aperçu animé (24 images, mêmes maths que le QML) |
 | `visuel/icone_charge_dc.png` / `_zoom.png` | Mockups statiques (page + zoom barre) |
 | `visuel/barre_statut_bluetooth_chevauchement.jpg` | Terrain 20/12 : chevauchement icône AP / rune B avec bluetooth actif (cause du candidat v2) |
@@ -63,25 +62,36 @@ Rollback = recopier le backup + `kill -15`. Backups à bord :
 
 ## État
 
-- Version définitive déployée à bord (md5 `1ebdbbfd`), rendu validé à l'écran
-  via la version de test.
-- Reste : validation terrain lors d'une vraie session de charge DC
-  (l'apparition suit `AppPHEVModel.fastChgSts` via `BattMon.chgDC`).
+- v2 (ancrage dynamique + indicateur DC) **déployée à bord le 20/12 soir**
+  (md5 `783828f5`, backup `main.qml.avant-icons-v2-20261220` = `1ebdbbfd`),
+  test offscreen avec les args du live : zéro erreur QML. Reste la
+  validation visuelle à l'écran (icône AP décalée à gauche du groupe natif
+  bluetooth actif).
+- Indicateur DC : rendu validé à l'écran via la version de test ; reste la
+  validation terrain lors d'une vraie session de charge DC (l'apparition
+  suit `AppPHEVModel.fastChgSts` via `BattMon.chgDC`).
 
-## Candidat v2 — ancrage dynamique des icônes wifi (20/12, non injecté)
+## v2 déployée — ancrage dynamique des icônes wifi (20/12)
 
 Constat terrain (photo ci-dessous) : la marge `rightMargin: 114` des icônes
 wifi avait été mesurée bluetooth éteint ; dès que l'IVI affiche ses icônes
 bluetooth, le groupe natif (rune B, carré BT connecté, LIVE) grandit vers la
 gauche et chevauche notre icône AP.
 
-Le candidat `main.qml.candidat-icons` supprime la marge fixe : toutes les 3 s
-(timer déjà existant du calque wifi), il mesure dans la barre native chargée
-(`loader_4`, Loaders imbriqués traversés) le bord gauche de l'élément visible
-le plus à gauche de la zone droite (horloge ~x985-1135 et date ~x1222-1466
-exclus), et ancre les icônes wifi 7 px avant — l'écart LIVE↔B d'origine.
+La v2 déployée (ex-`main.qml.candidat-icons`, promue dans
+`qml/HomeScreen/main.qml`) supprime la marge fixe : toutes les 3 s
+(timer déjà existant du calque wifi), elle mesure **dans la barre native
+chargée** le bord gauche de l'élément visible le plus à gauche de la zone
+droite, et ancre les icônes wifi 7 px avant — l'écart LIVE↔B d'origine.
 Échec de mesure ou barre non chargée → repli sur 114 (comportement actuel,
 jamais pire). Le label DC suit : règle « milieu entre la date et l'icône
 wifi » conservée.
 
-![Barre de statut 20/12 — icône AP sur la rune B, bluetooth actif](visuel/barre_statut_bluetooth_chevauchement.jpg)
+**Pourquoi mesurer à l'exécution et pas coder une position** : la barre
+native (horloge, date, B, bluetooth, LIVE) est compilée dans le binaire
+`AppHomeScreen` — aucun `.qml` natif à bord à éditer. La seule voie est
+l'introspection runtime des `Loaders` imbriqués du `loader_4`, d'où le
+traversé récursif `children`/`data` avec exclusion de l'horloge et de la
+date.
+
+![Barre de statut 20/12 — icône AP sur la rune B, bluetooth actif (avant v2)](visuel/barre_statut_bluetooth_chevauchement.jpg)

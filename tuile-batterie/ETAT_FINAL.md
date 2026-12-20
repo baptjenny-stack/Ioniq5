@@ -699,10 +699,12 @@ qmlscene offscreen avant injection.
 - VALIDATION À L'ÉCRAN (captures 09:19/09:41/09:49) : « T° ext : 8 °C » dans la tuile,
   slot « SOC » dans la box, preheat actif avec ETA « consigne 21 °C dans 30 min ».
 
-## ÉTAT FINAL V1.2.1 (20/12 soir) — préparation en attente de voiture (hors ligne)
+## ÉTAT FINAL V1.2.1 (20/12 soir) — préparation (avant GO, voiture hors ligne)
 
-- Voiture passée en mode AP puis hors ligne : AUCUNE injection ce soir ; tout est
+- Voiture passée en mode AP puis hors ligne : AUCUNE injection à ce stade ; tout est
   préparé et testé statiquement côté scratchpad, versement GitHub de l'état.
+  GO obtenu plus tard dans la soirée → injections réalisées, voir la section
+  « Injection terrain V1.2.1 » ci-dessous.
 - **v36 (QML, filtres rejeu)** : T° et kW négatifs exclus du rejeu (`tv < 0` échelle/tracé/points,
   `rrs[ri][2] < 0` kW ; kw=0 reste valide = fin de charge). Plongées du rejeu corrigées.
   Inclus dans le candidat v37. (Était md5 2e0d4c65 avant v37.)
@@ -722,3 +724,43 @@ qmlscene offscreen avant injection.
   5,15 kWh loggés + 7,52 kWh compensés (dSOC×72,5, clamp 240 kW sur la durée horodatée, overlap
   -0,454) = 12,67 kWh → 4,33 € @ 0,342 €/kWh vs borne 14,4 kWh / 4,93 € (−12 %). Fuseau corrigé
   (log UTC → 10:08:52 réelles). Daemon v8 en cours (JSON builders restants), non versé ici.
+
+## Injection terrain V1.2.1 (20/12 soir, GO obtenu)
+
+GO explicite du user (« Go de la tour de controle!! ») → injections à bord,
+toutes avec backup + md5 vérifié.
+
+- **Daemon v8** : compilé WSL (`gcc -O2 -Wall -Wextra -static`, 4 warnings
+  unused-result préexistants), md5 `476fb23d` → `/rw_data/battery/battery_daemon`
+  (backup `battery_daemon.avant-v8-20261220` = `e1b37f57`, v6). Piège
+  « Text file busy » : `systemctl stop` avant `cp`, `start` après. Service
+  active, PID 30143. Contenu : builders JSON /sessions et /history avec
+  `gap_est_kwh` + `energy_total_kwh` (avg_kw sur le total), version
+  « 2026-12-20.8 », correctif critique `sc.last_soc = -1` dans l'init du scan
+  /history (sinon SOC 0 % fictif → compensation fantôme clampée à +2.00 kWh),
+  clamp 240 kW, fuseau CET.
+- **Tests** : test_v8.sh 12/12 OK (replica 090852 patché = 5.15/7.52/12.67 ;
+  SOC figé → gap 0.00, total 2.70 ; clamp 240 kW → 16.00) ; régression
+  test_v7.sh OK.
+- **CSV session 090852** : `/voicememo/battmon/sessions/session_20261220_090852.csv`
+  patché (md5 `1a378bb7` ; backup `.avant-patch-v8-20261220` = `ee9c891b`,
+  original). Pas de curl/wget à bord → tunnel SSH
+  `ssh -f -N -L 18088:127.0.0.1:8088` puis curl 127.0.0.1:18088.
+- **QML** : `BatteriePage.qml` v37 (md5 `1f49ee22`, backup
+  `BatteriePage.avant-v37-20261220` = `a8674a0a`) et `main.qml` icônes v2
+  (md5 `783828f5`, backup `main.qml.avant-icons-v2-20261220` = `1ebdbbfd`)
+  posés à bord, md5 vérifiés.
+- **Validations à bord** : `/history?file=session_20261220_090852.csv` =
+  {energy_kwh 5.15, gap_est_kwh 7.52, energy_total_kwh 12.67, avg 81.6,
+  soc 71→86.5} exactement conforme au calcul python ; session fictive 141530
+  → gap 0 (pas de compensation fantôme).
+- **Offscreen** (QT_QPA_PLATFORM=offscreen, args du live, cwd /app/bin) :
+  remap qml→qml_eco3.0 confirmé, ZÉRO erreur QML, segfault final = bruit dbus
+  attendu. `kill -15` → UI relancée (PID 10174), battery-daemon active.
+- **weston-screenshooter HS** : RC=0 mais aucun fichier (toutes variantes
+  HDMI-A-1/DP-1/relatif/WAYLAND_DISPLAY) — écran probablement en veille.
+- **Reste à vérifier visuellement à bord** : barre de statut avec bluetooth
+  actif (icône AP décalée à gauche du groupe natif) ; rejeu 090852 = plateau
+  122 + pont pointillé 150→469 ; hint « glisser » absent sous le seuil de
+  150 pts ; box coût via energy_total (~4.94 € affichés car prix en-tête 0.39
+  non corrigé — correction 0.39→0.34 proposée, jamais validée).

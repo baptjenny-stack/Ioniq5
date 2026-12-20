@@ -335,6 +335,43 @@ Rectangle {
         property bool wifiApActive: false
         property bool wifiClientUp: false
 
+        // v2 : les icones wifi se calent a GAUCHE du groupe natif visible
+        // (rune B, bluetooth connecte, LIVE) au lieu d'une marge fixe.
+        // Le 19/12 la marge 114 avait ete mesuree bluetooth eteint : des
+        // que l'IVI affiche ses icones bluetooth, le groupe natif grandit
+        // vers la gauche et chevauchait nos icones. On mesure donc, dans
+        // la barre chargee (loader_4), le bord gauche de l'element natif
+        // visible le plus a gauche dans la zone droite (x > largeur-420 :
+        // horloge ~x985-1135 et date ~x1222-1466 exclues), et on s'ancre
+        // 7 px avant, l'ecart LIVE<->B mesure au chantier.
+        // clusterLeftX = -1 (rien trouve / barre pas chargee) => repli sur
+        // la marge historique 114, comportement identique a l'actuel.
+        property real clusterLeftX: -1
+
+        function scanCluster() {
+            var bar = loader_4.item
+            if (bar === null || bar === undefined) { clusterLeftX = -1; return }
+            var best = -1
+            var stack = [bar]
+            while (stack.length > 0) {
+                var it = stack.pop()
+                if (it === null || it === undefined) continue
+                if (it.visible === false || it.opacity === 0) continue
+                var kids = it.children
+                for (var i = 0; i < kids.length; i++) stack.push(kids[i])
+                if (it.item !== undefined && it.item !== null) stack.push(it.item)  // Loaders imbriques
+                if (it === bar) continue
+                if (kids.length > 0) continue          // conteneurs : mesures aux feuilles
+                if (!(it.width > 1 && it.height > 1)) continue
+                var p = it.mapToItem(bar, 0, 0)
+                if (p.x < bar.width - 420) continue    // hors zone droite
+                if (p.x > bar.width - 40) continue     // pathologique : jamais colle au bord
+                if (p.y > bar.height - 4) continue
+                if (best < 0 || p.x < best) best = p.x
+            }
+            clusterLeftX = best
+        }
+
         function refreshWifiStatus() {
             var xhr = new XMLHttpRequest()
             xhr.onreadystatechange = function() {
@@ -362,8 +399,17 @@ Rectangle {
             running: wifiStatusOverlay.visible
             repeat: true
             triggeredOnStart: true
-            onTriggered: wifiStatusOverlay.refreshWifiStatus()
+            onTriggered: {
+                wifiStatusOverlay.refreshWifiStatus()
+                wifiStatusOverlay.scanCluster()
+            }
         }
+
+        // marge droite dynamique : 7 px a gauche du bord gauche du groupe
+        // natif mesure ; repli 114 si la barre n'a pas pu etre lue
+        readonly property real rightShift: clusterLeftX > 0
+                                           ? width - clusterLeftX + 7
+                                           : 114
 
         Image {
             source: "file:///app/share/AppHomeScreen/wifi/wifi_icon_AP.png"
@@ -371,7 +417,7 @@ Rectangle {
             width: 46
             height: 46
             anchors.right: parent.right
-            anchors.rightMargin: 114
+            anchors.rightMargin: wifiStatusOverlay.rightShift
             anchors.verticalCenter: parent.verticalCenter
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -382,20 +428,22 @@ Rectangle {
             width: 46
             height: 46
             anchors.right: parent.right
-            anchors.rightMargin: 114
+            anchors.rightMargin: wifiStatusOverlay.rightShift
             anchors.verticalCenter: parent.verticalCenter
             fillMode: Image.PreserveAspectFit
             smooth: true
         }
 
         // DC charge power - gradient orange/red, font of the date (chantier 20261219)
-        // centre entre la fin de la date (x1466) et le bord gauche de l'icone wifi (x1760) -> x1613
+        // centre entre la fin de la date (x1466) et le bord gauche de l'icone
+        // wifi — v2 : suit le decalage dynamique de l'icone wifi (x1760 si
+        // groupe natif non mesure, sinon clusterLeftX - 53)
         Canvas {
             id: dcPowerLabel
             width: 300
             height: 90
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.horizontalCenterOffset: 653
+            anchors.horizontalCenterOffset: ((1466 + (wifiStatusOverlay.clusterLeftX > 0 ? wifiStatusOverlay.clusterLeftX - 53 : 1760)) / 2) - (wifiStatusOverlay.width / 2)
             anchors.verticalCenter: parent.verticalCenter
             visible: BattMon.chgDC && BattMon.chargeValid && BattMon.chargeKw > 0
             property real phase: 0
