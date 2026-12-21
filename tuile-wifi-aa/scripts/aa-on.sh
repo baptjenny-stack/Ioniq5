@@ -39,6 +39,20 @@ popup_bind(){
 }
 
 log "aa-on start (arg=${BOOT:-manual})"
+
+# --- v9: cluster TBT auto-arm at boot. The nav receiver must be armed BEFORE
+# the phone connects (the nav service is advertised once per AA connection);
+# tbt-btn.sh waits for AppProjection itself, so kick it early in background,
+# in parallel with the AP bring-up below. RAM-only: each boot re-arms.
+if [ "$BOOT" = "--boot" ]; then
+    (
+        sleep 3
+        sh /rw_data/ndg/tooling/modules/aa-cluster-tbt/tbt-btn.sh start \
+            >/tmp/tbt_btn_boot.log 2>&1
+        echo "$(date -u 2>/dev/null) tbt auto-arm rc=$?" >> "$LOG" 2>/dev/null
+    ) >/dev/null 2>&1 &
+fi
+
 [ -x "$HTTP" ] || { log "missing $HTTP"; exit 1; }
 mkdir -p "$BIN"
 popup_bind

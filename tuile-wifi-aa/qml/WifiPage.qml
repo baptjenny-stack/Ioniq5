@@ -707,8 +707,8 @@ Item {
             height: 46
             label: root.tbtFlash !== ""
                      ? root.tbtFlash
-                     : (root.tbtOn ? "Cluster TBT ON"
-                                   : (root.tbtConfirm ? "Confirmer ?" : "Cluster TBT"))
+                     : (root.tbtOn ? "TBT ON"
+                                   : (root.tbtConfirm ? "Confirmer ?" : "TBT OFF"))
             night: root.pageNight
             onClicked: {
                 QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
@@ -721,6 +721,27 @@ Item {
                     root.tbtConfirm = true
                     tbtConfirmTimer.restart()
                 }
+            }
+        }
+
+        // Pastille TBT : vert clignotant lent = TBT actif, rouge fixe = TBT OFF.
+        Rectangle {
+            id: tbtDot
+            anchors.left: tbtButton.left
+            anchors.leftMargin: 12
+            anchors.verticalCenter: tbtButton.verticalCenter
+            width: 12
+            height: 12
+            radius: 6
+            z: 2
+            color: root.tbtOn ? "#2E7D32" : "#C62828"
+            border.color: "#FFFFFF"
+            border.width: 1
+            SequentialAnimation on opacity {
+                running: root.tbtOn
+                loops: Animation.Infinite
+                NumberAnimation { to: 0.15; duration: 900 }
+                NumberAnimation { to: 1.0; duration: 900 }
             }
         }
 
