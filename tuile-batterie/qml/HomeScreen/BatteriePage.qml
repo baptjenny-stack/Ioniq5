@@ -14,6 +14,54 @@ Item {
 
     signal goHome()
 
+    // V39PROBE (temporaire) : sonde AppPHEVModel -> collecteur HTTP du PC
+    property string _v39url: "http://127.0.0.1:8098/v39probe"
+    property int _v39polls: 0
+    function _v39post(tag, data) {
+        var xhr = new XMLHttpRequest()
+        xhr.open("GET", _v39url + "?tag=" + tag + "&d=" + encodeURIComponent(data), true)
+        xhr.send()
+    }
+    Component.onCompleted: {
+        _v39post("boot", "hasModel=" + (typeof AppPHEVModel !== "undefined"))
+        _v39timer.restart()
+    }
+    ListView {
+        id: _v39lv
+        x: -100; y: -100; width: 400; height: 2000
+        model: (typeof AppPHEVModel !== "undefined" && AppPHEVModel !== null)
+               ? AppPHEVModel.ecodrivingHistory : null
+        onCountChanged: _v39post("lvcount", "count=" + count)
+        delegate: Item {
+            width: 400; height: 10
+            Component.onCompleted: {
+                var s = "idx=" + index
+                        + " hasMD=" + (typeof modelData !== "undefined")
+                if (typeof modelData !== "undefined") { try { s += " md=" + JSON.stringify(modelData) } catch (e) {} }
+                s += " date=" + (typeof dateTxt !== "undefined" ? dateTxt : "noRole")
+                s += " avg=" + (typeof avgTxt !== "undefined" ? avgTxt : "noRole")
+                _v39post("trip", s)
+            }
+        }
+    }
+    Timer { id: _v39timer; interval: 5000; repeat: true; triggeredOnStart: true; running: false
+        onTriggered: {
+            _v39polls++
+            if (_v39polls > 24) { stop(); return }
+            if (typeof AppPHEVModel === "undefined") { _v39post("poll", "no-model") ; return }
+            var m = AppPHEVModel.ecodrivingHistory
+            var c = (m && m.count !== undefined) ? m.count : -1
+            var s = "count=" + c + " unit=" + AppPHEVModel.unitForDrivingHistory
+            if (m && c > 0 && m.get) {
+                try {
+                    s += " t0=" + JSON.stringify(m.get(0))
+                    if (c > 1) s += " tLast=" + JSON.stringify(m.get(c - 1))
+                } catch (e) { s += " noGet:" + e }
+            }
+            _v39post("poll", s)
+        }
+    }
+
     property bool requested: false
     property bool atOtherApp: typeof AppHomeModel !== "undefined"
                                ? AppHomeModel.isAtOtherApp : false
@@ -101,8 +149,9 @@ Item {
 
     // ---- historique : puissance/soc 600 pts a 4 s = 40 min (par session) --
     // temperature : horodatee, 2 h glissantes, collectee en permanence
-    // fenetre visible : 150 pts (defile en live) ; glisser = reculer dans
-    // l'historique, "Direct" = live
+    // fenetre visible (v38) : adaptee au rythme de collecte — 150 pts en
+    // charge (4 s = 10 min), 60 pts hors charge (30 s = 30 min) ; glisser
+    // = reculer dans l'historique au-dela de la fenetre, "Direct" = live
     readonly property int maxSamples: BattMon.maxSamples
     readonly property var tempHist: BattMon.tempHist
     readonly property var tempHistT: BattMon.tempHistT
@@ -110,7 +159,9 @@ Item {
     readonly property var chgModeHist: BattMon.chgModeHist
     readonly property var socHist: BattMon.socHist
     readonly property var socHistT: BattMon.socHistT
-    readonly property int viewW: 150
+    readonly property int viewW: root.charging ? 150 : 60
+    // v38 : repaint des deux graphes a la bascule charge <-> arret
+    onViewWChanged: { chargeCanvas.requestPaint(); tempCanvas.requestPaint() }
     property bool followLive: true
     property int backOffset: 0
 
@@ -1626,8 +1677,8 @@ Item {
                 anchors.rightMargin: 14
                 y: 10
                 // v37 : le hint n'a de sens que si le pan a du recul —
-                // avant 150 pts (75 min a l'arret, 10 min en charge),
-                // glisser ne peut rien montrer de plus que le live
+                // avant la fenetre live (v38 : 60 pts = 30 min a l'arret,
+                // 150 pts = 10 min en charge), glisser ne peut rien montrer
                 visible: root.replayActive ? false
                          : (root.tempFollowLive ? root.tempHist.length > root.viewW : true)
                 text: root.replayActive ? ""
@@ -1659,7 +1710,14 @@ Item {
             // "DC bleu" = #13B1E1 (courbe DC), reste du titre en noir
             Row {
                 x: 20; y: 8
-                QText { text: "Puissance de recharge (kW) \u00b7 10 min \u00b7 "; font.pixelSize: 17; color: "#000000" }
+                QText {
+                    // v38 : fenetre live 10 min en charge (rejeu : 600 s),
+                    // 30 min hors charge
+                    text: (root.charging || root.replayActive)
+                          ? "Puissance de recharge (kW) \u00b7 10 min \u00b7 "
+                          : "Puissance de recharge (kW) \u00b7 30 min \u00b7 "
+                    font.pixelSize: 17; color: "#000000"
+                }
                 QText { text: "AC vert"; font.pixelSize: 17; color: "#1FB3A0" }
                 QText { text: " \u00b7 "; font.pixelSize: 17; color: "#000000" }
                 QText { text: "DC bleu"; font.pixelSize: 17; color: "#13B1E1" }
@@ -1897,7 +1955,8 @@ Item {
                 anchors.rightMargin: 14
                 y: 10
                 // v37 : idem temperature — pas de hint sans recul possible
-                // (live : 150 pts = 10 min de charge ; rejeu : fenetre 600 s)
+                // (live v38 : 150 pts en charge = 10 min, 60 pts hors charge
+                // = 30 min ; rejeu : fenetre 600 s)
                 visible: root.replayActive ? root.replaySamples.length > root.replayViewPow
                          : (root.followLive ? root.kwHist.length > root.viewW : true)
                 text: root.replayActive
@@ -2095,9 +2154,13 @@ Item {
                 y: 32
                 text: {
                     // v31 : pendant un rejeu, energie de la session rejouee
+                    // v38 : energie compensee du daemon (energy_total_kwh =
+                    // logge + gap SOC des coupures contact) si present
                     var kwh = root.replayActive
-                              ? (root.replayMeta && root.replayMeta.energy_kwh >= 0
-                                 ? root.replayMeta.energy_kwh : -1)
+                              ? (root.replayMeta && root.replayMeta.energy_total_kwh >= 0
+                                 ? root.replayMeta.energy_total_kwh
+                                 : (root.replayMeta && root.replayMeta.energy_kwh >= 0
+                                    ? root.replayMeta.energy_kwh : -1))
                               : (root.charging
                                  ? (BattMon.sessKwh > 0 ? BattMon.sessKwh : -1)
                                  : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh : -1))
@@ -2117,8 +2180,9 @@ Item {
                 anchors.rightMargin: 20
                 y: 84
                 visible: root.replayActive && root.replayMeta !== null
-                // v32 : sans le prefixe "kWh x" — il debordait sous les
-                // molettes ; on garde "x,xx EUR/kWh - enregistre/prix actuel"
+                // v32 : legende reduite — le prefixe energie (avec le detail
+                // logges/compenses de la v38) debordait sous les molettes ;
+                // on garde "x,xx EUR/kWh - enregistre/prix actuel"
                 text: root.replayMeta
                       ? ((root.replayPrice >= 0
                          ? root.replayPrice : costBox.priceKwh).toFixed(2)
