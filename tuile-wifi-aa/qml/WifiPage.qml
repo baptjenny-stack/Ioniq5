@@ -1006,7 +1006,7 @@ Item {
             Rectangle {
                 x: 0
                 y: 320
-                width: parent.width - 716
+                width: (parent.width - 16) / 2
                 height: 294
                 radius: 12
                 color: root.cCard
@@ -1016,7 +1016,7 @@ Item {
                 QText {
                     x: 32
                     y: 10
-                    width: parent.width - 780
+                    width: parent.width - 64
                     text: root.apActive
                           ? "AP " + (root.ap5g ? "5 GHz" : "2.4 GHz") + "  \u00b7  "
                             + (root.apSsid !== "" ? root.apSsid : root.carplaySsid)
@@ -1032,7 +1032,7 @@ Item {
                 QText {
                     x: 32
                     y: 38
-                    width: parent.width - 780
+                    width: parent.width - 64
                     text: root.applying
                           ? root.daemonMessage
                           : (root.apActive
@@ -1130,9 +1130,9 @@ Item {
 
             // --- Colonne droite : fenêtre AP (SSID/PSK éditables) --------
             Rectangle {
-                x: parent.width - 700
+                x: (parent.width - 16) / 2 + 16
                 y: 320
-                width: 684
+                width: (parent.width - 16) / 2
                 height: 294
                 radius: 12
                 color: root.cCard
