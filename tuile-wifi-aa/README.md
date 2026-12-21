@@ -5,6 +5,22 @@ page wifi à l'écran (AP / client / CarPlay), daemon wifi, boot automatique en
 AP + Android Auto sans fil, scripts de gestion, icônes d'état dans la barre
 du haut.
 
+## Version 1.2 finale (21/12)
+
+- Page wifi en **deux colonnes à largeur égale** (onglet WiFi) : à gauche le
+  client (WiFi / Réseau / Signal / SSH, statut, presets), à droite l'AP avec
+  **SSID et PSK éditables à l'écran** (clavier AZERTY réutilisé) via l'endpoint
+  `ap-config` (socket systemd `127.0.0.1:8093` → `daemon/ap-config.sh`).
+- **TBT** : armement automatique au boot (dans `aa-on.sh --boot`, avant AA),
+  bouton interrupteur avec pastille (vert clignotant lent = TBT actif, rouge
+  fixe = OFF), poll de l'état toutes les 2 s, flash « TBT en cours ».
+- **Watchdog AA v2.3** (`aa-watch.sh`) : reconnexion automatique d'AA sans fil
+  après déconnexion, validée sur 5 cycles déconnexion/reconnexion.
+- **Fix** : sous-menus Batterie / WiFi / Reboot inertes au 1er clic après boot
+  (gate de visibilité) ; disposition 2 colonnes validée à l'écran.
+- Itérations archivées dans [`versions/`](versions/) : `WifiPage_v1.1.qml`
+  (page avant les 2 colonnes) et `WifiPage_v1.2.qml` (copie de la finale).
+
 ## Architecture
 
 - **Daemon wifi** (`/rw_data/wifi/wifi_daemon`, binaire `daemon/`) : applique
@@ -36,29 +52,35 @@ du haut.
 - **Icônes de la barre du haut** : calque QML dans
   [`icone-dc-ui/qml/HomeScreen/main.qml`](../icone-dc-ui/qml/HomeScreen/main.qml)
   — icône AP quand `ap_active`, icône client quand le mode client a une IP
-  valide ; le bloc source est archivé dans `reference/`.
+  valide.
 
-## Fichiers (md5 vérifiés identiques à la voiture le 20/12)
+## Fichiers (md5 vérifiés identiques à la voiture le 21/12)
 
-Audit complet : les 18 fichiers déployables du dépôt ont un md5 strictement
-égal à leur homologue déployé (QML wifi, daemon wifi, démon aa_btn, 9 scripts
-AA, icônes, et le `main.qml` du projet `icone-dc-ui`). Les scripts AA existent
+Audit : chaque fichier déployable du dépôt a un md5 strictement égal à son
+homologue déployé (QML wifi, daemon wifi, démon aa_btn, scripts AA, icônes,
+et le `main.qml` du projet `icone-dc-ui`) — revérifié le 21/12 pour WifiPage,
+RebootPage, WifiTile/Button/Switch, aa-on.sh, aa-watch.sh et ap-config.sh.
+Les scripts AA existent
 à bord en deux copies identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
 
 | Fichier | Rôle | md5 (réf. déployée) |
 |---|---|---|
-| `qml/WifiPage.qml` | Page wifi v6 (AP / client / CarPlay, AZERTY, effet fenêtre, Forcer AA) — déployé : `qml_eco3.0/HomeScreen/` | `0cf4db36` |
+| `qml/WifiPage.qml` | Page wifi v1.2 (AP / client / CarPlay, 2 colonnes, AP éditable, TBT) — déployé : `qml_eco3.0/HomeScreen/` | `7a5b1dd6` |
+| `qml/RebootPage.qml` | Page Reboot (fix sous-menu inerte au 1er clic après boot) — déployé : `qml_eco3.0/HomeScreen/` | `944697ea` |
 | `qml/WifiTile.qml` | Tuile de l'écran d'accueil — déployé : `qml_eco3.0/component/` | `9d380d36` |
 | `qml/WifiButton.qml` | Composant bouton (effet appuyé-relâché) — déployé : `qml_eco3.0/component/` | `ed8a3a8f` |
 | `qml/WifiSwitch.qml` | Composant interrupteur — déployé : `qml_eco3.0/component/` | `d4194e14` |
 | `daemon/wifi_daemon` | Daemon prod (AP / client / CarPlay) — déployé : `/rw_data/wifi/wifi_daemon` | `49746fa5` |
+| `daemon/ap-config.sh` | Endpoint édition SSID/PSK de l'AP — déployé : `/rw_data/wifi/ap-config.sh` | `9fb85afe` |
+| `daemon/ap-config.socket` | Socket systemd d'activation (127.0.0.1:8093) — déployée : `/etc/systemd/system/` | — |
+| `daemon/ap-config@.service` | Service par connexion (filet de sauvetage systemd-run inclus) | — |
 | `daemon/aa_btn/aa_btn_daemon` | Démon du bouton Forcer AA (POST `/aa` → `aa-on.sh`) — déployé : `/rw_data/aa/bin/aa_btn_daemon` | `bdc1b150` |
 | `daemon/aa_btn/aa_btn_daemon.c` | Source C du démon (build statique x86-64) | — |
 | `daemon/aa_btn/aa-btn.service` | Unité systemd (activée au boot) — déployée : `/etc/systemd/system/aa-btn.service` | — |
 | `scripts/aa-boot.sh` | Entrée de boot : inerte sans marqueur `boot_aa`, sinon lance `aa-on --boot` | `c4850ca8` |
-| `scripts/aa-on.sh` | Montée AP + AA (`--boot` au démarrage) | `34fb7994` |
+| `scripts/aa-on.sh` | Montée AP + AA (`--boot` au démarrage) + armement TBT | `0b48901b` |
 | `scripts/aa-off.sh` | Arrêt AA + retour client | `0f5de889` |
-| `scripts/aa-watch.sh` | Surveillance de session | `8fc5c738` |
+| `scripts/aa-watch.sh` | Surveillance de session (watchdog v2.3 : reconnexions AA sans fil) | `9db7dae9` |
 | `scripts/aa-status.sh` | Résumé d'état | `30be3dc4` |
 | `scripts/aa-ap-toggle.sh` | Arme/désarme le AA au boot, statut listeners | `4d434993` |
 | `scripts/aa-profile-bt.sh` | Gestion du profil Bluetooth | `4e908956` |
@@ -66,7 +88,8 @@ AA, icônes, et le `main.qml` du projet `icone-dc-ui`). Les scripts AA existent
 | `scripts/aa-tile-remove.sh` | Retrait d'une tuile | `4747a7be` |
 | `assets/wifi_icon_AP.png` | Icône AP (barre du haut, AP en service) | `52506ee1` |
 | `assets/wifi_icon_n.png` | Icône client (barre du haut, client connecté) | `1c4587f4` |
-| `reference/overlay-barre-main.qml.txt` | Bloc calque icônes barre (inclus dans `main.qml`) | — |
+| `versions/WifiPage_v1.1.qml` | Itération archivée (page avant les 2 colonnes) | `2afa3c55` |
+| `versions/WifiPage_v1.2.qml` | Itération archivée (= `qml/WifiPage.qml` finale) | `7a5b1dd6` |
 
 ## Notes
 
@@ -79,11 +102,6 @@ AA, icônes, et le `main.qml` du projet `icone-dc-ui`). Les scripts AA existent
 
 ## Visuels
 
-Rendu de la page wifi v6 en mode jour (onglet WiFi : effet fenêtre, bouton
-Forcer AA dans la carte Access Point, à gauche d'« Activer l'AP ») :
-
-![Page wifi v6, mode jour](visuel/page_wifi_jour_v6.png)
-
 Les deux états de l'icône dans la barre du haut et les icônes natives :
 
 ![États de l'icône wifi dans la barre (AP / client) et icônes natives](visuel/icone_wifi_etats.png)
@@ -91,7 +109,7 @@ Les deux états de l'icône dans la barre du haut et les icônes natives :
 Zooms individuels : [`visuel/icone_wifi_barre_AP.png`](visuel/icone_wifi_barre_AP.png)
 (AP en service) et [`visuel/icone_wifi_barre_client.png`](visuel/icone_wifi_barre_client.png)
 (client connecté). Règles d'affichage du calque : icône AP si `ap_active`,
-icône client si mode client avec IP valide (bloc source dans `reference/`).
+icône client si mode client avec IP valide.
 
 ## État
 
