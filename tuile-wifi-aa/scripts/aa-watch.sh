@@ -126,6 +126,14 @@ last_relay=$(pidof aa_relay 2>/dev/null | awk '{print $1}')
 last_bridge=$(pidof aa_spp_bridge_ap 2>/dev/null | awk '{print $1}')
 last_closed=$(grep -c 'phone closed' /tmp/aa_relay.log 2>/dev/null || true)
 case "$last_closed" in ''|*[!0-9]*) last_closed=0 ;; esac
+last_coreclosed=$(grep -c 'core closed' /tmp/aa_relay.log 2>/dev/null || true)
+case "$last_coreclosed" in ''|*[!0-9]*) last_coreclosed=0 ;; esac
+core_refuse_pending=0
+core_refuse_time=0
+last_core_reset=0
+ghost_peer=""
+ghost_count=0
+last_ghost_kill=0
 ping_fail=0
 slow_count=0
 last_wifi_snap=0
@@ -210,6 +218,88 @@ while :; do
                 last_drop_reset=$now_reset
             fi
             drop_pending=0
+        fi
+    fi
+
+    # Core refusal: the core (AppProjection :5278) closed an incoming reconnect
+    # while the phone was trying to come back - its AA session state is stuck
+    # (the first wireless session of the process works, the next ones are
+    # refused or hang as an established TCP without a session). Fix: restart
+    # AppProjection for a fresh core; the launcher respawns it and the keepalive
+    # re-asserts ListenSPP while no session is up. Wired AA is untouched: the
+    # phone only reaches the core through the relay (5277) wirelessly.
+    if [ -f /tmp/aa_relay.log ]; then
+        coreclosed=$(grep -c 'core closed' /tmp/aa_relay.log 2>/dev/null || true)
+        case "$coreclosed" in ''|*[!0-9]*) coreclosed=0 ;; esac
+        if [ "$coreclosed" -lt "$last_coreclosed" ]; then
+            last_coreclosed=$coreclosed        # relay log rotated
+        elif [ "$coreclosed" -gt "$last_coreclosed" ]; then
+            if [ "$core_refuse_pending" != "1" ]; then
+                core_refuse_pending=1
+                core_refuse_time=$(date +%s 2>/dev/null || echo 0)
+            fi
+            last_coreclosed=$coreclosed
+        fi
+    fi
+    if [ "$core_refuse_pending" = "1" ]; then
+        now_cr=$(date +%s 2>/dev/null || echo 0)
+        if [ $((now_cr - core_refuse_time)) -ge 20 ]; then
+            core_refuse_pending=0
+            if [ $((now_cr - last_core_reset)) -ge 90 ]; then
+                app_now=$(pidof AppProjection 2>/dev/null | awk '{print $1}')
+                if [ -n "$app_now" ]; then
+                    log "core-refusal: core closed an incoming reconnect, restarting AppProjection ($app_now) for a fresh core"
+                    snapshot "core-refusal"
+                    kill -15 "$app_now" 2>/dev/null || true
+                fi
+                last_core_reset=$now_cr
+            fi
+        fi
+    fi
+
+    # Ghost session: after its AA session dies, the phone's TCP connection to
+    # the relay (:5277) stays ESTABLISHED with a Send-Q that never drains -
+    # the car keeps the socket open, so the phone believes it is still
+    # connected and never retries. Fix: kill the relay (its sockets close with
+    # it, the phone sees the drop and retries) and restart it immediately so
+    # the retry finds a listener. Detection: same foreign peer with the SAME
+    # non-zero Send-Q frozen for 90 s (45 ticks) - a live session drains its
+    # Send-Q, so a frozen value means nothing is being read anymore.
+    if [ -n "$relay" ]; then
+        ghost_now=$(netstat -tn 2>/dev/null | awk '$4 ~ /:5277$/ && $6 == "ESTABLISHED" && $3+0 > 0 {print $5 ":" $3; exit}')
+        if [ -n "$ghost_now" ] && [ "$ghost_now" = "$ghost_peer" ]; then
+            ghost_count=$((ghost_count + 1))
+        elif [ -n "$ghost_now" ]; then
+            ghost_peer=$ghost_now
+            ghost_count=1
+        else
+            ghost_peer=""
+            ghost_count=0
+        fi
+        if [ "$ghost_count" -ge 15 ]; then
+            now_gk=$(date +%s 2>/dev/null || echo 0)
+            if [ $((now_gk - last_ghost_kill)) -ge 90 ]; then
+                log "ghost-socket: $ghost_peer frozen for 30s, recycling AA transport (relay/bridge/ListenSPP)"
+                snapshot "ghost-socket"
+                # Kill by pid, not by pidfile (the pidfile can be stale), and
+                # wait for the process to actually die before restarting:
+                # the replacement loses the bind race if the old relay still
+                # holds :5277 and crashes, leaving no relay at all.
+                for p in $(pidof aa_relay 2>/dev/null); do kill -9 "$p" 2>/dev/null || true; done
+                # Hand over to aa-on.sh --prep: it restarts relay + bridge +
+                # keepalive and re-asserts ListenSPP, so the phone's next
+                # Bluetooth retry finds a listener right away.
+                ( "$AA/bin/aa-on.sh" --prep >> "$AA/aa_on.log" 2>&1 ) &
+                sleep 4
+                if [ -n "$(pidof aa_relay 2>/dev/null)" ]; then
+                    log "ghost-socket: transport back up (relay $(pidof aa_relay 2>/dev/null | awk '{print $1}'))"
+                else
+                    log "ghost-socket: WARNING relay still down after prep, keepalive will retry"
+                fi
+                last_ghost_kill=$now_gk
+                ghost_peer=""
+                ghost_count=0
+            fi
         fi
     fi
 

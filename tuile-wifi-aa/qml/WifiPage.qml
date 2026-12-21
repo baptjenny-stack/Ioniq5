@@ -38,6 +38,7 @@ Item {
     function open() {
         requested = true
         refresh()
+        refreshTbt()
     }
     function close() {
         requested = false
@@ -74,6 +75,12 @@ Item {
     property string apSsid: ""
     property int apClients: 0
     property string aaFlash: ""
+    property string rbFlash: ""
+    property bool rbConfirm: false
+    // Cluster TBT (v8) : trial NDG AA -> cluster, pilote via aa_btn_daemon /tbt
+    property bool tbtOn: false
+    property bool tbtConfirm: false
+    property string tbtFlash: ""
     property string carplaySsid: ""
     property string carplayPsk: ""
     property int carplayBand: 2
@@ -313,6 +320,63 @@ Item {
         xhr.send()
     }
 
+    // Rollback SBRIGATI : restaure le boot stock via aa_btn_daemon (127.0.0.1:8092)
+    // -> /rw_data/fastboot-backup/rollback.sh puis reboot par le demon.
+    function postRollback() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            var msg = "Rollback : erreur pont"
+            if (xhr.status === 200 || xhr.status === 202) {
+                try {
+                    var d = JSON.parse(xhr.responseText)
+                    msg = d.already ? "Rollback d\u00e9j\u00e0 lanc\u00e9"
+                                    : "Rollback lanc\u00e9 \u00b7 reboot\u2026"
+                } catch (e) { msg = "Rollback : erreur pont" }
+            }
+            rbFlash = msg
+            rbFlashTimer.restart()
+        }
+        xhr.open("POST", "http://127.0.0.1:8092/rollback")
+        xhr.send()
+    }
+
+    // Cluster TBT : trial NDG AA -> cluster via aa_btn_daemon (127.0.0.1:8092)
+    // GET /tbt = etat (JSON du module tbt-btn.sh), POST /tbt/start | /tbt/stop.
+    function refreshTbt() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) return
+            try {
+                var d = JSON.parse(xhr.responseText)
+                root.tbtOn = d.on === true
+            } catch (e) {}
+        }
+        xhr.open("GET", "http://127.0.0.1:8092/tbt")
+        xhr.send()
+    }
+    function postTbt(act) {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            var msg = "Cluster TBT : erreur pont"
+            if (xhr.status === 200 || xhr.status === 202) {
+                try {
+                    var d = JSON.parse(xhr.responseText)
+                    if (d.already) msg = "Cluster TBT : d\u00e9j\u00e0 en cours"
+                    else if (act === "start") msg = "TBT arm\u00e9 \u00b7 rebranche AA"
+                    else msg = "TBT arr\u00eat\u00e9"
+                } catch (e) { msg = "Cluster TBT : erreur pont" }
+            }
+            root.tbtFlash = msg
+            tbtFlashTimer.restart()
+            refreshTbt()
+        }
+        xhr.open("POST", "http://127.0.0.1:8092/tbt/" + act)
+        xhr.send()
+    }
+
     // ---- scan ----------------------------------------------------------
     function scan() {
         if (scanning || mode === "carplay") return
@@ -501,6 +565,30 @@ Item {
         onTriggered: root.aaFlash = ""
     }
 
+    Timer {
+        id: rbFlashTimer
+        interval: 6000
+        onTriggered: root.rbFlash = ""
+    }
+
+    Timer {
+        id: rbConfirmTimer
+        interval: 3000
+        onTriggered: root.rbConfirm = false
+    }
+
+    Timer {
+        id: tbtFlashTimer
+        interval: 6000
+        onTriggered: root.tbtFlash = ""
+    }
+
+    Timer {
+        id: tbtConfirmTimer
+        interval: 3000
+        onTriggered: root.tbtConfirm = false
+    }
+
     // ---- background: the stock themed home background (styleguide §3) ----
     Q_ThemeImage {
         anchors.fill: parent
@@ -586,6 +674,53 @@ Item {
             onClicked: {
                 QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
                 root.close()
+            }
+        }
+
+        WifiButton {
+            id: rollbackButton
+            anchors.right: saveLogsButton.left
+            anchors.rightMargin: 10
+            y: 22
+            width: 210
+            height: 46
+            label: root.rbFlash !== "" ? root.rbFlash
+                     : (root.rbConfirm ? "Confirmer ?" : "Rollback Sbrigati")
+            night: root.pageNight
+            onClicked: {
+                if (root.rbConfirm) {
+                    root.rbConfirm = false
+                    root.postRollback()
+                } else {
+                    root.rbConfirm = true
+                    rbConfirmTimer.restart()
+                }
+            }
+        }
+
+        WifiButton {
+            id: tbtButton
+            anchors.right: rollbackButton.left
+            anchors.rightMargin: 10
+            y: 22
+            width: 170
+            height: 46
+            label: root.tbtFlash !== ""
+                     ? root.tbtFlash
+                     : (root.tbtOn ? "Cluster TBT ON"
+                                   : (root.tbtConfirm ? "Confirmer ?" : "Cluster TBT"))
+            night: root.pageNight
+            onClicked: {
+                QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                if (root.tbtOn) {
+                    root.postTbt("stop")
+                } else if (root.tbtConfirm) {
+                    root.tbtConfirm = false
+                    root.postTbt("start")
+                } else {
+                    root.tbtConfirm = true
+                    tbtConfirmTimer.restart()
+                }
             }
         }
 
