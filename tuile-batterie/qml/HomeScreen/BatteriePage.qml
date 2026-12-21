@@ -90,6 +90,11 @@ Item {
     readonly property color btnBgPressed: pageNight ? "#9E9E9E" : "#E6E6E6"
     readonly property color btnBgDisabled: pageNight ? "#B4B4B4" : "#F1F6F8"
 
+    // v32 : couleurs du trace rejeu — le gris #808991 disparait sur le fond
+    // de carte nuit #B4B4B4 ; la nuit on passe a l'ardoise foncée, jour inchange
+    readonly property color replayStroke: pageNight ? "#37474F" : "#808991"
+    readonly property color replayGap: pageNight ? "#7A8A96" : "#A9B2BA"
+
     readonly property real estKw: BattMon.estKw
     readonly property real capacityKwh: BattMon.capacityKwh
     readonly property real kwShown: BattMon.kwShown
@@ -192,7 +197,7 @@ Item {
         var i
         ctx.save()
         ctx.lineJoin = "round"; ctx.lineCap = "round"
-        ctx.strokeStyle = "#808991"
+        ctx.strokeStyle = root.replayStroke
         var started = false
         for (i = 0; i < pts.length; i++) {
             if (!started) {
@@ -201,10 +206,10 @@ Item {
                 started = true
             } else if (pts[i][2] - pts[i - 1][2] > GAP_S) {
                 ctx.stroke()                       // segment solide jusqu'a i-1
-                ctx.strokeStyle = "#A9B2BA"
+                ctx.strokeStyle = root.replayGap
                 dashSeg(ctx, pts[i - 1][0], pts[i - 1][1],
                         pts[i][0], pts[i][1])      // pont reconstruit pointille
-                ctx.strokeStyle = "#808991"
+                ctx.strokeStyle = root.replayStroke
                 ctx.beginPath()
                 ctx.moveTo(pts[i][0], pts[i][1])
             } else {
@@ -1232,7 +1237,7 @@ Item {
                                     return sY1 - ((srs[iy][1] - sLo) / (sHi - sLo)) * (sY1 - sY0)
                                 }
                                 ctx.lineJoin = "round"; ctx.lineCap = "round"
-                                ctx.strokeStyle = "#808991"; ctx.lineWidth = 2
+                                ctx.strokeStyle = root.replayStroke; ctx.lineWidth = 2
                                 ctx.save()
                                 ctx.beginPath()
                                 ctx.rect(sAxisW, 0, sPlotW, height)
@@ -1471,7 +1476,7 @@ Item {
                                     tPts.push([tX(ti), tY(ti), trs[ti][0]])
                                 }
                                 root.strokeReplayPath(ctx, tPts)
-                                ctx.fillStyle = "#808991"
+                                ctx.fillStyle = root.replayStroke
                                 for (ti = 0; ti < trs.length; ti += 5) {
                                     if (trs[ti][3] < 0) continue
                                     ctx.beginPath()
@@ -1744,7 +1749,7 @@ Item {
                                 ctx.fillText("\u2500 \u2500 reconstruction",
                                              rAxisW + 10, 28)
                             }
-                            ctx.fillStyle = "#808991"
+                            ctx.fillStyle = root.replayStroke
                             for (ri = rStart; ri < rrs.length; ri += 6) {
                                 if (rrs[ri][0] < rTLeft || rrs[ri][0] > rTRight) continue
                                 ctx.beginPath()
@@ -2112,11 +2117,11 @@ Item {
                 anchors.rightMargin: 20
                 y: 84
                 visible: root.replayActive && root.replayMeta !== null
+                // v32 : sans le prefixe "kWh x" — il debordait sous les
+                // molettes ; on garde "x,xx EUR/kWh - enregistre/prix actuel"
                 text: root.replayMeta
-                      ? ((root.replayMeta.energy_kwh >= 0
-                          ? root.replayMeta.energy_kwh.toFixed(1) + " kWh \u00d7 " : "")
-                         + (root.replayPrice >= 0
-                            ? root.replayPrice : costBox.priceKwh).toFixed(2)
+                      ? ((root.replayPrice >= 0
+                         ? root.replayPrice : costBox.priceKwh).toFixed(2)
                          + " \u20ac/kWh"
                          + (root.replayMeta.price_eur_kwh !== undefined
                             && root.replayMeta.price_eur_kwh >= 0
