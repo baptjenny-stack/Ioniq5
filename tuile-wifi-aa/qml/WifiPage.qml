@@ -365,7 +365,7 @@ Item {
                 try {
                     var d = JSON.parse(xhr.responseText)
                     if (d.already) msg = "Cluster TBT : d\u00e9j\u00e0 en cours"
-                    else if (act === "start") msg = "TBT arm\u00e9 \u00b7 rebranche AA"
+                    else if (act === "start") msg = "TBT en cours"
                     else msg = "TBT arr\u00eat\u00e9"
                 } catch (e) { msg = "Cluster TBT : erreur pont" }
             }
