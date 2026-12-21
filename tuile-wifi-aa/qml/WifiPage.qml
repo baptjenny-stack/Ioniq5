@@ -589,6 +589,16 @@ Item {
         onTriggered: root.tbtConfirm = false
     }
 
+    // Etat TBT : relu en continu quand la tuile est ouverte, pour que la
+    // pastille suive les changements faits hors de la tuile (armement auto
+    // au boot, stop/start async du daemon qui repond avant la fin reelle).
+    Timer {
+        interval: 2000
+        running: root.visible
+        repeat: true
+        onTriggered: root.refreshTbt()
+    }
+
     // ---- background: the stock themed home background (styleguide §3) ----
     Q_ThemeImage {
         anchors.fill: parent
