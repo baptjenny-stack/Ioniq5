@@ -29,7 +29,11 @@ Item {
     property int lastAppKey: -1
     property bool homeMonitor: false
 
-    visible: requested && !atOtherApp
+    // Fix tuiles mortes au 1er clic apres boot : isAtOtherApp peut rester true
+    // jusqu'au premier cycle app->home, ce qui bloquait l'affichage malgre
+    // requested=true. Les Connections ci-dessous ferment la page des qu'on
+    // quitte l'ecran home, le binding n'est plus necessaire ici.
+    visible: requested
     focus: visible
     /* Stock rule: never fight a system popup for input (styleguide §4.6). */
     enabled: !(typeof AppHomeModel !== "undefined"

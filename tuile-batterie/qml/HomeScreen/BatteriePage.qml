@@ -67,7 +67,10 @@ Item {
                                ? AppHomeModel.isAtOtherApp : false
     property int homeSeq: 0
 
-    visible: requested && !atOtherApp
+    // Fix tuiles mortes au 1er clic apres boot (cf. WifiPage) : les
+    // Connections ferment la page au changement d'ecran, le gate n'est
+    // plus necessaire.
+    visible: requested
     focus: visible
     enabled: !(typeof AppHomeModel !== "undefined"
                && AppHomeModel.sysPopupShowing)
