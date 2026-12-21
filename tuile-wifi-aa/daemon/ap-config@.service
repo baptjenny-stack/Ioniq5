@@ -1,0 +1,9 @@
+[Unit]
+Description=AP config HTTP connexion (tuile wifi Ioniq5)
+
+[Service]
+ExecStart=-/rw_data/wifi/ap-config.sh
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+TimeoutSec=60

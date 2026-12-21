@@ -1,0 +1,9 @@
+[Unit]
+Description=AP config HTTP socket (tuile wifi Ioniq5)
+
+[Socket]
+ListenStream=127.0.0.1:8093
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

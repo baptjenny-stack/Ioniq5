@@ -79,6 +79,10 @@ Item {
     property string apSsid: ""
     property int apClients: 0
     property string aaFlash: ""
+    // Édition config AP (onglet WiFi, colonne droite) : "ssid" | "psk" | ""
+    property string apEdit: ""
+    // État du changement AP (appliqué via ap-config 127.0.0.1:8093)
+    property string apFlash: ""
     property string rbFlash: ""
     property bool rbConfirm: false
     // Cluster TBT (v8) : trial NDG AA -> cluster, pilote via aa_btn_daemon /tbt
@@ -421,6 +425,7 @@ Item {
     }
 
     function openJoin(ssidName, security) {
+        apEdit = ""
         joinSsid = ssidName
         joinSecurity = security
         joinDialog = true
@@ -439,6 +444,60 @@ Item {
         pskField.forceActiveFocus()
     }
 
+    // Édition de la config AP : même boîte + clavier que la connexion,
+    // cible différente (POST 127.0.0.1:8093/ap/config).
+    function openApEdit(field) {
+        apEdit = field
+        joinDialog = true
+        kbShift = false
+        kbSym = false
+        pskField.text = field === "ssid"
+                        ? (root.carplaySsid !== "" ? root.carplaySsid : root.apSsid)
+                        : root.carplayPsk
+        joinNote.text = field === "ssid"
+                        ? "1 \u00e0 32 caract\u00e8res. L'AP red\u00e9marre (~10 s)."
+                        : "8 \u00e0 63 caract\u00e8res (WPA2). L'AP red\u00e9marre (~10 s)."
+        joinNote.color = "#8A9199"
+        pskField.forceActiveFocus()
+    }
+
+    // Applique le SSID ou le PSK de l'AP via l'endpoint 8093 (stop ->
+    // sed config.conf -> start du daemon wifi, puis relance de l'AP).
+    function apConfigApply() {
+        var field = root.apEdit
+        var v = pskField.text
+        if (field === "ssid") {
+            if (v.length < 1 || v.length > 32) {
+                joinNote.text = "SSID : 1 \u00e0 32 caract\u00e8res."
+                joinNote.color = "#C4443C"
+                return
+            }
+        } else {
+            if (v.length < 8 || v.length > 63) {
+                joinNote.text = "PSK : 8 \u00e0 63 caract\u00e8res."
+                joinNote.color = "#C4443C"
+                return
+            }
+        }
+        joinDialog = false
+        root.apEdit = ""
+        root.apFlash = "AP : changement en cours (~10 s) \u2026"
+        apFlashTimer.restart()
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            root.apFlash = xhr.status === 200
+                           ? (field === "ssid" ? "AP : SSID appliqu\u00e9"
+                                               : "AP : PSK appliqu\u00e9")
+                           : "AP : \u00e9chec du changement"
+            apFlashTimer.restart()
+            refresh()
+        }
+        xhr.open("POST", "http://127.0.0.1:8093/ap/config?"
+                 + (field === "ssid" ? "ssid=" : "psk=") + encodeURIComponent(v))
+        xhr.send()
+    }
+
     function setJoinPreset(ip, gw) {
         joinIp = ip
         joinGw = gw
@@ -448,6 +507,7 @@ Item {
     }
 
     function joinNetwork() {
+        if (root.apEdit !== "") { apConfigApply(); return }
         var p = pskField.text
         if (joinSecurity !== "Open" && p.length > 0 && p.length < 8) {
             joinNote.text = "Le mot de passe WPA2 doit faire 8 \u00e0 63 caract\u00e8res."
@@ -591,6 +651,12 @@ Item {
         id: tbtConfirmTimer
         interval: 3000
         onTriggered: root.tbtConfirm = false
+    }
+
+    Timer {
+        id: apFlashTimer
+        interval: 8000
+        onTriggered: root.apFlash = ""
     }
 
     // Etat TBT : relu en continu quand la tuile est ouverte, pour que la
@@ -940,8 +1006,8 @@ Item {
             Rectangle {
                 x: 0
                 y: 320
-                width: parent.width
-                height: 110
+                width: parent.width - 716
+                height: 294
                 radius: 12
                 color: root.cCard
                 border.color: root.cCardBorder
@@ -950,7 +1016,7 @@ Item {
                 QText {
                     x: 32
                     y: 10
-                    width: 900
+                    width: parent.width - 780
                     text: root.apActive
                           ? "AP " + (root.ap5g ? "5 GHz" : "2.4 GHz") + "  \u00b7  "
                             + (root.apSsid !== "" ? root.apSsid : root.carplaySsid)
@@ -966,7 +1032,7 @@ Item {
                 QText {
                     x: 32
                     y: 38
-                    width: 900
+                    width: parent.width - 780
                     text: root.applying
                           ? root.daemonMessage
                           : (root.apActive
@@ -1029,8 +1095,8 @@ Item {
                     }
                 }
                 WifiButton {
-                    anchors.right: parent.right
-                    y: 26
+                    x: 336
+                    y: 120
                     width: 110
                     height: 48
                     label: "IOT"
@@ -1040,9 +1106,8 @@ Item {
                     onClicked: root.post("/client/connect")
                 }
                 WifiButton {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 122
-                    y: 26
+                    x: 174
+                    y: 120
                     width: 150
                     height: 48
                     label: "D\u00e9connecter"
@@ -1051,9 +1116,8 @@ Item {
                     onClicked: root.post("/client/disconnect")
                 }
                 WifiButton {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 284
-                    y: 26
+                    x: 32
+                    y: 120
                     width: 130
                     height: 48
                     label: root.band5g ? "\u2192 2.4 GHz" : "\u2192 5 GHz"
@@ -1064,11 +1128,12 @@ Item {
                 }
             }
 
+            // --- Colonne droite : fenêtre AP (SSID/PSK éditables) --------
             Rectangle {
-                x: 0
-                y: 444
-                width: parent.width
-                height: 170
+                x: parent.width - 700
+                y: 320
+                width: 684
+                height: 294
                 radius: 12
                 color: root.cCard
                 border.color: root.apActive ? root.cAccent
@@ -1076,10 +1141,10 @@ Item {
                                                          : root.cCardBorder)
                 border.width: 1
 
-                QText { x: 32; y: 14; text: "Access Point"
+                QText { x: 24; y: 14; text: "Access Point"
                         font.pixelSize: ConstantModel.FONT_SIZE_18
                         color: root.cLabel }
-                QText { x: 32; y: 40
+                QText { x: 24; y: 40
                         text: root.apActive ? "Activ\u00e9"
                               : (root.mode === "carplay"
                                  ? (root.applying ? "Connexion\u2026" : "\u00c9chec")
@@ -1088,61 +1153,66 @@ Item {
                         textBold: true
                         color: root.apActive ? root.cAccent
                                : (root.mode === "carplay" ? root.cWarn : root.cInk) }
-                QText { x: 32; y: 92; width: 200
-                        text: root.ap5g ? "5 GHz" : "2.4 GHz"
+                QText { x: 24; y: 92; width: 210
+                        text: (root.ap5g ? "5 GHz" : "2.4 GHz")
+                              + "  \u00b7  ch " + root.carplayChannel
                         font.pixelSize: ConstantModel.FONT_SIZE_21
                         color: root.apActive ? root.cAccent : root.cSub }
-
-                Rectangle { x: 300; y: 16; width: 1; height: 138; color: root.cSep }
-
-                QText { x: 332; y: 14; text: "SSID"
+                QText { x: 24; y: 122; width: 210
+                        text: root.apFreq !== ""
+                              ? root.apFreq + " MHz  \u00b7  " + root.apClients + " cliente(s)"
+                              : ""
                         font.pixelSize: ConstantModel.FONT_SIZE_18
                         color: root.cLabel }
-                QText { x: 332; y: 40; width: 400
+
+                Rectangle { x: 250; y: 16; width: 1; height: 158; color: root.cSep }
+
+                QText { x: 274; y: 14; text: "SSID"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 274; y: 40; width: 262
                         text: root.carplaySsid !== "" ? root.carplaySsid : "--"
                         font.pixelSize: ConstantModel.FONT_SIZE_30
                         textBold: true
                         elide: Text.ElideRight
                         color: root.cInk }
-                QText { x: 332; y: 86; width: 400
-                        text: root.carplayPsk !== "" ? "psk " + root.carplayPsk : ""
-                        font.pixelSize: ConstantModel.FONT_SIZE_18
-                        elide: Text.ElideRight
-                        color: root.cLabel }
-                QText { x: 332; y: 114; width: 400
+                QText { x: 274; y: 80; width: 262
                         text: root.apActive && root.apSsid !== "" ? "diffus\u00e9" : ""
                         font.pixelSize: ConstantModel.FONT_SIZE_18
                         color: root.cAccent }
-
-                Rectangle { x: 760; y: 16; width: 1; height: 138; color: root.cSep }
-
-                QText { x: 792; y: 14; text: "Canal"
-                        font.pixelSize: ConstantModel.FONT_SIZE_18
-                        color: root.cLabel }
-                QText { x: 792; y: 40
-                        text: "ch " + root.carplayChannel
-                        font.pixelSize: ConstantModel.FONT_SIZE_30
-                        textBold: true
-                        color: root.cInk }
-                QText { x: 792; y: 86
-                        text: root.apFreq + " MHz   \u00b7   " + root.apClients + " cliente(s)"
-                        font.pixelSize: ConstantModel.FONT_SIZE_18
-                        color: root.cLabel }
-
                 WifiButton {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 222
-                    y: 26
-                    width: 160
-                    height: 48
-                    label: root.aaFlash !== "" ? root.aaFlash : "Forcer AA"
+                    x: 548
+                    y: 30
+                    width: 116
+                    height: 44
+                    label: "Modifier"
                     night: root.pageNight
-                    buttonEnabled: root.serviceOk
-                    onClicked: root.postAa()
+                    buttonEnabled: root.serviceOk && !root.applying
+                    onClicked: root.openApEdit("ssid")
                 }
+
+                QText { x: 274; y: 118; text: "PSK"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 274; y: 144; width: 262
+                        text: root.carplayPsk !== "" ? root.carplayPsk : "(non d\u00e9fini)"
+                        font.pixelSize: 22
+                        elide: Text.ElideRight
+                        color: root.cInk }
                 WifiButton {
-                    anchors.right: parent.right
-                    y: 26
+                    x: 548
+                    y: 128
+                    width: 116
+                    height: 44
+                    label: "Modifier"
+                    night: root.pageNight
+                    buttonEnabled: root.serviceOk && !root.applying
+                    onClicked: root.openApEdit("psk")
+                }
+
+                WifiButton {
+                    x: 24
+                    y: 190
                     width: 210
                     height: 48
                     label: root.mode === "carplay" ? "\u00c9teindre l'AP" : "Activer l'AP"
@@ -1153,14 +1223,26 @@ Item {
                     onClicked: root.post(root.mode === "carplay"
                                          ? "/mode?value=client" : "/carplay/start")
                 }
+                WifiButton {
+                    x: 246
+                    y: 190
+                    width: 160
+                    height: 48
+                    label: root.aaFlash !== "" ? root.aaFlash : "Forcer AA"
+                    night: root.pageNight
+                    buttonEnabled: root.serviceOk
+                    onClicked: root.postAa()
+                }
                 QText {
-                    anchors.right: parent.right
-                    y: 90
-                    width: 230
-                    text: "SSH coup\u00e9 quand l'AP est allum\u00e9"
+                    x: 24
+                    y: 252
+                    width: 636
+                    text: root.apFlash !== ""
+                          ? root.apFlash
+                          : "Changer SSID/PSK red\u00e9marre l'AP (~10 s) \u00b7 SSH coup\u00e9 quand l'AP est allum\u00e9"
                     font.pixelSize: ConstantModel.FONT_SIZE_18
-                    wrapMode: Text.WordWrap
-                    color: root.cWarn
+                    elide: Text.ElideRight
+                    color: root.apFlash !== "" ? root.cWarn : root.cSub
                 }
             }
         }
@@ -1634,7 +1716,9 @@ Item {
                 x: 28
                 y: 16
                 width: 600
-                text: "Se connecter \u00e0 " + root.joinSsid
+                text: root.apEdit === "ssid" ? "SSID du point d'acc\u00e8s"
+                     : (root.apEdit === "psk" ? "PSK du point d'acc\u00e8s"
+                                              : "Se connecter \u00e0 " + root.joinSsid)
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
                 elide: Text.ElideRight
@@ -1643,9 +1727,11 @@ Item {
             QText {
                 x: 28
                 y: 52
-                text: root.joinSecurity
-                      + (root.joinSecurity === "Open"
-                         ? "   \u00b7   sans mot de passe" : "   \u00b7   mot de passe du r\u00e9seau")
+                text: root.apEdit === "ssid" ? "Nom diffus\u00e9 par la voiture (AA + AP)"
+                     : (root.apEdit === "psk" ? "Mot de passe du point d'acc\u00e8s"
+                     : root.joinSecurity
+                       + (root.joinSecurity === "Open"
+                          ? "   \u00b7   sans mot de passe" : "   \u00b7   mot de passe du r\u00e9seau"))
                 font.pixelSize: ConstantModel.FONT_SIZE_18
                 color: root.cSub
             }
@@ -1670,12 +1756,10 @@ Item {
                     height: 34
                     font.pixelSize: 24
                     color: root.cInk
-                    echoMode: (root.joinSecurity === "Open")
-                              ? TextInput.Normal : TextInput.Password
+                    echoMode: (root.apEdit === "" && root.joinSecurity !== "Open")
+                              ? TextInput.Password : TextInput.Normal
                     selectByMouse: true
-                    onAccepted: if (root.joinSecurity === "Open"
-                                    || text.length >= 8)
-                                    root.joinNetwork()
+                    onAccepted: root.joinNetwork()
                 }
             }
 
@@ -1697,6 +1781,7 @@ Item {
                 width: 170
                 height: 32
                 radius: 16
+                visible: root.apEdit === ""
                 color: root.joinIp === "192.168.0.228"
                        ? root.cChipSel : root.cCard
                 border.color: root.joinIp === "192.168.0.228"
@@ -1727,6 +1812,7 @@ Item {
                 width: 170
                 height: 32
                 radius: 16
+                visible: root.apEdit === ""
                 color: root.joinIp === "192.168.50.228"
                        ? root.cChipSel : root.cCard
                 border.color: root.joinIp === "192.168.50.228"
@@ -1757,6 +1843,7 @@ Item {
                 width: 110
                 height: 32
                 radius: 16
+                visible: root.apEdit === ""
                 color: root.joinIp === ""
                        ? root.cChipSel : root.cCard
                 border.color: root.joinIp === ""
@@ -1866,10 +1953,11 @@ Item {
                 y: 490
                 width: 180
                 height: 48
-                label: "Connecter"
+                label: root.apEdit !== "" ? "Appliquer" : "Connecter"
                 primary: true
                 night: root.pageNight
-                buttonEnabled: root.joinSecurity === "Open"
+                buttonEnabled: root.apEdit !== ""
+                               || root.joinSecurity === "Open"
                                || pskField.text.length >= 8
                 onClicked: root.joinNetwork()
             }
