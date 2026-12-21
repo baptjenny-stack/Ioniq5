@@ -263,8 +263,11 @@ while :; do
     # connected and never retries. Fix: kill the relay (its sockets close with
     # it, the phone sees the drop and retries) and restart it immediately so
     # the retry finds a listener. Detection: same foreign peer with the SAME
-    # non-zero Send-Q frozen for 90 s (45 ticks) - a live session drains its
-    # Send-Q, so a frozen value means nothing is being read anymore.
+    # non-zero Send-Q frozen for 10 s (5 ticks) - a live session drains its
+    # Send-Q, so a frozen value means nothing is being read anymore. v2.3:
+    # 30 s de detection laissait au telephone le temps d'epuiser ses tentatives
+    # de reconnexion (20-30 s) pendant que le fantome occupait le relay ;
+    # a 10 s le recyclage arrive avant qu'il renonce.
     if [ -n "$relay" ]; then
         ghost_now=$(netstat -tn 2>/dev/null | awk '$4 ~ /:5277$/ && $6 == "ESTABLISHED" && $3+0 > 0 {print $5 ":" $3; exit}')
         if [ -n "$ghost_now" ] && [ "$ghost_now" = "$ghost_peer" ]; then
@@ -276,10 +279,10 @@ while :; do
             ghost_peer=""
             ghost_count=0
         fi
-        if [ "$ghost_count" -ge 15 ]; then
+        if [ "$ghost_count" -ge 5 ]; then
             now_gk=$(date +%s 2>/dev/null || echo 0)
-            if [ $((now_gk - last_ghost_kill)) -ge 90 ]; then
-                log "ghost-socket: $ghost_peer frozen for 30s, recycling AA transport (relay/bridge/ListenSPP)"
+            if [ $((now_gk - last_ghost_kill)) -ge 25 ]; then
+                log "ghost-socket: $ghost_peer frozen for 10s, recycling AA transport (relay/bridge/ListenSPP)"
                 snapshot "ghost-socket"
                 # Kill by pid, not by pidfile (the pidfile can be stale), and
                 # wait for the process to actually die before restarting:
