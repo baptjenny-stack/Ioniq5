@@ -19,6 +19,10 @@ MP=$(ps aux 2>/dev/null | grep MOFManager | grep -v grep | awk '{print $2}' | he
 echo "  MOFManager PID=$MP threads=$(ls /proc/$MP/task 2>/dev/null | wc -l)"
 echo "  files mqueue mof : $(ls /dev/mqueue/ 2>/dev/null | grep -c mof)"
 echo "-- disque /rw_data : $(df -h /rw_data 2>/dev/null | tail -1 | awk '{print $4 " libres — " $5 " utilise"}')"
+DUSE=$(df /rw_data 2>/dev/null | tail -1 | awk '{print $5}' | tr -d '%')
+if [ "${DUSE:-0}" -ge 85 ] 2>/dev/null; then
+    echo "  ALERTE DISQUE : /rw_data a ${DUSE}% (>=85%) — hygiene requise (voir LISEZ-MOI)"
+fi
 echo "-- garde exec aa-boot.sh : md5 $(md5sum /rw_data/aa/bin/aa-boot.sh 2>/dev/null | cut -c1-8) (attendu e963e002)"
 echo "-- dernier verdict rescue : $(cat /rw_data/wifi/rescue/last-verdict 2>/dev/null)"
 echo "== FIN ETAT =="
