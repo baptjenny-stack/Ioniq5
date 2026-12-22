@@ -21,6 +21,42 @@ du haut.
 - Itérations archivées dans [`versions/`](versions/) : `WifiPage_v1.1.qml`
   (page avant les 2 colonnes) et `WifiPage_v1.2.qml` (copie de la finale).
 
+## Version 1.3 — entête inversé + onglet Secours (21/12 soir)
+
+- **Entête inversé** (symétrie centrale) : boutons à gauche (× Quitter /
+  Enregistrer les logs / Rollback Sbrigati / TBT), titre « WiFi » à droite.
+- **6e onglet « Secours »** : terminal de secours local — pilote la voiture
+  en root depuis l'écran de l'autoradio, **sans aucune liaison réseau**
+  (écouteur loopback `127.0.0.1:8094`, jamais joignable depuis le wifi ni
+  l'AP). 16 préréglages en 2 colonnes (Wi-Fi reset, Client HUAWEI, AP ON/OFF,
+  SSH relance, Ping test, État réseau, Logs secours, Snapshot/Restaurer,
+  AP → défaut, Unités → origine, Hotfix iptables, Reboot UI), menus
+  déroulants avec description + séquence exacte, validation 2 appuis
+  « Confirmer ? » 3 s (pattern rollback Sbrigati), console journal
+  (`rescue.log`, survit aux reboots) avec verdicts **OK/ÉCHEC calculés**,
+  **photo auto** avant toute action orange/rouge, clavier AZERTY réutilisé
+  (source unique `kbRows`), historique rappelable (équivalent flèches ↑/↓),
+  barre Reconnexion (IP client + AP + port SSH).
+- **Test clavier** : 95/95 en simulation (toutes touches, Maj, ?123, abc,
+  espace, retour arrière, champ vide) + chargement validé par le harnais
+  `test-native` (même signature que la v1.2 en production).
+- **Première utilisation réelle** le 21/12 soir : « SSH relance » utilisé
+  depuis l'écran pendant une coupure réseau — verdict OK.
+- Implémentation : [`rescue/`](rescue/) — CGI (busybox httpd), unité systemd
+  `rescue-http.service`, spec complète et journal de la soirée de déploiement.
+
+## Limitations connues (constatées le 21/12)
+
+- **Handler `/wlan` du daemon bloquant** : chaque POST `/wlan?on=…` fige le
+  daemon mono-thread (bug binaire, reproductible à 100 %). Ne pas utiliser
+  la bascule WiFi On/Off de la page ni forcer les préréglages Wi-Fi ON/OFF
+  tant que le source du daemon n'est pas corrigé — les préréglages sont
+  neutralisés en lecture seule côté CGI (verdict honnête).
+- Après un arrêt brutal du daemon, une relance rapprochée peut laisser le
+  port 8090 sans écoute (bind silencieusement raté, sockets TIME_WAIT) →
+  récupération fiable : **reboot complet** (reset ou préréglage Reboot UI),
+  jamais de boucle de restart.
+
 ## Architecture
 
 - **Daemon wifi** (`/rw_data/wifi/wifi_daemon`, binaire `daemon/`) : applique

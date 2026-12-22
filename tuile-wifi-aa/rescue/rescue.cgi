@@ -1,0 +1,554 @@
+#!/bin/sh
+# ============================================================================
+# rescue.cgi — Terminal de secours local (onglet « Secours », tuile WiFi)
+# Écouteur busybox httpd 127.0.0.1:8094 — LOOPBACK UNIQUEMENT.
+# Idée d'origine : user. Spec : spec-terminal-secours.md
+#
+# Endpoints (params dans la query string) :
+#   GET  ?op=status              -> JSON état + adresses + dernier verdict
+#   GET  ?op=logtail             -> 60 dernières lignes de rescue.log
+#   GET  ?op=history             -> 10 dernières commandes (JSON)
+#   POST ?op=preset&name=X       -> exécute le préréglage X (verdict calculé)
+#   POST ?op=exec&cmd=...        -> commande libre, timeout 10 s, sortie ~8 Ko
+#   POST ?op=stop                -> interrompt l'action en cours (photo conservée)
+#
+# Verdicts : OK · <action> — <raison> | ÉCHEC · <action> — <raison>
+# Photo auto avant toute action orange/rouge modifiant des fichiers.
+# ============================================================================
+set -u
+
+RDIR=/rw_data/wifi/rescue
+LOG=/rw_data/wifi/rescue.log
+LOCK=$RDIR/lock
+PIDF=$RDIR/action.pid
+WIFI=/rw_data/wifi
+UNITS_TAR=/rw_data/fastboot-backup/manual-tier2-20261221/units-orig.tar.gz
+MD5_IPT=98ea9ddc104cc40a41c7673876d73776
+MD5_MED=b792a4186b625beec41cf67a9630eb35
+DAEMON=http://127.0.0.1:8090
+APCFG=http://127.0.0.1:8093
+BB=/rw_data/wifi/bin/busybox
+
+ts() { date +%H:%M:%S; }
+
+logline() { echo "$(ts)  $*" >> "$LOG"; }
+
+# ---- HTTP helpers ----------------------------------------------------------
+hdr_text() { printf 'Content-Type: text/plain; charset=utf-8\r\n\r\n'; }
+hdr_json() { printf 'Content-Type: application/json; charset=utf-8\r\n\r\n'; }
+
+urldecode() {
+    printf '%b' "$(echo "$1" | sed 's/+/ /g; s/%/\\x/g')"
+}
+
+# ---- JSON du daemon 8090 ----------------------------------------------------
+djson_str() {
+    echo "$DAEMON_STATUS" | grep -o "\"$1\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" \
+        | head -1 | sed 's/.*:[[:space:]]*"//; s/"$//'
+}
+djson_bool() {
+    echo "$DAEMON_STATUS" | grep -o "\"$1\"[[:space:]]*:[[:space:]]*\(true\|false\)" \
+        | head -1 | grep -o 'true\|false'
+}
+djson_num() {
+    echo "$DAEMON_STATUS" | grep -o "\"$1\"[[:space:]]*:[[:space:]]*-\{0,1\}[0-9]*" \
+        | head -1 | sed 's/.*:[[:space:]]*//'
+}
+fetch_daemon_status() {
+    DAEMON_STATUS=$(printf 'GET /status HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' \
+        | socat -t 3 - TCP:127.0.0.1:8090 2>/dev/null \
+        | sed '1,/^\r*$/d')
+    [ -n "$DAEMON_STATUS" ] || DAEMON_STATUS="{}"
+}
+daemon_post() {  # $1 = chemin (ex: /client/connect)
+    # Le sleep garde la connexion ouverte ~1 s : sans lui, socat ferme au EOF
+    # et le daemon ignore la requête (bug constaté en test réel 21/12 ~19h37).
+    { printf 'POST %s HTTP/1.0\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n' "$1"
+      sleep 1
+    } | socat -t 5 - TCP:127.0.0.1:8090 >/dev/null 2>&1
+}
+apcfg_post() {  # $1 = chemin (ex: /ap/config?ssid=X)
+    { printf 'POST %s HTTP/1.0\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n' "$1"
+      sleep 1
+    } | socat -t 15 - TCP:127.0.0.1:8093 >/dev/null 2>&1
+}
+
+client_has_ip() {
+    fetch_daemon_status
+    IP=$(djson_str ip)
+    [ -n "$IP" ] && [ "$IP" != "" ]
+}
+
+# ---- Photo auto (point 2 de la spec) ----------------------------------------
+photo_auto() {  # $1 = action (pour les extras), renvoie PHOTODIR
+    local stamp extra
+    stamp=$(date +%Y%m%d-%H%M%S)
+    PHOTODIR=$WIFI/snap-auto-$stamp
+    mkdir -p "$PHOTODIR" 2>/dev/null || { PHOTODIR=""; return; }
+    for f in config.conf wpa_supplicant.conf ap.conf udhcpd.conf; do
+        [ -f "$WIFI/$f" ] && cp -p "$WIFI/$f" "$PHOTODIR/"
+    done
+    case "$1" in
+        units-restore)
+            for u in iptables-manager.service mediamanager.service; do
+                [ -f "/lib/systemd/system/$u" ] \
+                    && cp -p "/lib/systemd/system/$u" "$PHOTODIR/"
+            done ;;
+        hotfix-iptables)
+            iptables-save > "$PHOTODIR/iptables.rules" 2>/dev/null ;;
+    esac
+    logline "$(ts)  photo auto → $(basename "$PHOTODIR")/ ($(ls "$PHOTODIR" | wc -l) fichiers)"
+    echo "photo auto → $(basename "$PHOTODIR")/ ($(ls "$PHOTODIR" | wc -l) fichiers)"
+    # rotation : garder les 5 dernières photos auto
+    (cd "$WIFI" 2>/dev/null && ls -1dt snap-auto-* 2>/dev/null \
+        | tail -n +6 | while read -r d; do rm -rf "$WIFI/$d"; done)
+}
+
+# ---- Verdict ----------------------------------------------------------------
+verdict() {  # $1 = OK|ECHEC, $2 = action, $3 = raison
+    if [ "$1" = "OK" ]; then
+        echo "$(ts)  OK · $2 — $3"
+        logline "OK · $2 — $3"
+        echo "OK" > "$RDIR/last-verdict"
+    else
+        echo "$(ts)  ÉCHEC · $2 — $3"
+        logline "ÉCHEC · $2 — $3"
+        echo "ECHEC" > "$RDIR/last-verdict"
+    fi
+}
+
+# ---- Préréglages ------------------------------------------------------------
+# Chaque fonction écrit ses lignes de progression sur stdout (retournées au
+# QML) et positionne RC (0 = succès) + REASON. Le verdict est calculé après.
+
+sec_daemon_check() {  # sonde : si le daemon est bloqué, relance + attente
+    if ! daemon_alive; then
+        echo "$(ts)  daemon sans réponse — relance wifi-daemon…"
+        systemctl restart wifi-daemon >/dev/null 2>&1
+        sleep 8
+        fetch_daemon_status
+    fi
+}
+
+preset_wifi_reset() {
+    echo "$(ts)  déconnexion client…"
+    daemon_post /client/disconnect
+    sleep 2
+    sec_daemon_check
+    echo "$(ts)  reconnexion client…"
+    daemon_post /client/connect
+    i=0
+    while [ $i -lt 20 ]; do
+        sleep 1
+        if client_has_ip; then
+            RC=0; REASON="client reconnecté, IP $IP"; return
+        fi
+        i=$((i + 1))
+    done
+    RC=1; REASON="pas d'IP obtenue en 20 s"
+}
+
+daemon_alive() {
+    fetch_daemon_status
+    echo "$DAEMON_STATUS" | grep -q '"wlan_on"'
+}
+
+# Le handler /wlan du daemon peut se bloquer (bug bloquant constaté 21/12 :
+# premier POST /wlan?on=… → daemon n'accepte plus aucune connexion).
+# Défense : sonde + relance du daemon, le chemin validé d'ap-config.
+# Handler /wlan du daemon : BUG BLOQUANT (binaire, 21/12) — chaque POST
+# /wlan?on=… coince le daemon mono-thread en sk_wait_data à 100 %.
+# Consigne : NI le préréglage NI la bascule WiFi de la tuile ne doivent le
+# déclencher tant que le source du daemon n'est pas corrigé.
+# Les deux préréglages sont donc en LECTURE SEULE avec verdict honnête.
+preset_wifi_on() {
+    fetch_daemon_status
+    if [ "$(djson_bool wlan_on)" = "true" ]; then
+        RC=0; REASON="wlan actif — aucune action nécessaire"
+    else
+        RC=1; REASON="wlan éteint : handler /wlan du daemon bloquant (bug binaire), ne pas utiliser la bascule de la tuile non plus"
+    fi
+}
+preset_wifi_off() {
+    fetch_daemon_status
+    if [ "$(djson_bool wlan_on)" = "false" ]; then
+        RC=0; REASON="wlan déjà arrêté"
+    else
+        RC=1; REASON="arrêt refusé : le handler /wlan du daemon se bloque (bug binaire, correctif à faire dans son source)"
+    fi
+}
+
+preset_ap_on() {
+    if pgrep -f udhcpd >/dev/null 2>&1; then
+        RC=0; REASON="AP déjà actif"; return
+    fi
+    echo "$(ts)  démarrage AP…"
+    sh $WIFI/ap-up.sh >/dev/null 2>&1
+    sleep 5
+    if pgrep -f udhcpd >/dev/null 2>&1; then
+        RC=0; REASON="AP levé, udhcpd actif"
+    else
+        RC=1; REASON="udhcpd absent après ap-up.sh"
+    fi
+}
+
+preset_ap_off() {
+    if ! pgrep -f udhcpd >/dev/null 2>&1; then
+        RC=0; REASON="AP déjà arrêté"; return
+    fi
+    echo "$(ts)  arrêt AP…"
+    sh $WIFI/ap-down.sh >/dev/null 2>&1
+    sleep 3
+    if pgrep -f udhcpd >/dev/null 2>&1; then
+        RC=1; REASON="udhcpd encore actif"
+    else
+        RC=0; REASON="AP arrêté proprement"
+    fi
+}
+
+preset_ssh_relance() {
+    # SSH = dropbear géré par le binaire /rw_data/wifi/bin/dropbear
+    # (recon 21/12 : pas d'unité dédiée, clés dans /rw_data/wifi/ssh/).
+    if printf 'GET / HTTP/1.0\r\n\r\n' | socat -t 2 - TCP:127.0.0.1:2222 >/dev/null 2>&1; then
+        RC=0; REASON="port 2222 actif (dropbear déjà en écoute)"
+        return
+    fi
+    echo "$(ts)  port 2221/2222 injoignable — relance de dropbear…"
+    if [ ! -x /rw_data/wifi/bin/dropbear ]; then
+        RC=1; REASON="binaire dropbear introuvable dans /rw_data/wifi/bin"
+        return
+    fi
+    /rw_data/wifi/bin/dropbear -p 2222 \
+        -r /rw_data/wifi/ssh/dropbear_ed25519_host_key \
+        -r /rw_data/wifi/ssh/dropbear_rsa_host_key \
+        -P /rw_data/wifi/ssh/dropbear.pid >/dev/null 2>&1
+    sleep 2
+    if printf 'GET / HTTP/1.0\r\n\r\n' | socat -t 2 - TCP:127.0.0.1:2222 >/dev/null 2>&1; then
+        RC=0; REASON="dropbear relancé, port 2222 actif"
+    else
+        RC=1; REASON="dropbear relancé mais port 2222 toujours muet"
+    fi
+}
+
+preset_client_huawei() {
+    B=$WIFI/config.conf.bak-ssid-20261221
+    if [ ! -f "$B" ]; then
+        RC=1; REASON="backup config.conf.bak-ssid introuvable"; return
+    fi
+    # IMPORTANT : ne restaurer QUE les clés client (ssid=/psk=) du backup —
+    # le fichier entier contient aussi carplay_ssid=IONIQ5 qui changerait
+    # l'AP en cachette (piège repéré en recon du 21/12).
+    BSSID=$(grep '^ssid=' "$B" | head -1)
+    BPSK=$(grep '^psk=' "$B" | head -1)
+    if [ -z "$BSSID" ] || [ -z "$BPSK" ]; then
+        RC=1; REASON="clés client illisibles dans le backup"; return
+    fi
+    echo "$(ts)  restauration des clés client connues-bonnes…"
+    sed -i "s|^ssid=.*|$BSSID|; s|^psk=.*|$BPSK|" $WIFI/config.conf
+    grep -q "^$BSSID" $WIFI/config.conf || {
+        RC=1; REASON="sed n'a pas appliqué le ssid client"; return; }
+    sec_daemon_check
+    daemon_post /client/disconnect
+    sleep 2
+    daemon_post /client/connect
+    i=0
+    while [ $i -lt 20 ]; do
+        sleep 1
+        if client_has_ip; then
+            RC=0; REASON="clés client restaurées, IP $IP"; return
+        fi
+        i=$((i + 1))
+    done
+    RC=1; REASON="clés restaurées mais pas d'IP en 20 s"
+}
+
+preset_etat_reseau() {
+    fetch_daemon_status
+    echo "client   : $(djson_str ssid) · $(djson_str ip) · signal $(djson_num signal) dBm"
+    echo "wlan_on  : $(djson_bool wlan_on) · mode $(djson_str mode)"
+    echo "ap       : $(djson_str ap_ssid) ($(djson_bool ap_active))"
+    echo "ssh      : actif=$(djson_bool ssh_active) port=$(djson_num ssh_port)"
+    echo "--- interfaces ---"
+    ip -4 -o addr show 2>/dev/null | awk '{print $2, $4}'
+    echo "--- routes ---"
+    ip route 2>/dev/null | head -6
+    RC=0; REASON="état affiché dans la console"
+}
+
+preset_ping_test() {
+    GW=$(ip route 2>/dev/null | awk '/default/ {print $3; exit}')
+    N=0; T=0
+    for h in "$GW" 1.1.1.1; do
+        [ -z "$h" ] && continue
+        T=$((T + 1))
+        if ping -c 3 -W 2 "$h" >/dev/null 2>&1; then
+            N=$((N + 1)); echo "$(ts)  ping $h : OK"
+        else
+            echo "$(ts)  ping $h : sans réponse"
+        fi
+    done
+    if [ $T -eq 0 ]; then RC=1; REASON="pas de passerelle, aucun test possible"
+    elif [ $N -eq $T ]; then RC=0; REASON="$N/$T ping OK"
+    elif [ $N -gt 0 ]; then RC=0; REASON="$N/$T ping OK (partiel)"
+    else RC=1; REASON="0/$T — aucune réponse"; fi
+}
+
+preset_logs_secours() {
+    B=$WIFI/rescue-bundle-$(date +%Y%m%d-%H%M%S).tar.gz
+    T=$(mktemp -d)
+    {
+        dmesg 2>/dev/null | tail -n 200 > "$T/dmesg.txt"
+        journalctl -n 200 --no-pager > "$T/journal.txt" 2>/dev/null
+        ip -4 -o addr show > "$T/addr.txt" 2>/dev/null
+        ip route > "$T/route.txt" 2>/dev/null
+        ps > "$T/ps.txt" 2>/dev/null
+        tail -n 200 "$WIFI/daemon.log" > "$T/daemon-tail.txt" 2>/dev/null
+        tail -n 100 "$WIFI/wpa_supplicant.log" > "$T/wpa-tail.txt" 2>/dev/null
+        cp "$LOG" "$T/rescue.log" 2>/dev/null
+    } >/dev/null 2>&1
+    tar -czf "$B" -C "$T" . >/dev/null 2>&1
+    rm -rf "$T"
+    SZ=$(wc -c < "$B" 2>/dev/null || echo 0)
+    if [ "$SZ" -gt 1000 ]; then
+        RC=0; REASON="bundle $(basename "$B") ($(($SZ / 1024)) Ko)"
+    else
+        RC=1; REASON="bundle vide ou absent"
+    fi
+}
+
+preset_snapshot_cfg() {
+    D=$WIFI/snap-$(date +%Y%m%d-%H%M%S)
+    mkdir -p "$D"
+    N=0
+    for f in config.conf wpa_supplicant.conf ap.conf udhcpd.conf; do
+        [ -f "$WIFI/$f" ] && cp -p "$WIFI/$f" "$D/" && N=$((N + 1))
+    done
+    if [ $N -ge 4 ]; then RC=0; REASON="$(basename "$D")/ ($N fichiers)"
+    else RC=1; REASON="seulement $N fichiers copiés"; fi
+}
+
+preset_restore_snap() {
+    # RECON-À-VALIDER : contenu exact des snapshots au premier usage réel.
+    D=$(cd "$WIFI" 2>/dev/null && ls -1dt snap-* 2>/dev/null | head -1)
+    if [ -z "$D" ]; then RC=1; REASON="aucun snapshot disponible"; return; fi
+    echo "$(ts)  restauration de $D…"
+    N=0
+    for f in config.conf wpa_supplicant.conf ap.conf udhcpd.conf; do
+        if [ -f "$WIFI/$D/$f" ]; then
+            cp -p "$WIFI/$D/$f" "$WIFI/$f" && N=$((N + 1))
+        fi
+    done
+    if cmp -s "$WIFI/$D/config.conf" "$WIFI/config.conf" 2>/dev/null; then
+        daemon_post /client/disconnect; sleep 2; daemon_post /client/connect
+        echo "$(ts)  client relancé sur la config restaurée"
+        RC=0; REASON="$D restauré ($N fichiers), client relancé"
+    else
+        RC=1; REASON="config.conf non conforme après copie"
+    fi
+}
+
+preset_ap_defaut() {
+    # Recon 21/12 : SSID/PSK de l'AP = clés carplay_ssid / carplay_psk de
+    # config.conf ; application par le service validé 8093 /ap/config
+    # (stop -> sed -> restart daemon -> relance AP). Une requête, deux params.
+    B=$WIFI/config.conf.bak-ssid-20261221
+    if [ ! -f "$B" ]; then RC=1; REASON="backup config.conf.bak-ssid introuvable"; return; fi
+    DSSID=$(grep '^carplay_ssid=' "$B" | head -1 | cut -d= -f2-)
+    DPSK=$(grep '^carplay_psk=' "$B" | head -1 | cut -d= -f2-)
+    if [ -z "$DSSID" ] || [ -z "$DPSK" ]; then
+        RC=1; REASON="clés carplay par défaut illisibles dans le backup"; return
+    fi
+    echo "$(ts)  AP → défaut : $DSSID (redémarrage ~15 s)…"
+    apcfg_post "/ap/config?ssid=$(echo "$DSSID" | sed 's/ /+/g')&psk=$(echo "$DPSK" | sed 's/ /+/g')"
+    sleep 15
+    fetch_daemon_status
+    if [ "$(djson_bool ap_active)" = "true" ]; then
+        RC=0; REASON="AP actif sur $DSSID (valeurs par défaut)"
+    else
+        RC=1; REASON="AP non confirmé actif après application"
+    fi
+}
+
+preset_units_restore() {
+    if [ ! -f "$UNITS_TAR" ]; then RC=1; REASON="units-orig.tar.gz introuvable"; return; fi
+    echo "$(ts)  remount rw /…"
+    mount -o remount,rw / || { RC=1; REASON="remount rw refusé"; return; }
+    restored=""; fail=""
+    for u in iptables-manager.service mediamanager.service; do
+        tar -xzOf "$UNITS_TAR" "$u" > "/lib/systemd/system/$u" 2>/dev/null
+        M=$(md5sum "/lib/systemd/system/$u" 2>/dev/null | awk '{print $1}')
+        case "$u:$M" in
+            iptables-manager.service:$MD5_IPT) restored="$restored iptables-manager" ;;
+            mediamanager.service:$MD5_MED)     restored="$restored mediamanager" ;;
+            *) fail="$fail $u(md5!)" ;;
+        esac
+    done
+    mount -o remount,ro /
+    systemctl daemon-reload
+    systemctl restart iptables-manager.service 2>/dev/null
+    systemctl restart mediamanager.service 2>/dev/null
+    if [ -n "$fail" ]; then
+        RC=1; REASON="md5 non conforme :$fail"
+    else
+        RC=0; REASON="unités d'origine restaurées (md5 conformes) et relancées"
+    fi
+}
+
+preset_hotfix_iptables() {
+    # Découverte runtime des fichiers de règles (chemins à figer en recon §9)
+    RULES=$(find /etc/default/iptables -type f \( -name '20_harden*' \
+        -o -name '30_wl_static*' -o -name '50_log*' \) 2>/dev/null | sort)
+    if [ -z "$RULES" ]; then
+        RC=1; REASON="fichiers de règles introuvables sous /etc/default/iptables"
+        return
+    fi
+    N=0
+    for f in $RULES; do
+        echo "$(ts)  iptables-restore --noflush < $(basename "$f")"
+        iptables-restore --noflush < "$f" 2>/dev/null && N=$((N + 1))
+    done
+    if iptables -S INPUT 2>/dev/null | grep -q 'ESTABLISHED'; then
+        RC=0; REASON="$N fichiers rechargés, règle ESTABLISHED présente"
+    else
+        RC=1; REASON="règle ESTABLISHED absente après rechargement"
+    fi
+}
+
+preset_reboot_ui() {
+    echo "$(ts)  reboot dans 2 s…"
+    logline "REBOOT · reboot-ui — demandé depuis l'onglet Secours"
+    (sleep 2; systemctl reboot) >/dev/null 2>&1 &
+    RC=0; REASON="reboot lancé"
+}
+
+PHOTO_BEFORE="restore-snap ap-defaut units-restore hotfix-iptables"
+
+run_preset() {
+    NAME=$1
+    if ! mkdir "$LOCK" 2>/dev/null; then
+        echo "$(ts)  ÉCHEC · $NAME — une action est déjà en cours"
+        exit 0
+    fi
+    echo $$ > "$PIDF"
+    trap 'rm -f "$PIDF"; rmdir "$LOCK" 2>/dev/null' EXIT INT TERM
+    logline "$ $NAME"
+    echo "$(ts)  \$$NAME"
+    for p in $PHOTO_BEFORE; do
+        if [ "$p" = "$NAME" ]; then photo_auto "$NAME"; break; fi
+    done
+    RC=1; REASON="préréglage inconnu"
+    case "$NAME" in
+        wifi-reset)       preset_wifi_reset ;;
+        wifi-on)          preset_wifi_on ;;
+        wifi-off)         preset_wifi_off ;;
+        ap-on)            preset_ap_on ;;
+        ap-off)           preset_ap_off ;;
+        ssh-relance)      preset_ssh_relance ;;
+        client-huawei)    preset_client_huawei ;;
+        etat-reseau)      preset_etat_reseau ;;
+        ping-test)        preset_ping_test ;;
+        logs-secours)     preset_logs_secours ;;
+        snapshot-cfg)     preset_snapshot_cfg ;;
+        restore-snap)     preset_restore_snap ;;
+        ap-defaut)        preset_ap_defaut ;;
+        units-restore)    preset_units_restore ;;
+        hotfix-iptables) preset_hotfix_iptables ;;
+        reboot-ui)        preset_reboot_ui ;;
+    esac
+    if [ "$RC" = "0" ]; then verdict OK "$NAME" "$REASON"
+    else verdict ECHEC "$NAME" "$REASON"; fi
+}
+
+run_exec() {
+    CMD=$(urldecode "$(param cmd)")
+    if [ -z "$CMD" ]; then
+        echo "$(ts)  ÉCHEC · exec — commande vide"; exit 0
+    fi
+    if ! mkdir "$LOCK" 2>/dev/null; then
+        echo "$(ts)  ÉCHEC · exec — une action est déjà en cours"; exit 0
+    fi
+    echo $$ > "$PIDF"
+    trap 'rm -f "$PIDF"; rmdir "$LOCK" 2>/dev/null' EXIT INT TERM
+    logline "$ $CMD"
+    echo "$(ts)  \$$CMD"
+    OUT=$( ("$BB" timeout 10 sh -c "$CMD" 2>&1; echo "RC=$?") 2>/dev/null | head -c 8192 )
+    echo "$OUT" | sed '$d'
+    ERC=$(echo "$OUT" | tail -1 | sed 's/^RC=//')
+    if [ "$ERC" = "0" ]; then verdict OK exec "code retour 0"
+    else verdict ECHEC exec "code retour ${ERC:-?}"; fi
+}
+
+do_stop() {
+    if [ -f "$PIDF" ]; then
+        P=$(cat "$PIDF")
+        kill -TERM "$P" 2>/dev/null
+        pkill -TERM -P "$P" 2>/dev/null
+        (sleep 3; kill -KILL "$P" 2>/dev/null; pkill -KILL -P "$P" 2>/dev/null) \
+            >/dev/null 2>&1 &
+        logline "INTERROMPU · action stoppée depuis l'UI (photo auto conservée)"
+        echo "$(ts)  INTERROMPU · action stoppée — photo auto conservée"
+    else
+        echo "$(ts)  aucune action en cours"
+    fi
+}
+
+# ---- status -----------------------------------------------------------------
+ap_ip_of() {
+    IF=$(grep -o '^interface.*' "$WIFI/udhcpd.conf" 2>/dev/null \
+        | head -1 | awk '{print $2}')
+    [ -n "$IF" ] && ip -4 -o addr show dev "$IF" 2>/dev/null \
+        | awk '{print $4}' | cut -d/ -f1 | head -1
+}
+
+do_status() {
+    fetch_daemon_status
+    NB=$(cd "$WIFI" 2>/dev/null && ls -1d snap-auto-* snap-* 2>/dev/null | wc -l)
+    LAST=$(cat "$RDIR/last-verdict" 2>/dev/null)
+    BUSY=0; [ -d "$LOCK" ] && BUSY=1
+    CIP=$(djson_str ip); CSSID=$(djson_str ssid)
+    AIP=""; [ "$(djson_bool ap_active)" = "true" ] && AIP=$(ap_ip_of); ASSID=$(djson_str ap_ssid)
+    SSHPORT=$(djson_num ssh_port); [ -z "$SSHPORT" ] && SSHPORT=2222
+    hdr_json
+    printf '{"listener":true,"busy":%s,"backups":%s,"last":"%s","client_ip":"%s","client_ssid":"%s","ap_ip":"%s","ap_ssid":"%s","ssh_port":"%s","ssh_active":%s,"wlan_on":%s,"signal":"%s"}\n' \
+        "$BUSY" "${NB:-0}" "${LAST:-none}" "$CIP" "$CSSID" "$AIP" "$ASSID" \
+        "$SSHPORT" "$(djson_bool ssh_active)" "$(djson_bool wlan_on)" \
+        "$(djson_num signal) dBm"
+}
+
+do_logtail() {
+    hdr_text
+    tail -n 60 "$LOG" 2>/dev/null
+}
+
+do_history() {
+    hdr_json
+    SEP=""
+    printf '['
+    grep ' \$ ' "$LOG" 2>/dev/null | tail -n 10 | while read -r l; do
+        C=$(echo "$l" | sed 's/^.*\$ //')
+        T=$(echo "$l" | awk '{print $1}')
+        P=preset
+        echo "$C" | grep -qE '^(wifi-|ap-|ssh-|client-|etat-|ping-|logs-|snapshot-|restore-|units-|hotfix-|reboot-)' \
+            || P=libre
+        printf '%s{"cmd":"%s","time":"%s","kind":"%s"}' "$SEP" "$C" "$T" "$P"
+        SEP=,
+    done
+    printf ']'
+}
+
+# ---- dispatch ---------------------------------------------------------------
+param() {
+    echo "$QUERY_STRING" | tr '&' '\n' | grep "^$1=" | head -1 | cut -d= -f2-
+}
+
+OP=$(param op)
+
+case "$OP" in
+    status)     do_status ;;
+    logtail)    do_logtail ;;
+    history)    do_history ;;
+    stop)       hdr_text; do_stop ;;
+    preset)     hdr_text; run_preset "$(param name)" ;;
+    exec)       hdr_text; run_exec ;;
+    *)          hdr_text; echo "op inconnu: $OP" ;;
+esac

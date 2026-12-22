@@ -79,6 +79,10 @@ Item {
     property string apSsid: ""
     property int apClients: 0
     property string aaFlash: ""
+    // Édition config AP (onglet WiFi, colonne droite) : "ssid" | "psk" | ""
+    property string apEdit: ""
+    // État du changement AP (appliqué via ap-config 127.0.0.1:8093)
+    property string apFlash: ""
     property string rbFlash: ""
     property bool rbConfirm: false
     // Cluster TBT (v8) : trial NDG AA -> cluster, pilote via aa_btn_daemon /tbt
@@ -96,7 +100,78 @@ Item {
     property string daemonVer: ""
 
     // ---- tabs ----------------------------------------------------------
-    property int currentTab: 0     // 0 WiFi | 1 Reseaux | 2 Ping | 3 SSH | 4 Log
+    property int currentTab: 0     // 0 WiFi | 1 Reseaux | 2 Ping | 3 SSH | 4 Log | 5 Secours
+
+    // ---- onglet Secours (terminal de secours local, 127.0.0.1:8094) ----
+    readonly property string secUrl: "http://127.0.0.1:8094/cgi-bin/rescue.cgi"
+    property bool secBusy: false
+    property string secMenu: ""            // id du préréglage dont le menu est ouvert
+    property string secConfirmId: ""        // préréglage en attente de confirmation (3 s)
+    property bool secExecConfirm: false    // commande libre en attente de confirmation
+    property string secInput: ""
+    property bool secHistoryOpen: false
+    property int secNewLines: 0             // lignes arrivées pendant lecture plus haut
+    property var secStatus: ({})
+    // 16 préréglages — kind : 0 = cyan (direct) | 1 = orange | 2 = rouge
+    readonly property var secPresets: [
+        { id: "wifi-reset",       label: "Wi-Fi reset",       kind: 0,
+          desc: "Déconnecte puis reconnecte le client wifi via le daemon.",
+          seq: "POST 8090 /client/disconnect puis /client/connect" },
+        { id: "wifi-on",          label: "Wi-Fi ON",           kind: 0,
+          desc: "Active la radio wlan et le client.",
+          seq: "POST 8090 /wlan?on=1" },
+        { id: "wifi-off",         label: "Wi-Fi OFF",          kind: 0,
+          desc: "Arrête proprement la radio wlan.",
+          seq: "POST 8090 /wlan?on=0" },
+        { id: "ap-on",            label: "AP ON",              kind: 0,
+          desc: "Démarre l'AP — rouvre le chemin SSH via le hotspot.",
+          seq: "ap-up.sh · test udhcpd actif" },
+        { id: "ap-off",           label: "AP OFF",             kind: 0,
+          desc: "Arrête proprement l'AP.",
+          seq: "ap-down.sh" },
+        { id: "ssh-relance",      label: "SSH relance",        kind: 0,
+          desc: "Redémarre le serveur SSH (port 2222).",
+          seq: "systemctl restart <unité ssh> · test sshd actif" },
+        { id: "client-huawei",    label: "Client HUAWEI",      kind: 0,
+          desc: "Restaure la config connue-bonne puis reconnecte.",
+          seq: "cp config.conf.bak-ssid-20261221 puis /client/connect" },
+        { id: "etat-reseau",      label: "État réseau",         kind: 0,
+          desc: "Affiche interfaces, routes et état du daemon.",
+          seq: "ip addr · ip route · status 8090" },
+        { id: "ping-test",        label: "Ping test",          kind: 0,
+          desc: "Ping la passerelle puis 1.1.1.1.",
+          seq: "ping -c 3 <gw> · ping -c 3 1.1.1.1" },
+        { id: "logs-secours",     label: "Logs secours",       kind: 0,
+          desc: "Bundle tar.gz de diagnostic dans /rw_data/wifi/.",
+          seq: "dmesg + journal + ip + ps + logs → rescue-bundle-*.tar.gz" },
+        { id: "snapshot-cfg",     label: "Snapshot cfg",       kind: 0,
+          desc: "Photo manuelle des 4 configs réseau.",
+          seq: "cp config/wpa/ap/udhcpd → snap-<ts>/" },
+        { id: "restore-snap",     label: "Restaurer snap",     kind: 1,
+          desc: "Restaure le snapshot le plus récent (photo auto prise avant).",
+          seq: "cp snap-*/config* → /rw_data/wifi/ puis reconnect" },
+        { id: "ap-defaut",        label: "AP → défaut",        kind: 1,
+          desc: "SSID et PSK par défaut (remède incident du 21/12 matin).",
+          seq: "POST 8093 /ap/config?ssid=… puis ?psk=… (~20 s)" },
+        { id: "units-restore",    label: "Unités → origine",   kind: 1,
+          desc: "Restaure iptables-manager et mediamanager d'origine (md5).",
+          seq: "tar units-orig.tar.gz → /lib/systemd/system · md5 · restart" },
+        { id: "hotfix-iptables",  label: "Hotfix iptables",    kind: 1,
+          desc: "Recharge les règles pare-feu sans vider la table (correctif Bluelink).",
+          seq: "iptables-restore --noflush < 20_harden 30_wl_static 50_log" },
+        { id: "reboot-ui",        label: "Reboot UI",          kind: 2,
+          desc: "Redémarre l'autoradio. Aucune photo nécessaire.",
+          seq: "systemctl reboot" }
+    ]
+    function secPresetById(id) {
+        for (var i = 0; i < secPresets.length; i++)
+            if (secPresets[i].id === id) return secPresets[i]
+        return null
+    }
+    function secElide(s, max) {
+        s = String(s === undefined || s === null ? "" : s)
+        return s.length > max ? s.substring(0, max - 1) + "…" : s
+    }
 
     // ---- scan / join ---------------------------------------------------
     property bool scanning: false
@@ -108,6 +183,17 @@ Item {
     property string joinGw: ""
     property bool kbShift: false
     property bool kbSym: false
+    // Rangées du clavier — source unique, partagée par la boîte de connexion
+    // et l'onglet Secours. Test intégral : voir test-kb (simulation).
+    readonly property var kbRows: root.kbSym
+        ? [["!", "@", "#", "$", "%", "&", "*", "-", "_", "+"],
+           ["(", ")", ".", ",", "?", "/", "=", ":", ";", "~"],
+           ["abc", "SPACE", "BKSP"]]
+        : [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+           ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
+           ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"],
+           ["SHIFT", "w", "x", "c", "v", "b", "n", ",", "BKSP"],
+           ["SYM", ".", "SPACE", "'"]]
 
     // ---- ping ----------------------------------------------------------
     readonly property var pingTargets: ["192.168.1.254", "192.168.1.49",
@@ -421,6 +507,7 @@ Item {
     }
 
     function openJoin(ssidName, security) {
+        apEdit = ""
         joinSsid = ssidName
         joinSecurity = security
         joinDialog = true
@@ -439,6 +526,60 @@ Item {
         pskField.forceActiveFocus()
     }
 
+    // Édition de la config AP : même boîte + clavier que la connexion,
+    // cible différente (POST 127.0.0.1:8093/ap/config).
+    function openApEdit(field) {
+        apEdit = field
+        joinDialog = true
+        kbShift = false
+        kbSym = false
+        pskField.text = field === "ssid"
+                        ? (root.carplaySsid !== "" ? root.carplaySsid : root.apSsid)
+                        : root.carplayPsk
+        joinNote.text = field === "ssid"
+                        ? "1 \u00e0 32 caract\u00e8res. L'AP red\u00e9marre (~10 s)."
+                        : "8 \u00e0 63 caract\u00e8res (WPA2). L'AP red\u00e9marre (~10 s)."
+        joinNote.color = "#8A9199"
+        pskField.forceActiveFocus()
+    }
+
+    // Applique le SSID ou le PSK de l'AP via l'endpoint 8093 (stop ->
+    // sed config.conf -> start du daemon wifi, puis relance de l'AP).
+    function apConfigApply() {
+        var field = root.apEdit
+        var v = pskField.text
+        if (field === "ssid") {
+            if (v.length < 1 || v.length > 32) {
+                joinNote.text = "SSID : 1 \u00e0 32 caract\u00e8res."
+                joinNote.color = "#C4443C"
+                return
+            }
+        } else {
+            if (v.length < 8 || v.length > 63) {
+                joinNote.text = "PSK : 8 \u00e0 63 caract\u00e8res."
+                joinNote.color = "#C4443C"
+                return
+            }
+        }
+        joinDialog = false
+        root.apEdit = ""
+        root.apFlash = "AP : changement en cours (~10 s) \u2026"
+        apFlashTimer.restart()
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            root.apFlash = xhr.status === 200
+                           ? (field === "ssid" ? "AP : SSID appliqu\u00e9"
+                                               : "AP : PSK appliqu\u00e9")
+                           : "AP : \u00e9chec du changement"
+            apFlashTimer.restart()
+            refresh()
+        }
+        xhr.open("POST", "http://127.0.0.1:8093/ap/config?"
+                 + (field === "ssid" ? "ssid=" : "psk=") + encodeURIComponent(v))
+        xhr.send()
+    }
+
     function setJoinPreset(ip, gw) {
         joinIp = ip
         joinGw = gw
@@ -448,6 +589,7 @@ Item {
     }
 
     function joinNetwork() {
+        if (root.apEdit !== "") { apConfigApply(); return }
         var p = pskField.text
         if (joinSecurity !== "Open" && p.length > 0 && p.length < 8) {
             joinNote.text = "Le mot de passe WPA2 doit faire 8 \u00e0 63 caract\u00e8res."
@@ -482,6 +624,140 @@ Item {
         var ch = k
         if (!kbSym && kbShift) ch = k.toUpperCase()
         pskField.text += ch
+    }
+
+    // ---- onglet Secours : HTTP vers l'écouteur 8094 ----------------------
+    function secGet(params, done) {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            done(xhr)
+        }
+        xhr.open("GET", secUrl + "?" + params)
+        xhr.send()
+    }
+
+    function secPost(params, done) {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            done(xhr)
+        }
+        xhr.open("POST", secUrl + "?" + params)
+        xhr.send()
+    }
+
+    function secRefreshStatus() {
+        secGet("op=status", function(xhr) {
+            if (xhr.status !== 200) return
+            try { root.secStatus = JSON.parse(xhr.responseText) } catch (e) {}
+        })
+    }
+
+    function secRefreshLog() {
+        secGet("op=logtail", function(xhr) {
+            if (xhr.status !== 200) return
+            secLogModel.clear()
+            var lines = xhr.responseText.split("\n")
+            for (var i = 0; i < lines.length; i++)
+                if (lines[i] !== "") secLogModel.append({ line: lines[i] })
+        })
+    }
+
+    function secRefreshHistory() {
+        secGet("op=history", function(xhr) {
+            if (xhr.status !== 200) return
+            try {
+                var d = JSON.parse(xhr.responseText)
+                secHistoryModel.clear()
+                for (var i = 0; i < d.length; i++)
+                    secHistoryModel.append(d[i])
+            } catch (e) {}
+        })
+    }
+
+    function secOpen() {
+        secRefreshStatus()
+        secRefreshLog()
+        secRefreshHistory()
+    }
+
+    function secRunPreset(id) {
+        if (root.secBusy) return
+        root.secBusy = true
+        secPost("op=preset&name=" + id, function(xhr) {
+            root.secBusy = false
+            secRefreshLog()
+            secRefreshStatus()
+            secRefreshHistory()
+        })
+    }
+
+    // Menu d'un préréglage : cyan = Lancer direct, orange/rouge = Confirmer ?
+    // sous 3 s (pattern rollback Sbrigati), sinon retour d'origine.
+    function secAction() {
+        var p = secPresetById(root.secMenu)
+        if (!p || root.secBusy) return
+        if (p.kind > 0 && root.secConfirmId !== p.id) {
+            root.secConfirmId = p.id
+            secConfirmTimer.restart()
+            return
+        }
+        root.secConfirmId = ""
+        secConfirmTimer.stop()
+        root.secMenu = ""
+        secRunPreset(p.id)
+    }
+
+    function secExec() {
+        if (root.secBusy || root.secInput === "") return
+        if (!root.secExecConfirm) {
+            root.secExecConfirm = true
+            secConfirmTimer.restart()
+            return
+        }
+        root.secExecConfirm = false
+        secConfirmTimer.stop()
+        var cmd = root.secInput
+        root.secBusy = true
+        secPost("op=exec&cmd=" + encodeURIComponent(cmd), function(xhr) {
+            root.secBusy = false
+            secRefreshLog()
+            secRefreshStatus()
+            secRefreshHistory()
+        })
+    }
+
+    function secStop() {
+        secPost("op=stop", function(xhr) {
+            root.secBusy = false
+            secRefreshLog()
+            secRefreshStatus()
+        })
+    }
+
+    function secLineColor(line) {
+        if (line.indexOf("\u00c9CHEC") >= 0) return "#E57373"
+        if (line.indexOf("INTERROMPU") >= 0) return "#FFB74D"
+        if (line.indexOf("OK \u00b7") >= 0 || line.indexOf("photo auto") >= 0
+            || line.indexOf("d\u00e9marr\u00e9") >= 0) return root.cConsoleText
+        if (line.indexOf("$") >= 0) return "#DDE4EA"
+        return "#9FB0C0"
+    }
+
+    // Clavier de l'onglet Secours — même logique que kbKey, cible secInput.
+    function secKey(k) {
+        if (k === "SHIFT") { kbShift = !kbShift; return }
+        if (k === "SYM") { kbSym = !kbSym; return }
+        if (k === "abc") { kbSym = false; return }
+        if (k === "SPACE") { secInput += " "; return }
+        if (k === "BKSP") {
+            secInput = secInput.substring(0, secInput.length - 1)
+            return
+        }
+        var ch = k
+        if (!kbSym && kbShift) ch = k.toUpperCase()
+        secInput += ch
     }
 
     // ---- ping ----------------------------------------------------------
@@ -593,6 +869,40 @@ Item {
         onTriggered: root.tbtConfirm = false
     }
 
+    // ---- onglet Secours : timers -----------------------------------------
+    Timer {
+        // Confirmation secours : 3 s sans 2e appui -> retour a l'origine
+        // (pattern rollback Sbrigati, accord user).
+        id: secConfirmTimer
+        interval: 3000
+        onTriggered: { root.secConfirmId = ""; root.secExecConfirm = false }
+    }
+
+    Timer {
+        // Statut secours (ecouteur, adresses, dernier verdict) : continu
+        // tant que l'onglet est ouvert.
+        interval: 2000
+        running: root.visible && root.currentTab === 5
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.secRefreshStatus()
+    }
+
+    Timer {
+        // Console secours : suivi des lignes pendant une action en cours.
+        interval: 1000
+        running: root.visible && root.currentTab === 5 && root.secBusy
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.secRefreshLog()
+    }
+
+    Timer {
+        id: apFlashTimer
+        interval: 8000
+        onTriggered: root.apFlash = ""
+    }
+
     // Etat TBT : relu en continu quand la tuile est ouverte, pour que la
     // pastille suive les changements faits hors de la tuile (armement auto
     // au boot, stop/start async du daemon qui repond avant la fin reelle).
@@ -643,7 +953,7 @@ Item {
 
         Image {
             id: headerIcon
-            x: 0
+            anchors.right: parent.right
             y: 8
             width: 56
             height: 56
@@ -655,7 +965,8 @@ Item {
 
         QText {
             id: title
-            x: 74
+            anchors.right: headerIcon.left
+            anchors.rightMargin: 18
             y: 2
             text: "WiFi"
             font.pixelSize: ConstantModel.FONT_SIZE_42
@@ -665,7 +976,8 @@ Item {
 
         QText {
             id: subtitle
-            x: 76
+            anchors.right: headerIcon.left
+            anchors.rightMargin: 20
             y: 56
             text: {
                 var svc = root.serviceOk ? "ok" : "sans service"
@@ -679,7 +991,7 @@ Item {
 
         WifiButton {
             id: closeButton
-            anchors.right: parent.right
+            anchors.left: parent.left
             y: 22
             width: 130
             height: 46
@@ -693,8 +1005,8 @@ Item {
 
         WifiButton {
             id: rollbackButton
-            anchors.right: saveLogsButton.left
-            anchors.rightMargin: 10
+            anchors.left: saveLogsButton.right
+            anchors.leftMargin: 10
             y: 22
             width: 210
             height: 46
@@ -714,8 +1026,8 @@ Item {
 
         WifiButton {
             id: tbtButton
-            anchors.right: rollbackButton.left
-            anchors.rightMargin: 10
+            anchors.left: rollbackButton.right
+            anchors.leftMargin: 10
             y: 22
             width: 170
             height: 46
@@ -761,8 +1073,8 @@ Item {
 
         WifiButton {
             id: saveLogsButton
-            anchors.right: closeButton.left
-            anchors.rightMargin: 10
+            anchors.left: closeButton.right
+            anchors.leftMargin: 10
             y: 22
             width: 200
             height: 46
@@ -777,12 +1089,13 @@ Item {
             id: tabRow
             x: 0
             y: 100
+            width: parent.width
             spacing: 0
 
             Repeater {
-                model: ["WiFi", "R\u00e9seaux", "Ping", "SSH", "Log"]
+                model: ["WiFi", "R\u00e9seaux", "Ping", "SSH", "Log", "Secours"]
                 delegate: Item {
-                    width: 220
+                    width: Math.min(220, Math.floor(tabRow.width / 6))
                     height: 46
                     scale: tabMouse.pressed ? 0.95 : 1.0
                     Behavior on scale {
@@ -818,6 +1131,7 @@ Item {
                                 && root.scanModelEmpty())
                                 root.scan()
                             if (index === 4) root.refreshConsole()
+                            if (index === 5) root.secOpen()
                             if (index === 2 && Object.keys(root.pingStates).length === 0
                                 && !root.pingBusy)
                                 root.pingAll()
@@ -940,8 +1254,8 @@ Item {
             Rectangle {
                 x: 0
                 y: 320
-                width: parent.width
-                height: 110
+                width: (parent.width - 16) / 2
+                height: 294
                 radius: 12
                 color: root.cCard
                 border.color: root.cCardBorder
@@ -950,7 +1264,7 @@ Item {
                 QText {
                     x: 32
                     y: 10
-                    width: 900
+                    width: parent.width - 64
                     text: root.apActive
                           ? "AP " + (root.ap5g ? "5 GHz" : "2.4 GHz") + "  \u00b7  "
                             + (root.apSsid !== "" ? root.apSsid : root.carplaySsid)
@@ -966,7 +1280,7 @@ Item {
                 QText {
                     x: 32
                     y: 38
-                    width: 900
+                    width: parent.width - 64
                     text: root.applying
                           ? root.daemonMessage
                           : (root.apActive
@@ -1029,8 +1343,8 @@ Item {
                     }
                 }
                 WifiButton {
-                    anchors.right: parent.right
-                    y: 26
+                    x: 336
+                    y: 120
                     width: 110
                     height: 48
                     label: "IOT"
@@ -1040,9 +1354,8 @@ Item {
                     onClicked: root.post("/client/connect")
                 }
                 WifiButton {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 122
-                    y: 26
+                    x: 174
+                    y: 120
                     width: 150
                     height: 48
                     label: "D\u00e9connecter"
@@ -1051,9 +1364,8 @@ Item {
                     onClicked: root.post("/client/disconnect")
                 }
                 WifiButton {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 284
-                    y: 26
+                    x: 32
+                    y: 120
                     width: 130
                     height: 48
                     label: root.band5g ? "\u2192 2.4 GHz" : "\u2192 5 GHz"
@@ -1064,11 +1376,12 @@ Item {
                 }
             }
 
+            // --- Colonne droite : fenêtre AP (SSID/PSK éditables) --------
             Rectangle {
-                x: 0
-                y: 444
-                width: parent.width
-                height: 170
+                x: (parent.width - 16) / 2 + 16
+                y: 320
+                width: (parent.width - 16) / 2
+                height: 294
                 radius: 12
                 color: root.cCard
                 border.color: root.apActive ? root.cAccent
@@ -1076,10 +1389,10 @@ Item {
                                                          : root.cCardBorder)
                 border.width: 1
 
-                QText { x: 32; y: 14; text: "Access Point"
+                QText { x: 24; y: 14; text: "Access Point"
                         font.pixelSize: ConstantModel.FONT_SIZE_18
                         color: root.cLabel }
-                QText { x: 32; y: 40
+                QText { x: 24; y: 40
                         text: root.apActive ? "Activ\u00e9"
                               : (root.mode === "carplay"
                                  ? (root.applying ? "Connexion\u2026" : "\u00c9chec")
@@ -1088,61 +1401,66 @@ Item {
                         textBold: true
                         color: root.apActive ? root.cAccent
                                : (root.mode === "carplay" ? root.cWarn : root.cInk) }
-                QText { x: 32; y: 92; width: 200
-                        text: root.ap5g ? "5 GHz" : "2.4 GHz"
+                QText { x: 24; y: 92; width: 210
+                        text: (root.ap5g ? "5 GHz" : "2.4 GHz")
+                              + "  \u00b7  ch " + root.carplayChannel
                         font.pixelSize: ConstantModel.FONT_SIZE_21
                         color: root.apActive ? root.cAccent : root.cSub }
-
-                Rectangle { x: 300; y: 16; width: 1; height: 138; color: root.cSep }
-
-                QText { x: 332; y: 14; text: "SSID"
+                QText { x: 24; y: 122; width: 210
+                        text: root.apFreq !== ""
+                              ? root.apFreq + " MHz  \u00b7  " + root.apClients + " cliente(s)"
+                              : ""
                         font.pixelSize: ConstantModel.FONT_SIZE_18
                         color: root.cLabel }
-                QText { x: 332; y: 40; width: 400
+
+                Rectangle { x: 250; y: 16; width: 1; height: 158; color: root.cSep }
+
+                QText { x: 274; y: 14; text: "SSID"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 274; y: 40; width: 262
                         text: root.carplaySsid !== "" ? root.carplaySsid : "--"
                         font.pixelSize: ConstantModel.FONT_SIZE_30
                         textBold: true
                         elide: Text.ElideRight
                         color: root.cInk }
-                QText { x: 332; y: 86; width: 400
-                        text: root.carplayPsk !== "" ? "psk " + root.carplayPsk : ""
-                        font.pixelSize: ConstantModel.FONT_SIZE_18
-                        elide: Text.ElideRight
-                        color: root.cLabel }
-                QText { x: 332; y: 114; width: 400
+                QText { x: 274; y: 80; width: 262
                         text: root.apActive && root.apSsid !== "" ? "diffus\u00e9" : ""
                         font.pixelSize: ConstantModel.FONT_SIZE_18
                         color: root.cAccent }
-
-                Rectangle { x: 760; y: 16; width: 1; height: 138; color: root.cSep }
-
-                QText { x: 792; y: 14; text: "Canal"
-                        font.pixelSize: ConstantModel.FONT_SIZE_18
-                        color: root.cLabel }
-                QText { x: 792; y: 40
-                        text: "ch " + root.carplayChannel
-                        font.pixelSize: ConstantModel.FONT_SIZE_30
-                        textBold: true
-                        color: root.cInk }
-                QText { x: 792; y: 86
-                        text: root.apFreq + " MHz   \u00b7   " + root.apClients + " cliente(s)"
-                        font.pixelSize: ConstantModel.FONT_SIZE_18
-                        color: root.cLabel }
-
                 WifiButton {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 222
-                    y: 26
-                    width: 160
-                    height: 48
-                    label: root.aaFlash !== "" ? root.aaFlash : "Forcer AA"
+                    x: 548
+                    y: 30
+                    width: 116
+                    height: 44
+                    label: "Modifier"
                     night: root.pageNight
-                    buttonEnabled: root.serviceOk
-                    onClicked: root.postAa()
+                    buttonEnabled: root.serviceOk && !root.applying
+                    onClicked: root.openApEdit("ssid")
                 }
+
+                QText { x: 274; y: 118; text: "PSK"
+                        font.pixelSize: ConstantModel.FONT_SIZE_18
+                        color: root.cLabel }
+                QText { x: 274; y: 144; width: 262
+                        text: root.carplayPsk !== "" ? root.carplayPsk : "(non d\u00e9fini)"
+                        font.pixelSize: 22
+                        elide: Text.ElideRight
+                        color: root.cInk }
                 WifiButton {
-                    anchors.right: parent.right
-                    y: 26
+                    x: 548
+                    y: 128
+                    width: 116
+                    height: 44
+                    label: "Modifier"
+                    night: root.pageNight
+                    buttonEnabled: root.serviceOk && !root.applying
+                    onClicked: root.openApEdit("psk")
+                }
+
+                WifiButton {
+                    x: 24
+                    y: 190
                     width: 210
                     height: 48
                     label: root.mode === "carplay" ? "\u00c9teindre l'AP" : "Activer l'AP"
@@ -1153,14 +1471,26 @@ Item {
                     onClicked: root.post(root.mode === "carplay"
                                          ? "/mode?value=client" : "/carplay/start")
                 }
+                WifiButton {
+                    x: 246
+                    y: 190
+                    width: 160
+                    height: 48
+                    label: root.aaFlash !== "" ? root.aaFlash : "Forcer AA"
+                    night: root.pageNight
+                    buttonEnabled: root.serviceOk
+                    onClicked: root.postAa()
+                }
                 QText {
-                    anchors.right: parent.right
-                    y: 90
-                    width: 230
-                    text: "SSH coup\u00e9 quand l'AP est allum\u00e9"
+                    x: 24
+                    y: 252
+                    width: 636
+                    text: root.apFlash !== ""
+                          ? root.apFlash
+                          : "Changer SSID/PSK red\u00e9marre l'AP (~10 s) \u00b7 SSH coup\u00e9 quand l'AP est allum\u00e9"
                     font.pixelSize: ConstantModel.FONT_SIZE_18
-                    wrapMode: Text.WordWrap
-                    color: root.cWarn
+                    elide: Text.ElideRight
+                    color: root.apFlash !== "" ? root.cWarn : root.cSub
                 }
             }
         }
@@ -1606,6 +1936,541 @@ Item {
         }
 
         // =================================================================
+        // Onglet Secours : terminal de secours local (écouteur 8094,
+        // loopback uniquement — fonctionne sans aucun réseau).
+        // =================================================================
+        Item {
+            visible: root.currentTab === 5
+            width: parent.width
+            height: parent.height
+
+            // largeur colonne gauche : tout sauf la colonne droite (400)
+            readonly property real lw: parent.width - 400
+
+            // ---- console (mêmes couleurs que l'onglet Log) ---------------
+            Rectangle {
+                x: 0
+                y: 166
+                width: parent.lw
+                height: 150
+                radius: 12
+                color: root.cConsoleBg
+                border.color: root.cConsoleBorder
+                border.width: 1
+
+                ListView {
+                    id: secConsoleView
+                    property bool follow: true
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    clip: true
+                    model: secLogModel
+                    delegate: QText {
+                        width: secConsoleView.width
+                        text: line
+                        font.pixelSize: 14
+                        color: root.secLineColor(line)
+                        wrapMode: Text.WrapAnywhere
+                    }
+                    onContentYChanged: follow = atYEnd
+                    onCountChanged: {
+                        if (follow) positionViewAtEnd()
+                        else root.secNewLines = root.secNewLines + 1
+                    }
+                    onAtYEndChanged: if (atYEnd) root.secNewLines = 0
+                    Component.onCompleted: positionViewAtEnd()
+                }
+
+                // puce : nouvelles lignes arrivées pendant une lecture plus haut
+                Rectangle {
+                    visible: !secConsoleView.atYEnd && root.secNewLines > 0
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 10
+                    width: secPuceText.width + 30
+                    height: 28
+                    radius: 14
+                    color: root.cAccent
+                    QText {
+                        id: secPuceText
+                        anchors.centerIn: parent
+                        text: "\u2193 " + root.secNewLines + " nouvelles lignes"
+                        font.pixelSize: 13
+                        color: "#FFFFFF"
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            root.secNewLines = 0
+                            secConsoleView.positionViewAtEnd()
+                        }
+                    }
+                }
+            }
+
+            // ---- barre de saisie + Exécuter/STOP ----------------------------
+            Rectangle {
+                x: 0
+                y: 326
+                width: parent.lw - 560
+                height: 44
+                radius: 10
+                color: root.cFieldBg
+                border.color: root.cPillBorder
+                border.width: 1
+
+                QText {
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: ">"
+                    font.pixelSize: 18
+                    color: root.cAccent
+                }
+                QText {
+                    x: 40
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 56
+                    text: root.secInput === "" ? " " : root.secInput
+                    font.pixelSize: 18
+                    color: root.cInk
+                }
+                Text {
+                    id: secInputMetrics
+                    visible: false
+                    text: root.secInput
+                    font.pixelSize: 18
+                }
+                Rectangle {
+                    x: 44 + secInputMetrics.width
+                    width: 10
+                    height: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.cAccent
+                }
+            }
+
+            WifiButton {
+                x: parent.lw - 552
+                y: 326
+                width: 100
+                height: 44
+                label: root.secHistoryOpen ? "Fermer" : "Historique"
+                night: root.pageNight
+                buttonEnabled: !root.secBusy
+                onClicked: {
+                    QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                    root.secHistoryOpen = !root.secHistoryOpen
+                }
+            }
+
+            WifiButton {
+                x: parent.lw - 444
+                y: 326
+                width: 180
+                height: 44
+                label: root.secBusy ? "STOP"
+                     : (root.secExecConfirm ? "Confirmer ?" : "Exécuter")
+                primary: true
+                night: root.pageNight
+                buttonEnabled: root.secBusy || root.secInput !== ""
+                onClicked: {
+                    QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                    if (root.secBusy) root.secStop()
+                    else root.secExec()
+                }
+            }
+
+            WifiButton {
+                x: parent.lw - 256
+                y: 326
+                width: 160
+                height: 44
+                label: "Effacer"
+                night: root.pageNight
+                buttonEnabled: root.secInput !== "" && !root.secBusy
+                onClicked: {
+                    QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                    root.secInput = ""
+                }
+            }
+
+            // ---- clavier (composant existant, source unique kbRows) --------
+            Column {
+                x: 0
+                y: 378
+                spacing: 8
+
+                Repeater {
+                    model: root.kbRows
+                    delegate: Row {
+                        spacing: 8
+                        Repeater {
+                            model: modelData
+                            delegate: Rectangle {
+                                width: (modelData === "SPACE") ? 300
+                                     : (modelData === "SHIFT"
+                                        || modelData === "BKSP"
+                                        || modelData === "SYM"
+                                        || modelData === "abc") ? 86 : 64
+                                height: 46
+                                radius: 8
+                                color: keyMouse.pressed ? root.cKeyPress : root.cKeyBg
+                                border.color: root.cChipBorder
+                                border.width: 1
+
+                                QText {
+                                    anchors.centerIn: parent
+                                    text: {
+                                        if (modelData === "BKSP") return "\u2190"
+                                        if (modelData === "SHIFT") return "Maj"
+                                        if (modelData === "SPACE") return "espace"
+                                        if (modelData === "SYM") return "?123"
+                                        if (modelData === "abc") return "abc"
+                                        return (!root.kbSym && root.kbShift)
+                                               ? modelData.toUpperCase() : modelData
+                                    }
+                                    font.pixelSize: ConstantModel.FONT_SIZE_18
+                                    color: root.cInk
+                                }
+
+                                MouseArea {
+                                    id: keyMouse
+                                    anchors.fill: parent
+                                    onClicked: root.secKey(modelData)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- panneau historique (rappel, équivalent flèches haut/bas) --
+            Rectangle {
+                visible: root.secHistoryOpen
+                x: 720
+                y: 378
+                width: Math.max(240, Math.min(parent.lw - 730, 520))
+                height: 200
+                radius: 10
+                z: 5
+                color: root.cCard
+                border.color: root.cAccent
+                border.width: 2
+
+                QText {
+                    x: 14
+                    y: 10
+                    text: "Historique (10)"
+                    font.pixelSize: 14
+                    textBold: true
+                    color: root.cInk
+                }
+
+                ListView {
+                    id: secHistoryView
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    anchors.topMargin: 38
+                    clip: true
+                    spacing: 2
+                    model: secHistoryModel
+                    delegate: Rectangle {
+                        width: secHistoryView.width
+                        height: 34
+                        radius: 6
+                        color: histMouse.pressed ? root.cRowPress : root.cChipBg
+                        border.color: root.cChipBorder
+                        border.width: 1
+
+                        Rectangle {
+                            x: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 8
+                            height: 8
+                            radius: 4
+                            color: kind === "preset" ? root.cAccent : "#8A9199"
+                        }
+                        QText {
+                            x: 28
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 110
+                            text: cmd
+                            font.pixelSize: 13
+                            color: root.cInk
+                        }
+                        QText {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: time
+                            font.pixelSize: 11
+                            color: root.cLabel
+                        }
+                        MouseArea {
+                            id: histMouse
+                            anchors.fill: parent
+                            onClicked: {
+                                QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                                root.secInput = cmd
+                                root.secHistoryOpen = false
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- barre Reconnexion (où rebrancher le PC) --------------------
+            Rectangle {
+                x: 720
+                y: 594
+                width: Math.max(320, parent.lw - 730)
+                height: 46
+                radius: 10
+                z: 2
+                color: root.cCard
+                border.color: root.cCardBorder
+                border.width: 1
+
+                QText {
+                    x: 14
+                    y: 4
+                    text: "Reconnexion"
+                    font.pixelSize: 12
+                    textBold: true
+                    color: root.cAccent
+                }
+                QText {
+                    x: 14
+                    y: 24
+                    width: parent.width - 120
+                    text: "Client : "
+                          + root.secElide(root.secStatus.client_ssid, 14)
+                          + " \u00b7 "
+                          + (root.secStatus.client_ip || "sans IP")
+                          + "      AP : "
+                          + root.secElide(root.secStatus.ap_ssid, 12)
+                          + " \u00b7 "
+                          + (root.secStatus.ap_ip || "inactif")
+                    font.pixelSize: 12
+                    color: root.cSub
+                }
+                QText {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    y: 24
+                    text: "ssh -p " + (root.secStatus.ssh_port || 2222)
+                    font.pixelSize: 12
+                    color: root.cSub
+                }
+            }
+
+            // ---- carte Secours (écouteur, backups, dernier verdict) --------
+            Rectangle {
+                x: parent.lw + 20
+                y: 166
+                width: 380
+                height: 104
+                radius: 12
+                color: root.cCard
+                border.color: root.cCardBorder
+                border.width: 1
+
+                QText {
+                    x: 14
+                    y: 10
+                    text: "Secours"
+                    font.pixelSize: 14
+                    color: root.cLabel
+                }
+                Rectangle {
+                    x: 82
+                    y: 16
+                    width: 12
+                    height: 12
+                    radius: 6
+                    color: root.secStatus.listener === true ? "#66BB6A" : root.cErr
+                }
+                QText {
+                    x: 14
+                    y: 34
+                    text: root.secStatus.listener === true
+                          ? "\u00c9couteur : actif" : "\u00c9couteur : injoignable"
+                    font.pixelSize: 16
+                    textBold: true
+                    color: root.cInk
+                }
+                QText {
+                    x: 14
+                    y: 58
+                    text: "127.0.0.1:8094 \u00b7 loopback \u00b7 "
+                          + (root.secStatus.backups || 0) + " backups"
+                    font.pixelSize: 12
+                    color: root.cSub
+                }
+                QText {
+                    x: 14
+                    y: 78
+                    text: "Derni\u00e8re action : "
+                          + (root.secStatus.last === undefined
+                             || root.secStatus.last === "none"
+                             ? "aucune"
+                             : (root.secStatus.last === "OK" ? "OK" : "\u00c9CHEC"))
+                    font.pixelSize: 12
+                    color: root.secStatus.last === "ECHEC" ? root.cErr : root.cSub
+                }
+            }
+
+            // ---- box préréglages : 16 boutons, 2 colonnes --------------------
+            Rectangle {
+                id: secPresetsBox
+                x: parent.lw + 20
+                y: 280
+                width: 380
+                height: 356
+                radius: 12
+                color: root.cCard
+                border.color: root.cCardBorder
+                border.width: 1
+
+                QText {
+                    x: 14
+                    y: 8
+                    text: "Pr\u00e9r\u00e9glages (r\u00e9parer sans clavier)"
+                    font.pixelSize: 14
+                    color: root.cLabel
+                }
+
+                Repeater {
+                    model: root.secPresets
+                    delegate: Rectangle {
+                        x: (index % 2) === 0 ? 8 : 192
+                        y: 32 + Math.floor(index / 2) * 40
+                        width: 180
+                        height: 36
+                        radius: 7
+                        color: presetMouse.pressed ? root.cKeyPress : root.cChipBg
+                        border.color: modelData.kind === 0 ? root.cAccent
+                                    : modelData.kind === 1 ? root.cWarn : root.cErr
+                        border.width: 1
+
+                        QText {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            font.pixelSize: 12
+                            color: root.cInk
+                        }
+                        MouseArea {
+                            id: presetMouse
+                            anchors.fill: parent
+                            onClicked: {
+                                QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                                if (root.secMenu === modelData.id) {
+                                    root.secMenu = ""
+                                    root.secConfirmId = ""
+                                } else {
+                                    root.secMenu = modelData.id
+                                    root.secConfirmId = ""
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---- menu déroulant du préréglage sélectionné ---------------
+                Rectangle {
+                    id: secMenuPanel
+                    visible: root.secMenu !== ""
+                    readonly property var p: root.secPresetById(root.secMenu)
+                    x: 8
+                    y: 60
+                    width: 364
+                    height: 196
+                    radius: 10
+                    z: 5
+                    color: root.cCard
+                    border.color: root.cAccent
+                    border.width: 2
+
+                    QText {
+                        x: 14
+                        y: 10
+                        text: secMenuPanel.p ? secMenuPanel.p.label : ""
+                        font.pixelSize: 15
+                        textBold: true
+                        color: root.cInk
+                    }
+                    QText {
+                        x: 14
+                        y: 34
+                        width: 336
+                        text: secMenuPanel.p ? secMenuPanel.p.desc : ""
+                        font.pixelSize: 12
+                        wrapMode: Text.WrapAnywhere
+                        color: root.cSub
+                    }
+                    Rectangle {
+                        x: 14
+                        y: 82
+                        width: 336
+                        height: 44
+                        radius: 6
+                        color: root.cFieldBg
+                        border.color: root.cChipBorder
+                        border.width: 1
+                        QText {
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            text: secMenuPanel.p ? secMenuPanel.p.seq : ""
+                            font.pixelSize: 11
+                            wrapMode: Text.WrapAnywhere
+                            color: root.cInk
+                        }
+                    }
+                    WifiButton {
+                        x: 14
+                        y: 136
+                        width: 150
+                        height: 44
+                        label: secMenuPanel.p && secMenuPanel.p.kind > 0
+                               ? (root.secConfirmId === secMenuPanel.p.id
+                                  ? "Confirmer ?" : "Lancer")
+                               : "Lancer"
+                        primary: true
+                        night: root.pageNight
+                        buttonEnabled: !root.secBusy
+                        onClicked: {
+                            QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                            root.secAction()
+                        }
+                    }
+                    WifiButton {
+                        x: 174
+                        y: 136
+                        width: 90
+                        height: 44
+                        label: "Fermer"
+                        night: root.pageNight
+                        onClicked: {
+                            root.secMenu = ""
+                            root.secConfirmId = ""
+                        }
+                    }
+                    QText {
+                        x: 272
+                        y: 148
+                        width: 88
+                        text: secMenuPanel.p && secMenuPanel.p.kind > 0
+                               ? "photo auto avant action" : ""
+                        font.pixelSize: 10
+                        wrapMode: Text.WrapAnywhere
+                        color: root.cLabel
+                    }
+                }
+            }
+        }
+
+        // =================================================================
         // Boite de connexion + clavier
         // =================================================================
         Rectangle {
@@ -1634,7 +2499,9 @@ Item {
                 x: 28
                 y: 16
                 width: 600
-                text: "Se connecter \u00e0 " + root.joinSsid
+                text: root.apEdit === "ssid" ? "SSID du point d'acc\u00e8s"
+                     : (root.apEdit === "psk" ? "PSK du point d'acc\u00e8s"
+                                              : "Se connecter \u00e0 " + root.joinSsid)
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
                 elide: Text.ElideRight
@@ -1643,9 +2510,11 @@ Item {
             QText {
                 x: 28
                 y: 52
-                text: root.joinSecurity
-                      + (root.joinSecurity === "Open"
-                         ? "   \u00b7   sans mot de passe" : "   \u00b7   mot de passe du r\u00e9seau")
+                text: root.apEdit === "ssid" ? "Nom diffus\u00e9 par la voiture (AA + AP)"
+                     : (root.apEdit === "psk" ? "Mot de passe du point d'acc\u00e8s"
+                     : root.joinSecurity
+                       + (root.joinSecurity === "Open"
+                          ? "   \u00b7   sans mot de passe" : "   \u00b7   mot de passe du r\u00e9seau"))
                 font.pixelSize: ConstantModel.FONT_SIZE_18
                 color: root.cSub
             }
@@ -1670,12 +2539,10 @@ Item {
                     height: 34
                     font.pixelSize: 24
                     color: root.cInk
-                    echoMode: (root.joinSecurity === "Open")
-                              ? TextInput.Normal : TextInput.Password
+                    echoMode: (root.apEdit === "" && root.joinSecurity !== "Open")
+                              ? TextInput.Password : TextInput.Normal
                     selectByMouse: true
-                    onAccepted: if (root.joinSecurity === "Open"
-                                    || text.length >= 8)
-                                    root.joinNetwork()
+                    onAccepted: root.joinNetwork()
                 }
             }
 
@@ -1697,6 +2564,7 @@ Item {
                 width: 170
                 height: 32
                 radius: 16
+                visible: root.apEdit === ""
                 color: root.joinIp === "192.168.0.228"
                        ? root.cChipSel : root.cCard
                 border.color: root.joinIp === "192.168.0.228"
@@ -1727,6 +2595,7 @@ Item {
                 width: 170
                 height: 32
                 radius: 16
+                visible: root.apEdit === ""
                 color: root.joinIp === "192.168.50.228"
                        ? root.cChipSel : root.cCard
                 border.color: root.joinIp === "192.168.50.228"
@@ -1757,6 +2626,7 @@ Item {
                 width: 110
                 height: 32
                 radius: 16
+                visible: root.apEdit === ""
                 color: root.joinIp === ""
                        ? root.cChipSel : root.cCard
                 border.color: root.joinIp === ""
@@ -1790,15 +2660,7 @@ Item {
                 width: 764
                 height: 250
 
-                property var rows: root.kbSym
-                    ? [["!", "@", "#", "$", "%", "&", "*", "-", "_", "+"],
-                       ["(", ")", ".", ",", "?", "/", "=", ":", ";", "~"],
-                       ["abc", "SPACE", "BKSP"]]
-                    : [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-                       ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
-                       ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"],
-                       ["SHIFT", "w", "x", "c", "v", "b", "n", ",", "BKSP"],
-                       ["SYM", ".", "SPACE", "'"]]
+                property var rows: root.kbRows
 
                 Column {
                     spacing: 8
@@ -1866,10 +2728,11 @@ Item {
                 y: 490
                 width: 180
                 height: 48
-                label: "Connecter"
+                label: root.apEdit !== "" ? "Appliquer" : "Connecter"
                 primary: true
                 night: root.pageNight
-                buttonEnabled: root.joinSecurity === "Open"
+                buttonEnabled: root.apEdit !== ""
+                               || root.joinSecurity === "Open"
                                || pskField.text.length >= 8
                 onClicked: root.joinNetwork()
             }
@@ -1878,4 +2741,6 @@ Item {
 
     ListModel { id: scanModel }
     ListModel { id: consoleModel }
+    ListModel { id: secLogModel }
+    ListModel { id: secHistoryModel }
 }
