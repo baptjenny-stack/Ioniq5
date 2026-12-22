@@ -41,10 +41,22 @@ chemin de la dernière chance : la voiture se soigne seule, hors réseau.
 - [ ] Clé physique : FAT32, copier le contenu de contenu-cle/ à la racine.
 
 ## Avertissements
-- La vitrine contient les mots de passe wifi : la clé = un badge, la garder
+- La vitrine du REPO est SANITISÉE (clés masquées) : les vrais configs vivent sur la clé
+  physique RESCUE-I5 et sur la voiture. NE PAS reconstruire une clé depuis le repo.
+- La clé physique contient les mots de passe wifi : c'est un badge, la garder
   sur soi. Le repo local les contient aussi (machine privée).
 - Sans le fichier marker, rien ne s'exécute jamais — clé musique/CarPlay
   sans effet.
 - Le script de la clé tourne avec les pleins pouvoirs : c'est le même niveau
   d'accès que la possession physique de la voiture.
 - Limite : partition système corrompue → la clé ne suffit pas (reflash).
+
+## Sanitisation repo public (22/12 soir)
+Avant le premier push public du kit : les deux configs portant des secrets
+(config.conf : ssid/psk/carplay_ssid/carplay_psk ; ap.conf : psk) ont été
+retirées de l'historique git (filter-branch sur les 22 commits non poussés)
+et remplacées par des stubs d'avertissement. Les vrais fichiers : la clé
+physique RESCUE-I5 (vérifiée), la voiture, et l'archive privée locale.
+Pour régénérer la vitrine après un changement de config validé : tirer les
+4 fichiers frais de /rw_data/wifi/ et les copier DIRECTEMENT sur la clé
+(sans passer par le repo public).
