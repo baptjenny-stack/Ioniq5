@@ -1,0 +1,2 @@
+Les rapports de secours (rescue-*.txt, logs, diagnostics) atterrissent ici,
+un fichier par intervention. Ce dossier peut être vidé après archivage.

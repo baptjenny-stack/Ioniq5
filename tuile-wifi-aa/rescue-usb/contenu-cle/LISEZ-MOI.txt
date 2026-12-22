@@ -1,0 +1,37 @@
+================================================================
+CLE DE SECOURS IONIQ5 — MODE D'EMPLOI (à lire une fois, garder la clé)
+================================================================
+
+QUAND S'EN SERVIR ?
+Uniquement si la voiture est INJOIGNABLE par le réseau : pas de wifi
+client, pas de hotspot, pas de SSH. C'est la clé de la dernière chance
+avant le reflash.
+
+LE RITUEL (5 minutes) :
+1. Brancher cette clé sur un port USB de la voiture.
+2. Démarrer la voiture (ou redémarrer l'autoradio).
+3. Attendre la fin du boot (~5 min). La voiture :
+   - restaure les bits exec des programmes wifi (panne du 22/12 matin),
+   - restaure les configs wifi connues-bonnes (dossier configs-vitrine/),
+   - redémarre proprement le stack wifi,
+   - dépose un rapport complet dans RAPPORT/.
+4. Débrancher la clé, vérifier de son téléphone : le hotspot
+   « Ioniq5Kme » doit apparaître (ou la voiture rejoindre la box).
+5. Rentrer, remettre le dossier RAPPORT/ à l'ingénieur dépanneur.
+
+CE QUE LA CLÉ NE REMPLACE PAS :
+- Une panne matérielle (radio wifi morte) : voir le rapport.
+- Une partition système corrompue : là, il reste le reflash SCOURGE.
+
+SECURITE :
+Cette clé contient les mots de passe wifi de la voiture (dossier
+configs-vitrine/). La garder sur soi, comme un badge. Sans le fichier
+IONIQ5-RESCUE/marker, la voiture l'ignore totalement — une clé musique
+ou CarPlay ne déclenche jamais rien.
+
+MISE A JOUR DE LA VITRINE :
+Après tout changement de config wifi validé dans la voiture, recopier
+les 4 fichiers de /rw_data/wifi/ (config.conf, wpa_supplicant.conf,
+ap.conf, udhcpd.conf) dans configs-vitrine/ — sinon la clé restaure
+d'anciennes valeurs (la voiture sauvegarde l'ancien état en
+*.avant-rescue-<date> avant d'écraser, rien n'est perdu).

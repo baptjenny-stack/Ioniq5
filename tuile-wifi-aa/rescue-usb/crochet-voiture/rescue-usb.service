@@ -1,0 +1,14 @@
+[Unit]
+Description=Rescue USB hook (exécute la clé de secours si marquée IONIQ5-RESCUE)
+# Ne fait RIEN sans une clé branchée portant IONIQ5-RESCUE/marker.
+# Ne peut jamais bloquer le boot : TimeoutStartSec borne l'exécution.
+After=wifi-daemon.service rescue-http.service systemd-udevd.service
+Wants=usb-automount.service
+
+[Service]
+Type=oneshot
+ExecStart=/rw_data/wifi/rescue/rescue-usb-check.sh
+TimeoutStartSec=150
+
+[Install]
+WantedBy=multi-user.target
