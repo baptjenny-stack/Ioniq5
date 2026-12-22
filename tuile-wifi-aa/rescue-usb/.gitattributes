@@ -1,0 +1,7 @@
+# Les configs vitrine et le marqueur sont sensibles à l'octet près
+# (md5 de référence, comparaison cmp à bord) : jamais de conversion CRLF.
+contenu-cle/configs-vitrine/** -text
+contenu-cle/IONIQ5-RESCUE/** -text
+# Les scripts partent vers busybox ash : LF uniquement, tr -d '\r' au push.
+contenu-cle/*.sh text eol=lf
+crochet-voiture/*.sh text eol=lf
