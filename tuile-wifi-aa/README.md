@@ -147,6 +147,13 @@ Zooms individuels : [`visuel/icone_wifi_barre_AP.png`](visuel/icone_wifi_barre_A
 (client connecté). Règles d'affichage du calque : icône AP si `ap_active`,
 icône client si mode client avec IP valide.
 
+Photo réelle de la page v1.2 en production (onglet Réseaux, colonnes
+client/AP à largeur égale) :
+[`visuel/capture_v1.2_onglet_reseau.jpg`](visuel/capture_v1.2_onglet_reseau.jpg).
+
+La genèse de l'onglet Secours (croquis utilisateur du 21/12) et le visuel
+final conforme au code : [`rescue/visuel/`](rescue/visuel/).
+
 ## État
 
 - Système validé au quotidien (AP+AA au boot, bascules écran, icônes barre).
