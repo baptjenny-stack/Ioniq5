@@ -1,0 +1,52 @@
+=== BANC V3 2026. 12. 22. (화) 15:32:43 UTC ===
+daemon PID: 8153
+--- cycle 1 : OFF ---
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 28
+HTTP/1.1 200 OK
+Content-Type: application/json
+Conten
+--- cycle 1 : ON ---
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 27
+HTTP/1.1 200 OK
+Content-Type: application/json
+Conten
+--- cycle 2 : OFF ---
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 28
+
+--- cycle 2 : ON ---
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 27
+HTTP/1.1 200 OK
+Content-Type: application/json
+Conten
+--- cycle 3 : OFF ---
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 28
+HTTP/1.1 200 OK
+Content-Type: application/json
+Conten
+--- cycle 3 : ON ---
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 27
+HTTP/1.1 200 OK
+Content-Type: application/json
+Conten
+--- CPU final (gel = ~100%) ---
+  PID     ELAPSED %CPU COMMAND
+ 8153       02:12  1.7 wifi_daemon
+19240       00:12  0.3 wifi_daemon
+--- reponse finale 8090 ---
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 992
+Connection
+=== BANC FINI 2026. 12. 22. (화) 15:33:59 UTC ===

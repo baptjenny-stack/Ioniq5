@@ -1,0 +1,50 @@
+wifi_daemon_fix.c: In function ‘log_cap’:
+wifi_daemon_fix.c:199:59: warning: ignoring return value of ‘ftruncate’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  199 |     if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode)) (void)ftruncate(fd, 0);
+      |                                                           ^~~~~~~~~~~~~~~~
+wifi_daemon_fix.c: In function ‘ssh_start’:
+wifi_daemon_fix.c:2700:17: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2700 |                 write(fd, keys, strlen(keys));
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c: In function ‘append_line’:
+wifi_daemon_fix.c:2524:19: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2524 |             (void)write(fd, "\n", 1);
+      |                   ^~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c:2526:11: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2526 |     (void)write(fd, line, strlen(line));
+      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c:2527:11: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2527 |     (void)write(fd, "\n", 1);
+      |           ^~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c: In function ‘http_reply’:
+wifi_daemon_fix.c:3751:22: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 3751 |     if (n > 0) (void)write(fd, hdr, (size_t)n);
+      |                      ^~~~~~~~~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c:3752:11: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 3752 |     (void)write(fd, body, strlen(body));
+      |           ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c: At top level:
+wifi_daemon_fix.c:2155:13: warning: ‘client_connman_agent’ defined but not used [-Wunused-function]
+ 2155 | static bool client_connman_agent(const char *service)
+      |             ^~~~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c:2085:13: warning: ‘client_connman_find’ defined but not used [-Wunused-function]
+ 2085 | static bool client_connman_find(char *service, size_t service_n)
+      |             ^~~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c:2069:13: warning: ‘client_wait_ip’ defined but not used [-Wunused-function]
+ 2069 | static bool client_wait_ip(int attempts)
+      |             ^~~~~~~~~~~~~~
+wifi_daemon_fix.c:1887:13: warning: ‘ensure_carplay_services’ defined but not used [-Wunused-function]
+ 1887 | static void ensure_carplay_services(void)
+      |             ^~~~~~~~~~~~~~~~~~~~~~~
+wifi_daemon_fix.c:1802:13: warning: ‘carplay_ie_on’ defined but not used [-Wunused-function]
+ 1802 | static bool carplay_ie_on(void)
+      |             ^~~~~~~~~~~~~
+wifi_daemon_fix.c:1215:13: warning: ‘wifi_powered’ defined but not used [-Wunused-function]
+ 1215 | static bool wifi_powered(void)
+      |             ^~~~~~~~~~~~
+wifi_daemon_fix.c:593:13: warning: ‘tethering_on’ defined but not used [-Wunused-function]
+  593 | static bool tethering_on(char *ap_ssid, size_t ap_ssid_n)
+      |             ^~~~~~~~~~~~
+wifi_daemon_fix.c:129:16: warning: ‘g_no_supp_since’ defined but not used [-Wunused-variable]
+  129 | static int64_t g_no_supp_since;
+      |                ^~~~~~~~~~~~~~~
