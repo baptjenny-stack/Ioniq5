@@ -107,6 +107,7 @@ Item {
     property bool secBusy: false
     property string secMenu: ""            // id du préréglage dont le menu est ouvert
     property string secConfirmId: ""        // préréglage en attente de confirmation (3 s)
+    property var secCustom: []              // 4 slots personnalisés {id,label,cmd}
     property bool secExecConfirm: false    // commande libre en attente de confirmation
     property string secInput: ""
     property bool secHistoryOpen: false
@@ -684,10 +685,41 @@ Item {
         })
     }
 
+    function secRefreshCustom() {
+        secGet("op=custom", function(xhr) {
+            if (xhr.status !== 200) return
+            var arr = []
+            var lines = xhr.responseText.split("\n")
+            for (var i = 0; i < lines.length; i++) {
+                var f = lines[i].split("\u001f")
+                if (f.length >= 3)
+                    arr.push({ id: f[0], label: f[1], cmd: f[2] })
+            }
+            root.secCustom = arr
+        })
+    }
+
+    function secSlotSave(slotId) {
+        if (root.secInput === "") return
+        secPost("op=custom-save&slot=" + slotId
+                + "&cmd=" + encodeURIComponent(root.secInput), function(xhr) {
+            secRefreshCustom()
+            secRefreshLog()
+        })
+    }
+
+    function secSlotClear(slotId) {
+        secPost("op=custom-clear&slot=" + slotId, function(xhr) {
+            secRefreshCustom()
+            secRefreshLog()
+        })
+    }
+
     function secOpen() {
         secRefreshStatus()
         secRefreshLog()
         secRefreshHistory()
+        secRefreshCustom()
     }
 
     function secRunPreset(id) {
@@ -701,20 +733,23 @@ Item {
         })
     }
 
-    // Menu d'un préréglage : cyan = Lancer direct, orange/rouge = Confirmer ?
-    // sous 3 s (pattern rollback Sbrigati), sinon retour d'origine.
+    // Menu d'un préréglage : cyan = Lancer direct, orange/rouge/slot =
+    // Confirmer ? sous 3 s (pattern rollback Sbrigati), sinon retour d'origine.
     function secAction() {
         var p = secPresetById(root.secMenu)
-        if (!p || root.secBusy) return
-        if (p.kind > 0 && root.secConfirmId !== p.id) {
-            root.secConfirmId = p.id
+        var isSlot = root.secMenu.indexOf("slot") === 0
+        if (!p && !isSlot) return
+        if (root.secBusy) return
+        if ((isSlot || p.kind > 0) && root.secConfirmId !== root.secMenu) {
+            root.secConfirmId = root.secMenu
             secConfirmTimer.restart()
             return
         }
+        var id = root.secMenu
         root.secConfirmId = ""
         secConfirmTimer.stop()
         root.secMenu = ""
-        secRunPreset(p.id)
+        secRunPreset(id)
     }
 
     function secExec() {
@@ -2380,7 +2415,7 @@ Item {
                 x: parent.lw + 20
                 y: 262
                 width: 380
-                height: 340
+                height: 350
                 radius: 12
                 color: root.cCard
                 border.color: root.cCardBorder
@@ -2398,9 +2433,9 @@ Item {
                     model: root.secPresets
                     delegate: Rectangle {
                         x: (index % 2) === 0 ? 8 : 192
-                        y: 32 + Math.floor(index / 2) * 36
+                        y: 32 + Math.floor(index / 2) * 34
                         width: 180
-                        height: 32
+                        height: 30
                         radius: 7
                         color: presetMouse.pressed ? root.cKeyPress : root.cChipBg
                         border.color: modelData.kind === 0 ? root.cAccent
@@ -2430,15 +2465,66 @@ Item {
                     }
                 }
 
+                // ---- slots personnalisés : 4 emplacements programmables -----
+                // Programmation : taper la commande dans la ligne du terminal,
+                // ouvrir la bulle d'un slot, « Écraser (ligne) ».
+                // À vos risques et périls : la commande tourne en root.
+                QText {
+                    x: 8
+                    y: 307
+                    text: "Personnalis\u00e9s \u2014 \u00e0 vos risques et p\u00e9rils"
+                    font.pixelSize: 10
+                    color: root.cLabel
+                }
+                Repeater {
+                    model: 4
+                    delegate: Rectangle {
+                        property var entry: root.secCustom[index] || null
+                        readonly property bool set: entry && entry.cmd !== ""
+                        x: 8 + index * 89
+                        y: 322
+                        width: 86
+                        height: 26
+                        radius: 7
+                        color: slotMouse.pressed ? root.cKeyPress : root.cChipBg
+                        border.color: set ? root.cWarn : root.cChipBorder
+                        border.width: 1
+
+                        QText {
+                            anchors.centerIn: parent
+                            text: "Slot " + (index + 1)
+                            font.pixelSize: 11
+                            color: root.cInk
+                        }
+                        MouseArea {
+                            id: slotMouse
+                            anchors.fill: parent
+                            onClicked: {
+                                QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                                root.secMenu = "slot" + (index + 1)
+                                root.secConfirmId = ""
+                            }
+                        }
+                    }
+                }
+
                 // ---- menu déroulant du préréglage sélectionné ---------------
                 Rectangle {
                     id: secMenuPanel
                     visible: root.secMenu !== ""
                     readonly property var p: root.secPresetById(root.secMenu)
+                    readonly property bool isSlot: root.secMenu.indexOf("slot") === 0
+                    readonly property var slotEntry: {
+                        if (!isSlot) return null
+                        for (var i = 0; i < root.secCustom.length; i++)
+                            if (root.secCustom[i].id === root.secMenu)
+                                return root.secCustom[i]
+                        return null
+                    }
                     x: 8
                     y: 60
                     width: 364
-                    height: 196
+                    height: isSlot ? 250 : 196
                     radius: 10
                     z: 5
                     color: root.cCard
@@ -2448,7 +2534,9 @@ Item {
                     QText {
                         x: 14
                         y: 10
-                        text: secMenuPanel.p ? secMenuPanel.p.label : ""
+                        text: secMenuPanel.isSlot
+                              ? (secMenuPanel.slotEntry ? secMenuPanel.slotEntry.label : root.secMenu)
+                              : (secMenuPanel.p ? secMenuPanel.p.label : "")
                         font.pixelSize: 15
                         textBold: true
                         color: root.cInk
@@ -2457,7 +2545,9 @@ Item {
                         x: 14
                         y: 34
                         width: 336
-                        text: secMenuPanel.p ? secMenuPanel.p.desc : ""
+                        text: secMenuPanel.isSlot
+                              ? "Commande personnalis\u00e9e \u2014 \u00e0 vos risques et p\u00e9rils (root, timeout 10 s)."
+                              : (secMenuPanel.p ? secMenuPanel.p.desc : "")
                         font.pixelSize: 12
                         wrapMode: Text.WrapAnywhere
                         color: root.cSub
@@ -2474,7 +2564,12 @@ Item {
                         QText {
                             anchors.fill: parent
                             anchors.margins: 6
-                            text: secMenuPanel.p ? secMenuPanel.p.seq : ""
+                            text: secMenuPanel.isSlot
+                                  ? ((secMenuPanel.slotEntry
+                                      && secMenuPanel.slotEntry.cmd !== "")
+                                     ? secMenuPanel.slotEntry.cmd
+                                     : "(vide \u2014 tape la commande dans la ligne du terminal, puis \u00c9craser)")
+                                  : (secMenuPanel.p ? secMenuPanel.p.seq : "")
                             font.pixelSize: 11
                             wrapMode: Text.WrapAnywhere
                             color: root.cInk
@@ -2485,19 +2580,69 @@ Item {
                         y: 136
                         width: 150
                         height: 44
-                        label: secMenuPanel.p && secMenuPanel.p.kind > 0
-                               ? (root.secConfirmId === secMenuPanel.p.id
+                        label: secMenuPanel.isSlot
+                               ? (root.secConfirmId === root.secMenu
                                   ? "Confirmer ?" : "Lancer")
-                               : "Lancer"
+                               : (secMenuPanel.p && secMenuPanel.p.kind > 0
+                                  ? (root.secConfirmId === secMenuPanel.p.id
+                                     ? "Confirmer ?" : "Lancer")
+                                  : "Lancer")
                         primary: true
                         night: root.pageNight
-                        buttonEnabled: !root.secBusy
+                        buttonEnabled: secMenuPanel.isSlot
+                                       ? (secMenuPanel.slotEntry
+                                          && secMenuPanel.slotEntry.cmd !== ""
+                                          && !root.secBusy)
+                                       : !root.secBusy
                         onClicked: {
                             QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
                             root.secAction()
                         }
                     }
                     WifiButton {
+                        visible: secMenuPanel.isSlot
+                        x: 192
+                        y: 136
+                        width: 158
+                        height: 44
+                        label: "\u00c9craser (ligne)"
+                        night: root.pageNight
+                        buttonEnabled: root.secInput !== ""
+                        onClicked: {
+                            QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                            root.secSlotSave(root.secMenu)
+                        }
+                    }
+                    WifiButton {
+                        visible: secMenuPanel.isSlot
+                        x: 14
+                        y: 192
+                        width: 166
+                        height: 44
+                        label: "Vider"
+                        night: root.pageNight
+                        buttonEnabled: secMenuPanel.slotEntry
+                                       && secMenuPanel.slotEntry.cmd !== ""
+                        onClicked: {
+                            QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                            root.secSlotClear(root.secMenu)
+                        }
+                    }
+                    WifiButton {
+                        visible: secMenuPanel.isSlot
+                        x: 192
+                        y: 192
+                        width: 158
+                        height: 44
+                        label: "Fermer"
+                        night: root.pageNight
+                        onClicked: {
+                            root.secMenu = ""
+                            root.secConfirmId = ""
+                        }
+                    }
+                    WifiButton {
+                        visible: !secMenuPanel.isSlot
                         x: 174
                         y: 136
                         width: 90

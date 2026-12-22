@@ -29,6 +29,12 @@ DAEMON=http://127.0.0.1:8090
 APCFG=http://127.0.0.1:8093
 BB=/rw_data/wifi/bin/busybox
 
+# ---- slots personnalisés (programmables depuis la tuile) --------------------
+# Stockage : 4 lignes, champs séparés par \037 (intypable au clavier) :
+#   slotN <US> label <US> commande
+# Exécution identique à la ligne libre : root, timeout 10 s, sortie 8 Ko.
+CUSTOM=$RDIR/custom-presets.txt
+
 ts() { date +%H:%M:%S; }
 
 logline() { echo "$(ts)  $*" >> "$LOG"; }
@@ -543,6 +549,7 @@ run_preset() {
         units-restore)    preset_units_restore ;;
         hotfix-iptables) preset_hotfix_iptables ;;
         reboot-ui)        preset_reboot_ui ;;
+        slot1|slot2|slot3|slot4) preset_custom_slot "$NAME" ;;
     esac
     if [ "$RC" = "0" ]; then verdict OK "$NAME" "$REASON"
     else verdict ECHEC "$NAME" "$REASON"; fi
@@ -565,6 +572,80 @@ run_exec() {
     ERC=$(echo "$OUT" | tail -1 | sed 's/^RC=//')
     if [ "$ERC" = "0" ]; then verdict OK exec "code retour 0"
     else verdict ECHEC exec "code retour ${ERC:-?}"; fi
+}
+
+# ---- slots personnalisés : list / save / clear / run ------------------------
+custom_init() {
+    [ -f "$CUSTOM" ] || {
+        FS=$(printf '\037')
+        printf 'slot1%sSlot 1%s\nslot2%sSlot 2%s\n' "$FS" "$FS" "$FS" "$FS" \
+            > "$CUSTOM"
+        printf 'slot3%sSlot 3%s\nslot4%sSlot 4%s\n' "$FS" "$FS" "$FS" "$FS" \
+            >> "$CUSTOM"
+    }
+}
+
+custom_sanitize() {  # sans separateur ni CR/LF/Tab, 180 chars max
+    printf '%s' "$1" | tr -d '\037\r\n\t' | cut -c1-180
+}
+
+custom_save() {
+    custom_init
+    SLOT=$(param slot)
+    case "$SLOT" in slot1|slot2|slot3|slot4) ;; *) echo "slot invalide"; return ;; esac
+    FS=$(printf '\037')
+    CMD=$(custom_sanitize "$(urldecode "$(param cmd)")")
+    if [ -z "$CMD" ]; then echo "commande vide"; return; fi
+    T="$CUSTOM.new"
+    : > "$T"
+    while IFS= read -r line; do
+        case "$line" in
+            "$SLOT$FS"*) printf '%s%sSlot %s%s%s\n' "$SLOT" "$FS" "${SLOT#slot}" "$FS" "$CMD" ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done < "$CUSTOM" >> "$T"
+    mv "$T" "$CUSTOM"
+    logline "slot $SLOT programmé : $CMD"
+    echo "enregistré"
+}
+
+custom_clear() {
+    custom_init
+    SLOT=$(param slot)
+    case "$SLOT" in slot1|slot2|slot3|slot4) ;; *) echo "slot invalide"; return ;; esac
+    FS=$(printf '\037')
+    T="$CUSTOM.new"
+    : > "$T"
+    while IFS= read -r line; do
+        case "$line" in
+            "$SLOT$FS"*) printf '%s%sSlot %s%s\n' "$SLOT" "$FS" "${SLOT#slot}" "$FS" ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done < "$CUSTOM" >> "$T"
+    mv "$T" "$CUSTOM"
+    logline "slot $SLOT vidé"
+    echo "vidé"
+}
+
+custom_list() {
+    custom_init
+    cat "$CUSTOM"
+}
+
+preset_custom_slot() {  # $1 = slotN
+    custom_init
+    FS=$(printf '\037')
+    CMD=$(grep "^$1$FS" "$CUSTOM" | head -1 | cut -d"$FS" -f3-)
+    if [ -z "$CMD" ]; then
+        RC=1; REASON="slot vide — programme-le depuis son info-bulle"
+        return
+    fi
+    echo "$(ts)  \$$CMD"
+    OUT=$( ("$BB" timeout 10 sh -c "$CMD" 2>&1; echo "RC=$?") 2>/dev/null | head -c 8192 )
+    echo "$OUT" | sed '$d'
+    ERC=$(echo "$OUT" | tail -1 | sed 's/^RC=//')
+    if [ "$ERC" = "0" ]; then RC=0; REASON="code retour 0"
+    else RC=1; REASON="code retour ${ERC:-?}"; fi
 }
 
 do_stop() {
@@ -639,5 +720,8 @@ case "$OP" in
     stop)       hdr_text; do_stop ;;
     preset)     hdr_text; run_preset "$(param name)" ;;
     exec)       hdr_text; run_exec ;;
+    custom)         hdr_text; custom_list ;;
+    custom-save)    hdr_text; custom_save ;;
+    custom-clear)   hdr_text; custom_clear ;;
     *)          hdr_text; echo "op inconnu: $OP" ;;
 esac
