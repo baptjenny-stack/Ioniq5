@@ -1,0 +1,56 @@
+GUIDE DE SECOURS IONIQ 5 — /rw_data/secours/LISEZ-MOI.txt
+(derniere mise a jour : 2026-12-22 — kit offline, tout est DANS la voiture)
+
+== ACCES D'URGENCE QUAND SSH EST MORT ==
+1. Ecran voiture > tuile WiFi > onglet Secours
+   Moteur : rescue-http 127.0.0.1:8094 (loopback uniquement)
+   CGI : /rw_data/wifi/rescue/rescue.cgi
+2. Terminal a l'ecran (clavier virtuel) : commandes directes
+   v1.4.5 : curseur positionnable au tap + barre panoramique (glisser)
+3. SSH quand il revient : ssh -i cle -p 2222 car@192.168.1.228
+
+== LES REMEDES PRETS A L'EMPLOI ==
+  sh /rw_data/secours/remedes/etat-secours.sh      Diagnostic complet
+  sh /rw_data/secours/remedes/remede-mof.sh        Bluelink mort / QR vide / trafic fige
+  sh /rw_data/secours/remedes/remede-execbit.sh    Wifi mort au boot (bit exec perdu)
+
+== LES MALADIES CONNUES ==
+
+1) MOF ZOMBI (recidives : nov. 2026 et 22/12/2026)
+   Symptomes : Bluelink mort, trafic fige, QR vide, page Bluelink IMEI en erreur,
+   MOFManager ~5 threads, AUCUNE file /dev/mqueue/mof_*
+   Cause : cache navigation illisible au decryptage -> MOF demarre en zombie
+   Remede : remede-mof.sh (quarantaine cache + restart MOF -> 13+ threads + 15 files)
+   Doc complete : kit SCOURGE docs/bluelink/postmortem-2026-11-mof-cache.md
+
+2) BIT EXEC PERDU (22/12/2026 — panne wifi de la journee)
+   Symptomes : wifi mort au boot, wlan0 absente, wpa mort, daemon "Permission denied"
+   en boucle, aa-boot FAILED
+   Cause : cp SANS -p sur un binaire -> umask 0077 -> bit exec ecrete
+   Remede : remede-execbit.sh — et la GARDE AUTO dans aa-boot.sh au boot
+   Regle vitale : cp -p TOUJOURS sur un binaire. JAMAIS de cp nu.
+
+3) BINAIRE REMPLACE ET NON-EXECUTABLE — le cas general du 2)
+
+== REGLES D'OR (gravées apres la journee du 22/12) ==
+- cp -p TOUJOURS sur un binaire. Un cp nu ecrete le bit via l'umask.
+- Un code 127 se lit JUSQU'AU BOUT : && = verdict du dernier maillon seulement.
+- umask des sessions = 0077 : tout fichier cree = 600 sans chmod explicite.
+- Le rootfs / est RO : remount,rw 2 s puis ro. Jamais laisse rw.
+- SMACK permissif = ON via /etc/smack_setup.sh (cache conservé — NE PAS SUPPRIMER ;
+  il porte l'override permissif requis par SSH/IONIQ Control/CarPlay sans fil).
+- md5 AVANT/APRES toute modification. Sauvegarde AVANT toute action (tar + PC).
+- busybox ip ne supporte PAS -br : sortie vide ne veut pas dire pas d'IP.
+- dropbear tue les enfants a la fermeture : setsid pour tout processus de fond.
+
+== SAUVEGARDES A BORD ==
+/rw_data/secours/snapshot-20261220.tar (+ MANIFEST md5)  — pre-SBRIGATI (QML, unites, aa)
+/rw_data/fastboot-backup/          — unites originales + rollback SBRIGATI DESARME
+/rw_data/sbrigati-avant-tier1-20261220/ — snapshot Tier1
+/rw_data/wifi/backup-preboot-20261222.tar.gz — pre-reboot 22/12
+/rw_data/app_data/Mofgen2/lastnavidata.dat.quarantaine-* — caches MOF en quarantaine
+
+== HISTORIQUE ==
+Journal complet : PC Ioniq5/tuile-wifi-aa/rescue/JOURNAL-20261222.md
+(22/12 : panne wifi causee par cp dicte sans -p, SBRIGATI expulse, MOF zombie gueri,
+v1.4.5 terminal. Tout est consigne, tout est revenu au vert.)
