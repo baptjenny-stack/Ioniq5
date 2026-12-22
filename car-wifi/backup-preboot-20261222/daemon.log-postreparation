@@ -1,0 +1,86 @@
+2026-12-22 11:14:49 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+2026-12-22 11:14:49 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:14:49 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-22 11:14:49 msg: applying client...
+msg: applying client...
+2026-12-22 11:14:50 home monitor: watching unix:abstract=/tmp/dbus-RhdxSciGhY
+home monitor: watching unix:abstract=/tmp/dbus-RhdxSciGhY
+2026-12-22 11:14:56 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:14:57 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:15:03 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:15:03 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:15:03 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:15:11 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:16:13 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:16:44 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:16:44 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 11:16:45 msg: applying client...
+msg: applying client...
+2026-12-22 11:16:55 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:16:56 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:16:56 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:16:56 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:17:14 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:18:16 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:19:18 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:20:20 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:21:22 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:22:24 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:23:27 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:24:29 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:25:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:26:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:27:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:28:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:29:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:30:34 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:31:35 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:32:36 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:33:38 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:34:40 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:35:41 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:36:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:37:44 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:38:45 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:39:46 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:40:48 log dump: no USB mount found
+log dump: no USB mount found

@@ -1,0 +1,2068 @@
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x4226fdfd0  current_ssid=0x4226fdfd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xb7ada02a50  current_ssid=0xb7ada02a50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xb7ada02a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+nl80211: Disconnect event
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=15
+wlan0: Auto connect enabled: try to reconnect (wps=0/0 wpa_state=9)
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=SCANNING
+wlan0: State: SCANNING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x196f593a50  current_ssid=0x196f593a50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x196f593a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: Not associated - Delay processing of received EAPOL frame (state=ASSOCIATING bssid=00:00:00:00:00:00)
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: Process pending EAPOL frame that was received just before association notification
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xa3a5105fd0  current_ssid=0xa3a5105fd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+nl80211: Roam event
+Do not expire entries. (scan abort or not new_scan)
+wlan0: State: COMPLETED -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x2f3613ca50  current_ssid=0x2f3613ca50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x88a7aaefd0  current_ssid=0x88a7aaefd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xfc2b60aba0  current_ssid=0xfc2b60aba0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+nl80211: Disconnect event
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=4
+wlan0: Auto connect enabled: try to reconnect (wps=0/0 wpa_state=9)
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: DISCONNECTED  ssid=0xfc2b60aba0  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: DISCONNECTED -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+nl80211: Roam event
+Do not expire entries. (scan abort or not new_scan)
+wlan0: State: COMPLETED -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=82:15:24:0f:52:5c pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=82:15:24:0f:52:5c reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 82:15:24:0f:52:5c  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x4a7227dba0  current_ssid=0x4a7227dba0
+wlan0: Request association with 82:15:24:0f:52:5c
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=82:15:24:0f:52:5c pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=82:15:24:0f:52:5c reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 82:15:24:0f:52:5c  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xa6a14e9ba0  current_ssid=0xa6a14e9ba0
+wlan0: Request association with 82:15:24:0f:52:5c
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=82:15:24:0f:52:5c pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=82:15:24:0f:52:5c reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 82:15:24:0f:52:5c  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x95d6c66ba0  current_ssid=0x95d6c66ba0
+wlan0: Request association with 82:15:24:0f:52:5c
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=82:15:24:0f:52:5c pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=82:15:24:0f:52:5c reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+[   39.070874]~DLT~ 4274~WARNING  ~Lost log messages in user buffer when exiting: 2
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x80e1e30a50  current_ssid=0x80e1e30a50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+wlan0: No suitable network found
+wlan0: No suitable network found
+wlan0: No suitable network found
+wlan0: No suitable network found
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=SCANNING
+wlan0: State: SCANNING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 82:15:24:0f:52:5c  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xd6a27f8fd0  current_ssid=0xd6a27f8fd0
+wlan0: Request association with 82:15:24:0f:52:5c
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=82:15:24:0f:52:5c pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=82:15:24:0f:52:5c reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 82:15:24:0f:52:5c  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xbe62cfdfd0  current_ssid=0xbe62cfdfd0
+wlan0: Request association with 82:15:24:0f:52:5c
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=82:15:24:0f:52:5c pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=82:15:24:0f:52:5c reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+[   34.095078]~DLT~ 4071~WARNING  ~Lost log messages in user buffer when exiting: 13
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xf4d17aaa50  current_ssid=0xf4d17aaa50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x60f08bffd0  current_ssid=0x60f08bffd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+wlan0: No suitable network found
+wlan0: No suitable network found
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x83b881ca50  current_ssid=0x83b881ca50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x83b881ca50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+nl80211: Disconnect event
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=15
+wlan0: Auto connect enabled: try to reconnect (wps=0/0 wpa_state=9)
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=SCANNING
+wlan0: State: SCANNING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xd686240fd0  current_ssid=0xd686240fd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+nl80211: Roam event
+Do not expire entries. (scan abort or not new_scan)
+wlan0: State: COMPLETED -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+nl80211: Roam event
+Do not expire entries. (scan abort or not new_scan)
+wlan0: State: COMPLETED -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xb10798cfd0  current_ssid=0xb10798cfd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x8c146b0a50  current_ssid=0x8c146b0a50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+nl80211: Disconnect event
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=15
+wlan0: Auto connect enabled: try to reconnect (wps=0/0 wpa_state=9)
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x8c146b0a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x8c146b0a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x8c146b0a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+nl80211: Disconnect event
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=15
+wlan0: Auto connect enabled: try to reconnect (wps=0/0 wpa_state=9)
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x8c146b0a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x8c146b0a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x8c146b0a50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+Continuous association failures - consider temporary network disabling
+wlan0: CTRL-EVENT-SSID-TEMP-DISABLED id=0 ssid="HUAWEI_B628_E6BB" auth_failures=1 duration=10 reason=CONN_FAILED
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+wlan0: No suitable network found
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xdaf0ecaa50  current_ssid=0xdaf0ecaa50
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xdaf0ecaa50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: Not associated - Delay processing of received EAPOL frame (state=COMPLETED bssid=62:15:24:0f:52:5f)
+nl80211: Disconnect event
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=15
+wlan0: Auto connect enabled: try to reconnect (wps=0/0 wpa_state=9)
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xdaf0ecaa50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xdaf0ecaa50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xdaf0ecaa50  current_ssid=(nil)
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+Continuous association failures - consider temporary network disabling
+wlan0: CTRL-EVENT-SSID-TEMP-DISABLED id=0 ssid="HUAWEI_B628_E6BB" auth_failures=1 duration=10 reason=CONN_FAILED
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: Postpone network selection by 3 seconds since all networks are disabled
+wlan0: CTRL-EVENT-SSID-REENABLED id=0 ssid="HUAWEI_B628_E6BB"
+wlan0: No suitable network found
+wlan0: No suitable network found
+wlan0: No suitable network found
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=SCANNING
+wlan0: State: SCANNING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wpa_supplicant_add_iface
+Initializing interface 'p2p-dev-wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+Could not read interface p2p-dev-wlan0 flags: No such device
+p2p-dev-wlan0: State: DISCONNECTED -> INACTIVE
+p2p-dev-wlan0: Added interface p2p-dev-wlan0
+p2p-dev-wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0: No suitable network found
+wlan0: No suitable network found
+p2p-dev-wlan0: Removing interface p2p-dev-wlan0
+wpa_supplicant_deinit_iface
+p2p-dev-wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+p2p-dev-wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=p2p-dev-wlan0 disabled_11b_rates=0
+p2p-dev-wlan0: CTRL-EVENT-TERMINATING 
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=SCANNING
+wlan0: State: SCANNING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0xde60eafd0  current_ssid=0xde60eafd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 62:15:24:0f:52:5f
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 62:15:24:0f:52:5f
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 62:15:24:0f:52:5f (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 62:15:24:0f:52:5f [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 62:15:24:0f:52:5f completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=62:15:24:0f:52:5f pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=62:15:24:0f:52:5f reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 62:15:24:0f:52:5f ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 1  selected: 62:15:24:0f:52:5f  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x15b5d9fd0  current_ssid=0x15b5d9fd0
+wlan0: Request association with 62:15:24:0f:52:5f
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=1 ignore_next_local_disconnect=0)
+wlan0: CTRL-EVENT-ASSOC-REJECT bssid=62:15:24:0f:52:5f status_code=1
+wlan0: State: ASSOCIATING -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> SCANNING
+wlan0: PropertiesChanged State: SCANNING
+wlan0:    selected BSS 82:15:24:0f:52:5c ssid='HUAWEI_B628_E6BB'
+wlan0: Considering connect request: reassociate: 0  selected: 82:15:24:0f:52:5c  bssid: 00:00:00:00:00:00  pending: 00:00:00:00:00:00  wpa_state: SCANNING  ssid=0x15b5d9fd0  current_ssid=(nil)
+wlan0: Request association with 82:15:24:0f:52:5c
+wlan0: Trying to associate with SSID 'HUAWEI_B628_E6BB'
+wlan0: State: SCANNING -> ASSOCIATING
+wlan0: PropertiesChanged State: ASSOCIATING
+nl80211: Connect event (status=0 ignore_next_local_disconnect=0)
+wlan0: State: ASSOCIATING -> ASSOCIATED
+wlan0: PropertiesChanged State: ASSOCIATED
+wlan0: Associated with 82:15:24:0f:52:5c
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: ASSOCIATED -> 4WAY_HANDSHAKE
+wlan0: PropertiesChanged State: 4WAY_HANDSHAKE
+wlan0: WPA: RX message 1 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 2/4
+wlan0: RX EAPOL from 82:15:24:0f:52:5c
+wlan0: State: 4WAY_HANDSHAKE -> 4WAY_HANDSHAKE
+wlan0: WPA: RX message 3 of 4-Way Handshake from 82:15:24:0f:52:5c (ver=2)
+wlan0: WPA: Sending EAPOL-Key 4/4
+wlan0: State: 4WAY_HANDSHAKE -> GROUP_HANDSHAKE
+wlan0: PropertiesChanged State: GROUP_HANDSHAKE
+wlan0: WPA: Key negotiation completed with 82:15:24:0f:52:5c [PTK=CCMP GTK=CCMP]
+wlan0: State: GROUP_HANDSHAKE -> COMPLETED
+wlan0: CTRL-EVENT-CONNECTED - Connection to 82:15:24:0f:52:5c completed [id=0 id_str=]
+wlan0: PropertiesChanged State: COMPLETED
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=82:15:24:0f:52:5c pending_bssid=00:00:00:00:00:00 reason=3 state=COMPLETED
+wlan0: CTRL-EVENT-DISCONNECTED bssid=82:15:24:0f:52:5c reason=3 locally_generated=1
+wlan0: Auto connect disabled: do not try to re-connect
+wlan0: State: COMPLETED -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
+wpa_supplicant v2.5
+Successfully initialized wpa_supplicant
+wpa_supplicant_add_iface
+Initializing interface 'wlan0' conf '/rw_data/wifi/wpa_supplicant.conf' driver 'nl80211,wext' ctrl_interface '/var/run/wpa_supplicant' bridge 'N/A'
+rfkill: Cannot open RFKILL control device
+wlan0: State: DISCONNECTED -> INACTIVE
+wlan0: PropertiesChanged State: INACTIVE
+wlan0: Added interface wlan0
+wlan0: State: INACTIVE -> DISCONNECTED
+wlan0: PropertiesChanged State: DISCONNECTED
+Failed to create interface p2p-dev-wlan0: -22 (Invalid argument)
+nl80211: Failed to create a P2P Device interface p2p-dev-wlan0
+P2P: Failed to enable P2P Device interface
+wlan0: Removing interface wlan0
+wpa_supplicant_deinit_iface
+wlan0: Request to deauthenticate - bssid=00:00:00:00:00:00 pending_bssid=00:00:00:00:00:00 reason=3 state=DISCONNECTED
+wlan0: State: DISCONNECTED -> DISCONNECTED
+nl80211: deinit ifname=wlan0 disabled_11b_rates=0
+wlan0: CTRL-EVENT-TERMINATING 
