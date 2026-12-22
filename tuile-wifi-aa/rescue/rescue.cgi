@@ -452,21 +452,54 @@ preset_units_restore() {
 
 preset_hotfix_iptables() {
     # Découverte runtime des fichiers de règles (chemins à figer en recon §9)
-    RULES=$(find /etc/default/iptables -type f \( -name '20_harden*' \
-        -o -name '30_wl_static*' -o -name '50_log*' \) 2>/dev/null | sort)
+    RULES=$(find /etc/default/iptables -maxdepth 1 -type f \
+        \( -name '20_harden*' -o -name '30_wl_static*' -o -name '50_log*' \) 2>/dev/null | sort)
     if [ -z "$RULES" ]; then
         RC=1; REASON="fichiers de règles introuvables sous /etc/default/iptables"
         return
     fi
+    # Chaînes à saut : cibles des jumps intégrés (INPUT/FORWARD/OUTPUT)
+    # des fichiers. On les dédoublonne : -D en boucle, puis les fichiers
+    # les ré-ajoutent en un seul exemplaire au rechargement.
+    JUMPS=""
+    for f in $RULES; do
+        JUMPS="$JUMPS $(grep -E '^-A (INPUT|FORWARD|OUTPUT)' "$f" \
+            | grep -oE '\-j [A-Z_]+' | awk '{print $2}')"
+    done
+    JUMPS=$(echo $JUMPS | tr ' ' '\n' | sort -u | tr '\n' ' ')
+    for c in $JUMPS; do
+        for b in INPUT FORWARD OUTPUT; do
+            while iptables -D $b -j $c 2>/dev/null; do :; done
+        done
+    done
+    # Rechargement dédupliqué : ':CHAINE -' vide la chaîne (atomique avec
+    # --noflush), le fichier re-remplit. Le fragment reconstruit exige
+    # *filter EN PREMIER (leçon 06:22 : des :CHAINE avant *filter = abort
+    # silencieux), sans lignes -6 (IPv6, refusées par le restore v4) et
+    # sans la déclaration *filter du fichier (déjà en tête du fragment).
+    # Seules les chaînes que le fichier déclare (:) ou remplit (-A) sont
+    # vidées — jamais les chaînes d'autrui.
     N=0
     for f in $RULES; do
-        echo "$(ts)  iptables-restore --noflush < $(basename "$f")"
-        iptables-restore --noflush < "$f" 2>/dev/null && N=$((N + 1))
+        T=/tmp/hotfix.$$.conf
+        FLUSH=$( { grep -oE '^:[A-Z_]+' "$f" | tr -d ':'
+                   grep -oE '^-A [A-Z_]+' "$f" | awk '{print $2}' ; } \
+                 | sort -u | tr '\n' ' ')
+        { echo '*filter'
+          for c in $FLUSH; do echo ":$c -"; done
+          grep -vE '(^|[[:space:]])-6([[:space:]]|$)' "$f" | grep -vE '^\*filter'
+        } > "$T"
+        echo "$(ts)  iptables-restore (dédup) < $(basename "$f")"
+        if iptables-restore --noflush < "$T" 2>/dev/null; then N=$((N + 1)); fi
+        rm -f "$T"
     done
-    if iptables -S INPUT 2>/dev/null | grep -q 'ESTABLISHED'; then
-        RC=0; REASON="$N fichiers rechargés, règle ESTABLISHED présente"
+    # Vérification sur la BONNE chaîne (leçon 06:13 : ESTABLISHED vit dans
+    # HARDEN, pas INPUT) + présence du jump depuis INPUT.
+    if iptables -S HARDEN 2>/dev/null | grep -q 'ESTABLISHED' \
+       && iptables -S INPUT 2>/dev/null | grep -q 'j HARDEN'; then
+        RC=0; REASON="$N fichiers rechargés, ESTABLISHED présente (HARDEN), jumps dédupliqués"
     else
-        RC=1; REASON="règle ESTABLISHED absente après rechargement"
+        RC=1; REASON="rechargement $N fichiers mais vérification HARDEN/jump INPUT KO"
     fi
 }
 
