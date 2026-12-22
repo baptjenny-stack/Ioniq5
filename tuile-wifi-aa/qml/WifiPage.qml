@@ -182,13 +182,20 @@ Item {
     property string joinIp: ""
     property string joinGw: ""
     property bool kbShift: false
-    property bool kbSym: false
+    property int kbSym: 0
     // Rangées du clavier — source unique, partagée par la boîte de connexion
     // et l'onglet Secours. Test intégral : voir test-kb (simulation).
-    readonly property var kbRows: root.kbSym
+    readonly property var kbRows: root.kbSym === 2
+        ? [["\"", "\\", "|", "<", ">", "[", "]", "{", "}", "`", "^"],
+           ["\u00e9", "\u00e8", "\u00ea", "\u00e0", "\u00e2", "\u00e7",
+            "\u00ee", "\u00f4", "\u00fb", "\u00f9"],
+           ["\u00a8", "\u20ac", "\u00a7", "\u00b5", "\u00b0", "\u00b2",
+            "\u00a3", "\u00ab", "\u00bb", "\u0153"],
+           ["abc", "MORE", "SPACE", "BKSP"]]
+        : root.kbSym === 1
         ? [["!", "@", "#", "$", "%", "&", "*", "-", "_", "+"],
            ["(", ")", ".", ",", "?", "/", "=", ":", ";", "~"],
-           ["abc", "SPACE", "BKSP"]]
+           ["abc", "MORE", "SPACE", "BKSP"]]
         : [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
            ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
            ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"],
@@ -512,7 +519,7 @@ Item {
         joinSecurity = security
         joinDialog = true
         kbShift = false
-        kbSym = false
+        kbSym = 0
         pskField.text = ""
         if (ssidName === "IOT" || ssidName === "IONIQ5-5G") {
             joinIp = "192.168.1.228"
@@ -532,7 +539,7 @@ Item {
         apEdit = field
         joinDialog = true
         kbShift = false
-        kbSym = false
+        kbSym = 0
         pskField.text = field === "ssid"
                         ? (root.carplaySsid !== "" ? root.carplaySsid : root.apSsid)
                         : root.carplayPsk
@@ -614,15 +621,16 @@ Item {
 
     function kbKey(k) {
         if (k === "SHIFT") { kbShift = !kbShift; return }
-        if (k === "SYM") { kbSym = !kbSym; return }
-        if (k === "abc") { kbSym = false; return }
+        if (k === "SYM") { kbSym = 1; return }
+        if (k === "abc") { kbSym = 0; return }
+        if (k === "MORE") { kbSym = kbSym === 1 ? 2 : 1; return }
         if (k === "SPACE") { pskField.text += " "; return }
         if (k === "BKSP") {
             pskField.text = pskField.text.substring(0, pskField.text.length - 1)
             return
         }
         var ch = k
-        if (!kbSym && kbShift) ch = k.toUpperCase()
+        if (kbShift && k !== k.toUpperCase()) ch = k.toUpperCase()
         pskField.text += ch
     }
 
@@ -748,15 +756,16 @@ Item {
     // Clavier de l'onglet Secours — même logique que kbKey, cible secInput.
     function secKey(k) {
         if (k === "SHIFT") { kbShift = !kbShift; return }
-        if (k === "SYM") { kbSym = !kbSym; return }
-        if (k === "abc") { kbSym = false; return }
+        if (k === "SYM") { kbSym = 1; return }
+        if (k === "abc") { kbSym = 0; return }
+        if (k === "MORE") { kbSym = kbSym === 1 ? 2 : 1; return }
         if (k === "SPACE") { secInput += " "; return }
         if (k === "BKSP") {
             secInput = secInput.substring(0, secInput.length - 1)
             return
         }
         var ch = k
-        if (!kbSym && kbShift) ch = k.toUpperCase()
+        if (kbShift && k !== k.toUpperCase()) ch = k.toUpperCase()
         secInput += ch
     }
 
@@ -1545,7 +1554,7 @@ Item {
                 x: 0
                 y: 224
                 width: parent.width
-                height: 406
+                height: 388
                 radius: 12
                 color: root.cCard
                 border.color: root.cCardBorder
@@ -1730,7 +1739,7 @@ Item {
                 x: 0
                 y: 250
                 width: parent.width
-                height: 380
+                height: 362
                 radius: 12
                 color: root.cResultBg
                 border.color: root.cCardBorder
@@ -1910,7 +1919,7 @@ Item {
                 x: 0
                 y: 224
                 width: parent.width
-                height: 406
+                height: 388
                 radius: 12
                 color: root.cConsoleBg
                 border.color: root.cConsoleBorder
@@ -1952,7 +1961,7 @@ Item {
                 x: 0
                 y: 166
                 width: parent.lw
-                height: 150
+                height: 164
                 radius: 12
                 color: root.cConsoleBg
                 border.color: root.cConsoleBorder
@@ -2012,7 +2021,7 @@ Item {
             // ---- barre de saisie + Exécuter/STOP ----------------------------
             Rectangle {
                 x: 0
-                y: 326
+                y: 334
                 width: parent.lw - 560
                 height: 44
                 radius: 10
@@ -2052,7 +2061,7 @@ Item {
 
             WifiButton {
                 x: parent.lw - 552
-                y: 326
+                y: 334
                 width: 100
                 height: 44
                 label: root.secHistoryOpen ? "Fermer" : "Historique"
@@ -2066,7 +2075,7 @@ Item {
 
             WifiButton {
                 x: parent.lw - 444
-                y: 326
+                y: 334
                 width: 180
                 height: 44
                 label: root.secBusy ? "STOP"
@@ -2083,7 +2092,7 @@ Item {
 
             WifiButton {
                 x: parent.lw - 256
-                y: 326
+                y: 334
                 width: 160
                 height: 44
                 label: "Effacer"
@@ -2098,13 +2107,13 @@ Item {
             // ---- clavier (composant existant, source unique kbRows) --------
             Column {
                 x: 0
-                y: 378
-                spacing: 8
+                y: 382
+                spacing: 6
 
                 Repeater {
                     model: root.kbRows
                     delegate: Row {
-                        spacing: 8
+                        spacing: 6
                         Repeater {
                             model: modelData
                             delegate: Rectangle {
@@ -2112,8 +2121,9 @@ Item {
                                      : (modelData === "SHIFT"
                                         || modelData === "BKSP"
                                         || modelData === "SYM"
+                                        || modelData === "MORE"
                                         || modelData === "abc") ? 86 : 64
-                                height: 46
+                                height: 40
                                 radius: 8
                                 color: keyMouse.pressed ? root.cKeyPress : root.cKeyBg
                                 border.color: root.cChipBorder
@@ -2127,7 +2137,8 @@ Item {
                                         if (modelData === "SPACE") return "espace"
                                         if (modelData === "SYM") return "?123"
                                         if (modelData === "abc") return "abc"
-                                        return (!root.kbSym && root.kbShift)
+                                        if (modelData === "MORE") return "=\\<"
+                                        return (root.kbShift && modelData !== modelData.toUpperCase())
                                                ? modelData.toUpperCase() : modelData
                                     }
                                     font.pixelSize: ConstantModel.FONT_SIZE_18
@@ -2149,9 +2160,9 @@ Item {
             Rectangle {
                 visible: root.secHistoryOpen
                 x: 720
-                y: 378
+                y: 382
                 width: Math.max(240, Math.min(parent.lw - 730, 520))
-                height: 200
+                height: 224
                 radius: 10
                 z: 5
                 color: root.cCard
@@ -2223,9 +2234,9 @@ Item {
             // ---- barre Reconnexion (où rebrancher le PC) --------------------
             Rectangle {
                 x: 720
-                y: 594
+                y: 566
                 width: Math.max(320, parent.lw - 730)
-                height: 46
+                height: 40
                 radius: 10
                 z: 2
                 color: root.cCard
@@ -2234,7 +2245,7 @@ Item {
 
                 QText {
                     x: 14
-                    y: 4
+                    y: 3
                     text: "Reconnexion"
                     font.pixelSize: 12
                     textBold: true
@@ -2242,7 +2253,7 @@ Item {
                 }
                 QText {
                     x: 14
-                    y: 24
+                    y: 21
                     width: parent.width - 120
                     text: "Client : "
                           + root.secElide(root.secStatus.client_ssid, 14)
@@ -2258,7 +2269,7 @@ Item {
                 QText {
                     anchors.right: parent.right
                     anchors.rightMargin: 12
-                    y: 24
+                    y: 21
                     text: "ssh -p " + (root.secStatus.ssh_port || 2222)
                     font.pixelSize: 12
                     color: root.cSub
@@ -2268,7 +2279,7 @@ Item {
             // ---- carte Secours (écouteur, backups, dernier verdict) --------
             Rectangle {
                 x: parent.lw + 20
-                y: 166
+                y: 150
                 width: 380
                 height: 104
                 radius: 12
@@ -2325,9 +2336,9 @@ Item {
             Rectangle {
                 id: secPresetsBox
                 x: parent.lw + 20
-                y: 280
+                y: 262
                 width: 380
-                height: 356
+                height: 340
                 radius: 12
                 color: root.cCard
                 border.color: root.cCardBorder
@@ -2345,9 +2356,9 @@ Item {
                     model: root.secPresets
                     delegate: Rectangle {
                         x: (index % 2) === 0 ? 8 : 192
-                        y: 32 + Math.floor(index / 2) * 40
+                        y: 32 + Math.floor(index / 2) * 36
                         width: 180
-                        height: 36
+                        height: 32
                         radius: 7
                         color: presetMouse.pressed ? root.cKeyPress : root.cChipBg
                         border.color: modelData.kind === 0 ? root.cAccent
@@ -2677,6 +2688,7 @@ Item {
                                          : (modelData === "SHIFT"
                                             || modelData === "BKSP"
                                             || modelData === "SYM"
+                                            || modelData === "MORE"
                                             || modelData === "abc") ? 86 : 64
                                     height: 46
                                     radius: 8
@@ -2692,7 +2704,8 @@ Item {
                                             if (modelData === "SPACE") return "espace"
                                             if (modelData === "SYM") return "?123"
                                             if (modelData === "abc") return "abc"
-                                            return (!root.kbSym && root.kbShift)
+                                            if (modelData === "MORE") return "=\\<"
+                                            return (root.kbShift && modelData !== modelData.toUpperCase())
                                                    ? modelData.toUpperCase() : modelData
                                         }
                                         font.pixelSize: ConstantModel.FONT_SIZE_18
