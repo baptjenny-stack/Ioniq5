@@ -203,8 +203,10 @@ if re.search(r"kbSym = false", src):
 if re.search(r"kbSym = !kbSym", src):
     errors.append("kbSym = !kbSym restant")
 n_more = len(re.findall(r'"MORE"', src))
-if n_more != 8:
-    errors.append("occurrences MORE = %d (attendu 8)" % n_more)
+# 9 = 8 historiques + 2 dans secKeyW (boucle + largeur) - 1 (le delegate
+# Secours ne teste plus "MORE" en dur : la largeur vient de secKeyW)
+if n_more != 9:
+    errors.append("occurrences MORE = %d (attendu 9)" % n_more)
 if src.count("{") != src.count("}"):
     errors.append("accolades {} %d/%d"
                   % (src.count("{"), src.count("}")))

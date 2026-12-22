@@ -116,13 +116,13 @@ Item {
     readonly property var secPresets: [
         { id: "wifi-reset",       label: "Wi-Fi reset",       kind: 0,
           desc: "Déconnecte puis reconnecte le client wifi via le daemon.",
-          seq: "POST 8090 /client/disconnect puis /client/connect" },
+          seq: "printf 'POST /client/connect HTTP/1.0\\r\\n\\r\\n' | socat -t 3 - TCP:127.0.0.1:8090" },
         { id: "wifi-on",          label: "Wi-Fi ON",           kind: 0,
           desc: "Active la radio wlan et le client.",
-          seq: "POST 8090 /wlan?on=1" },
+          seq: "printf 'POST /wlan?on=1 HTTP/1.0\\r\\n\\r\\n' | socat -t 3 - TCP:127.0.0.1:8090" },
         { id: "wifi-off",         label: "Wi-Fi OFF",          kind: 0,
-          desc: "Arrête proprement la radio wlan.",
-          seq: "POST 8090 /wlan?on=0" },
+          desc: "Arrête proprement la radio wlan. SSH coupé si client — revenir par Wi-Fi ON ou chemin AP (10.10.0.1).",
+          seq: "printf 'POST /wlan?on=0 HTTP/1.0\\r\\n\\r\\n' | socat -t 3 - TCP:127.0.0.1:8090" },
         { id: "ap-on",            label: "AP ON",              kind: 0,
           desc: "Démarre l'AP — rouvre le chemin SSH via le hotspot.",
           seq: "ap-up.sh · test udhcpd actif" },
@@ -152,7 +152,7 @@ Item {
           seq: "cp snap-*/config* → /rw_data/wifi/ puis reconnect" },
         { id: "ap-defaut",        label: "AP → défaut",        kind: 1,
           desc: "SSID et PSK par défaut (remède incident du 21/12 matin).",
-          seq: "POST 8093 /ap/config?ssid=… puis ?psk=… (~20 s)" },
+          seq: "printf 'POST /ap/config?ssid=X HTTP/1.0\\r\\n\\r\\n' | socat -t 15 - TCP:127.0.0.1:8093" },
         { id: "units-restore",    label: "Unités → origine",   kind: 1,
           desc: "Restaure iptables-manager et mediamanager d'origine (md5).",
           seq: "tar units-orig.tar.gz → /lib/systemd/system · md5 · restart" },
@@ -754,6 +754,26 @@ Item {
     }
 
     // Clavier de l'onglet Secours — même logique que kbKey, cible secInput.
+    // Largeurs clavier Secours : toutes les rangées finissent à x=714
+    // (bord gauche de la barre Reconnexion moins 6 px). Spéciales 86,
+    // normales réparties sur la rangée, barre espace = reliquat.
+    function secKeyW(row, k) {
+        var n = row.length, spec = 0, norm = 0, hasSpace = false, i, kk
+        for (i = 0; i < n; i++) {
+            kk = row[i]
+            if (kk === "SHIFT" || kk === "BKSP" || kk === "SYM"
+                    || kk === "MORE" || kk === "abc") spec++
+            else if (kk === "SPACE") hasSpace = true
+            else norm++
+        }
+        if (k === "SPACE")
+            return 714 - spec * 86 - norm * 66 - (n - 1) * 6
+        if (k === "SHIFT" || k === "BKSP" || k === "SYM"
+                || k === "MORE" || k === "abc") return 86
+        if (hasSpace) return 66
+        return (714 - spec * 86 - (n - 1) * 6) / norm
+    }
+
     function secKey(k) {
         if (k === "SHIFT") { kbShift = !kbShift; return }
         if (k === "SYM") { kbSym = 1; return }
@@ -2114,15 +2134,11 @@ Item {
                     model: root.kbRows
                     delegate: Row {
                         spacing: 6
+                        property var rowKeys: modelData
                         Repeater {
                             model: modelData
                             delegate: Rectangle {
-                                width: (modelData === "SPACE") ? 300
-                                     : (modelData === "SHIFT"
-                                        || modelData === "BKSP"
-                                        || modelData === "SYM"
-                                        || modelData === "MORE"
-                                        || modelData === "abc") ? 86 : 64
+                                width: root.secKeyW(rowKeys, modelData)
                                 height: 40
                                 radius: 8
                                 color: keyMouse.pressed ? root.cKeyPress : root.cKeyBg
@@ -2148,7 +2164,33 @@ Item {
                                 MouseArea {
                                     id: keyMouse
                                     anchors.fill: parent
-                                    onClicked: root.secKey(modelData)
+                                    onPressed: {
+                                        root.secKey(modelData)
+                                        if (modelData === "BKSP")
+                                            secBkspSlow.restart()
+                                    }
+                                    onReleased: {
+                                        if (modelData === "BKSP") {
+                                            secBkspSlow.stop()
+                                            secBkspFast.stop()
+                                        }
+                                    }
+                                    onCanceled: {
+                                        secBkspSlow.stop()
+                                        secBkspFast.stop()
+                                    }
+                                }
+                                Timer {
+                                    id: secBkspSlow
+                                    interval: 400
+                                    repeat: false
+                                    onTriggered: secBkspFast.start()
+                                }
+                                Timer {
+                                    id: secBkspFast
+                                    interval: 110
+                                    repeat: true
+                                    onTriggered: root.secKey("BKSP")
                                 }
                             }
                         }
@@ -2715,10 +2757,34 @@ Item {
                                     MouseArea {
                                         id: keyMouse
                                         anchors.fill: parent
-                                        onClicked: {
+                                        onPressed: {
                                             root.kbKey(modelData)
                                             pskField.forceActiveFocus()
+                                            if (modelData === "BKSP")
+                                                dlgBkspSlow.restart()
                                         }
+                                        onReleased: {
+                                            if (modelData === "BKSP") {
+                                                dlgBkspSlow.stop()
+                                                dlgBkspFast.stop()
+                                            }
+                                        }
+                                        onCanceled: {
+                                            dlgBkspSlow.stop()
+                                            dlgBkspFast.stop()
+                                        }
+                                    }
+                                    Timer {
+                                        id: dlgBkspSlow
+                                        interval: 400
+                                        repeat: false
+                                        onTriggered: dlgBkspFast.start()
+                                    }
+                                    Timer {
+                                        id: dlgBkspFast
+                                        interval: 110
+                                        repeat: true
+                                        onTriggered: root.kbKey("BKSP")
                                     }
                                 }
                             }

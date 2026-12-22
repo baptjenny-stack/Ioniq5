@@ -73,10 +73,28 @@ apcfg_post() {  # $1 = chemin (ex: /ap/config?ssid=X)
     } | socat -t 15 - TCP:127.0.0.1:8093 >/dev/null 2>&1
 }
 
+# La vérité vient du SYSTEME (interface wlan0), pas du daemon : pendant
+# « applying » le daemon mono-thread répond mal et son status montre l'état
+# VOULU (leçon du test 06:04 : deux verdicts faux malgré un cycle réussi).
 client_has_ip() {
-    fetch_daemon_status
-    IP=$(djson_str ip)
+    IP=$(ip -4 addr show wlan0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p')
     [ -n "$IP" ] && [ "$IP" != "" ]
+}
+
+wlan_iface_up() {
+    ip -4 addr show wlan0 2>/dev/null | grep -q inet
+}
+
+wait_client_ip() {  # $1 = delai en secondes (temps reel)
+    local deadline
+    deadline=$(( $(date +%s) + $1 ))
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+        sleep 2
+        if client_has_ip; then
+            RC=0; REASON="client reconnecté, IP $IP"; return
+        fi
+    done
+    RC=1; REASON="pas d'IP sur wlan0 en $1 s (état : $(cat /sys/class/net/wlan0/operstate 2>/dev/null))"
 }
 
 # ---- Photo auto (point 2 de la spec) ----------------------------------------
@@ -121,13 +139,17 @@ verdict() {  # $1 = OK|ECHEC, $2 = action, $3 = raison
 # Chaque fonction écrit ses lignes de progression sur stdout (retournées au
 # QML) et positionne RC (0 = succès) + REASON. Le verdict est calculé après.
 
-sec_daemon_check() {  # sonde : si le daemon est bloqué, relance + attente
-    if ! daemon_alive; then
-        echo "$(ts)  daemon sans réponse — relance wifi-daemon…"
-        systemctl restart wifi-daemon >/dev/null 2>&1
-        sleep 8
-        fetch_daemon_status
-    fi
+sec_daemon_check() {  # sonde : si le daemon est vraiment muet, relance + attente
+    local tries=0
+    while [ $tries -lt 3 ]; do
+        if daemon_alive; then return; fi
+        tries=$((tries + 1))
+        sleep 2
+    done
+    echo "$(ts)  daemon sans réponse — relance wifi-daemon…"
+    systemctl restart wifi-daemon >/dev/null 2>&1
+    sleep 8
+    fetch_daemon_status
 }
 
 preset_wifi_reset() {
@@ -137,15 +159,7 @@ preset_wifi_reset() {
     sec_daemon_check
     echo "$(ts)  reconnexion client…"
     daemon_post /client/connect
-    i=0
-    while [ $i -lt 20 ]; do
-        sleep 1
-        if client_has_ip; then
-            RC=0; REASON="client reconnecté, IP $IP"; return
-        fi
-        i=$((i + 1))
-    done
-    RC=1; REASON="pas d'IP obtenue en 20 s"
+    wait_client_ip 90
 }
 
 daemon_alive() {
@@ -153,29 +167,71 @@ daemon_alive() {
     echo "$DAEMON_STATUS" | grep -q '"wlan_on"'
 }
 
-# Le handler /wlan du daemon peut se bloquer (bug bloquant constaté 21/12 :
-# premier POST /wlan?on=… → daemon n'accepte plus aucune connexion).
-# Défense : sonde + relance du daemon, le chemin validé d'ap-config.
-# Handler /wlan du daemon : BUG BLOQUANT (binaire, 21/12) — chaque POST
-# /wlan?on=… coince le daemon mono-thread en sk_wait_data à 100 %.
-# Consigne : NI le préréglage NI la bascule WiFi de la tuile ne doivent le
-# déclencher tant que le source du daemon n'est pas corrigé.
-# Les deux préréglages sont donc en LECTURE SEULE avec verdict honnête.
+# Handler /wlan du daemon : bug bloquant constaté le 21/12 (chaque POST
+# /wlan?on=… figeait le daemon mono-thread en sk_wait_data à 100 %).
+# Corrigé le 22/12 dans le binaire (lecture non bloquante, deadline 200 ms,
+# banc : 20 POST fermés 20/20). Les deux préréglages refont donc de VRAIS
+# POST — le garde-fou est le timeout socat du helper daemon_post (5 s).
 preset_wifi_on() {
-    fetch_daemon_status
-    if [ "$(djson_bool wlan_on)" = "true" ]; then
-        RC=0; REASON="wlan actif — aucune action nécessaire"
-    else
-        RC=1; REASON="wlan éteint : handler /wlan du daemon bloquant (bug binaire), ne pas utiliser la bascule de la tuile non plus"
+    if client_has_ip; then
+        RC=0; REASON="wlan actif — IP $IP, aucune action nécessaire"; return
     fi
+    echo "$(ts)  rallumage wlan…"
+    sec_daemon_check
+    daemon_post /wlan?on=1
+    # Boucle inline : si le POST s'est perdu (daemon en auto-redémarrage),
+    # re-post une fois vers 40 s quand le daemon est stable et inactif.
+    local deadline repost now
+    deadline=$(( $(date +%s) + 90 ))
+    repost=0
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+        sleep 2
+        if client_has_ip; then
+            RC=0; REASON="client reconnecté, IP $IP"; return
+        fi
+        if [ "$repost" -eq 0 ]; then
+            now=$(date +%s)
+            if [ $(( now - deadline + 90 )) -ge 40 ]; then
+                repost=1
+                if daemon_alive && [ "$(djson_bool wlan_on)" = "false" ] \
+                   && [ "$(djson_bool applying)" != "true" ]; then
+                    echo "$(ts)  premier POST non pris en compte — re-post…"
+                    daemon_post /wlan?on=1
+                fi
+            fi
+        fi
+    done
+    RC=1; REASON="pas d'IP sur wlan0 en 90 s (état : $(cat /sys/class/net/wlan0/operstate 2>/dev/null))"
 }
+
 preset_wifi_off() {
-    fetch_daemon_status
-    if [ "$(djson_bool wlan_on)" = "false" ]; then
-        RC=0; REASON="wlan déjà arrêté"
-    else
-        RC=1; REASON="arrêt refusé : le handler /wlan du daemon se bloque (bug binaire, correctif à faire dans son source)"
+    if ! wlan_iface_up; then
+        RC=0; REASON="wlan déjà arrêté (pas d'IPv4 sur wlan0)"; return
     fi
+    echo "$(ts)  arrêt wlan…"
+    sec_daemon_check
+    daemon_post /wlan?on=0
+    local deadline repost now
+    deadline=$(( $(date +%s) + 60 ))
+    repost=0
+    while [ "$(date +%s)" -lt "$deadline" ]; do
+        sleep 2
+        if ! wlan_iface_up; then
+            RC=0; REASON="wlan arrêté (IPv4 disparue) — retour par Wi-Fi ON ou chemin AP (10.10.0.1)"; return
+        fi
+        if [ "$repost" -eq 0 ]; then
+            now=$(date +%s)
+            if [ $(( now - deadline + 60 )) -ge 20 ]; then
+                repost=1
+                if daemon_alive && [ "$(djson_bool wlan_on)" != "false" ] \
+                   && [ "$(djson_bool applying)" != "true" ]; then
+                    echo "$(ts)  premier POST non pris en compte — re-post…"
+                    daemon_post /wlan?on=0
+                fi
+            fi
+        fi
+    done
+    RC=1; REASON="IPv4 wlan0 encore présente après 60 s"
 }
 
 preset_ap_on() {
