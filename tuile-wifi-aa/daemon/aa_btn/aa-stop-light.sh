@@ -23,6 +23,21 @@ popup_unbind(){
 
 popup_unbind
 
+# StopListenSPP : RETIRE l'annonce « Android Auto » du Bluetooth (bluez).
+# C'est ELLE que le téléphone voit et qui le fait boucler « connexion AA
+# en cours » quand le transport sans fil est absent. Sans ce retrait, tuer
+# la pile ne suffit pas. (Mécanisme de aa-ap-toggle.sh, UUID AA exact.)
+BUS=$(sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' /tmp/session_appmgr.env 2>/dev/null | head -n1)
+if [ -n "$BUS" ]; then
+    DBUS_SESSION_BUS_ADDRESS="$BUS" dbus-send --session \
+        --dest=org.bluez.Adapter.Adapter.v2_0_lge1 --type=method_call --print-reply \
+        /lge1 org.bluez.Adapter.Adapter.v2_0.StopListenSPP \
+        string:"4DE17A00-52CB-11E6-BDF4-0800200C9A66" string:"Android Auto" \
+        >> "$LOG" 2>&1 && log "StopListenSPP : annonce AA retiree du Bluetooth"
+else
+    log "StopListenSPP : bus session introuvable, annonce non retiree"
+fi
+
 if [ -f "$AA/keepalive.pid" ]; then
     kill "$(cat "$AA/keepalive.pid" 2>/dev/null)" 2>/dev/null || true
     rm -f "$AA/keepalive.pid"

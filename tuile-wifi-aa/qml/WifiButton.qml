@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // v2 design natif : pilule claire (jour) / grise B4B4B4 (nuit, anti-eblouissement),
 // variante primaire cyan. Utilise uniquement par WifiPage.
-// v3 : + property busy — ruban hachuré animé (rayures diagonales blanc/bleu qui
-//      défilent à l'horizontale) posé au centre du bouton pendant les transitions
-//      de mode (AP en cours de bascule, AA en cours de forçage/arrêt).
+// v3 : + busy — ruban hachuré animé pendant les transitions.
+// v4 : hachurage PLEINE SURFACE (plus un ruban central) + SENS LISIBLE :
+//      busyOn=true -> rayures claires qui défilent (l'état S'ALLUME),
+//      busyOn=false -> rayures sombres (l'état S'ÉTEINT). Le fond de la
+//      zone s'assombrit/éclaircit dans le même sens.
 import QtQuick 2.0
 import "common"
 
@@ -18,13 +20,14 @@ Item {
     property bool night: false
     property bool buttonEnabled: true
     property bool busy: false
+    property bool busyOn: true
     signal clicked()
 
     // pendant une transition (busy) le bouton garde son opacité pleine :
     // le hachurage doit rester visible même si les clics sont bloqués
     opacity: (buttonEnabled || root.busy) ? 1.0 : 0.35
 
-    // effet appuye-relache : leger retrait anime (retour auto au relachement)
+    // effet appuye-relance : leger retrait anime (retour auto au relachement)
     scale: mouse.pressed ? 0.94 : 1.0
     Behavior on scale {
         NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
@@ -41,48 +44,48 @@ Item {
         border.width: 1
     }
 
-    // ruban hachuré animé : bande centrale de 18 px, rayures diagonales
-    // décalées de 12 px par cycle -> défilement horizontal sans couture
-    Item {
+    // hachurage pleine surface : zone verticale complete, leger retrait
+    // horizontal pour rester dans les coques arrondies de la pilule
+    Rectangle {
+        id: hatchZone
         visible: root.busy
-        anchors.fill: parent
+        x: 26
+        y: 0
+        width: parent.width - 52
+        height: parent.height
+        color: root.busyOn ? (root.primary ? "#00B8DE" : "#DDEEF4")
+                           : (root.primary ? "#0080A0" : "#D8DCE0")
+        clip: true
 
-        Rectangle {
-            id: hatchBand
-            x: 10
-            y: (parent.height - 18) / 2
-            width: parent.width - 20
-            height: 18
-            color: root.primary ? "#0083A8" : (root.night ? "#9A9A9A" : "#EDF1F4")
-            clip: true
+        Item {
+            id: hatchStripes
+            y: 0
+            width: hatchZone.width + 24
+            height: hatchZone.height
 
-            Item {
-                id: hatchStripes
-                y: 0
-                width: hatchBand.width + 24
-                height: hatchBand.height
-
-                Row {
-                    anchors.fill: parent
-                    spacing: 6
-                    Repeater {
-                        model: Math.ceil((hatchBand.width + 48) / 12)
-                        Rectangle {
-                            width: 6
-                            height: hatchStripes.height * 1.7
-                            anchors.verticalCenter: parent.verticalCenter
-                            rotation: 24
-                            color: root.primary ? "rgba(255,255,255,0.5)" : "#00A9CE"
-                        }
+            Row {
+                anchors.fill: parent
+                spacing: 6
+                Repeater {
+                    model: Math.ceil((hatchZone.width + 48) / 12)
+                    Rectangle {
+                        width: 6
+                        height: hatchStripes.height * 1.5
+                        anchors.verticalCenter: parent.verticalCenter
+                        rotation: 24
+                        // le sens : clair = ca s'allume, sombre = ca s'eteint
+                        color: root.busyOn
+                               ? (root.primary ? "rgba(255,255,255,0.5)" : "#00A9CE")
+                               : (root.primary ? "rgba(0,50,65,0.45)" : "#5A6570")
                     }
                 }
-                NumberAnimation on x {
-                    running: root.busy
-                    from: 0
-                    to: -12
-                    duration: 320
-                    loops: Animation.Infinite
-                }
+            }
+            NumberAnimation on x {
+                running: root.busy
+                from: 0
+                to: -12
+                duration: 320
+                loops: Animation.Infinite
             }
         }
     }

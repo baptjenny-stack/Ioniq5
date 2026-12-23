@@ -85,6 +85,9 @@ Item {
     property bool aaOn: false
     property bool aaBusy: false
     property bool aaWant: false
+    // Sens de la transition AP (v9) : "on" | "off" — posé au clic, effacé à
+    // la fin confirmée de la bascule. Pilote le hachurage (busyOn) + le libellé.
+    property string apTarget: ""
     // Édition config AP (onglet WiFi, colonne droite) : "ssid" | "psk" | ""
     property string apEdit: ""
     // État du changement AP (appliqué via ap-config 127.0.0.1:8093)
@@ -279,6 +282,8 @@ Item {
         if (dbm >= -79) return root.cWarn
         return root.cErr
     }
+
+    onApplyingChanged: if (!applying) apTarget = ""
 
     function applyStatus(d) {
         mode = d.mode || "off"
@@ -1534,14 +1539,21 @@ Item {
                     y: 190
                     width: 210
                     height: 48
-                    label: root.mode === "carplay" ? "\u00c9teindre l'AP" : "Activer l'AP"
+                    label: root.applying
+                          ? (root.apTarget === "on"
+                             ? "Active l'AP\u2026" : "Arr\u00eate l'AP\u2026")
+                          : (root.mode === "carplay" ? "\u00c9teindre l'AP" : "Activer l'AP")
                     primary: true
                     night: root.pageNight
                     busy: root.applying
+                    busyOn: root.apTarget === "on"
                     buttonEnabled: root.serviceOk
                                    && (!root.applying || root.mode === "carplay")
-                    onClicked: root.post(root.mode === "carplay"
-                                         ? "/mode?value=client" : "/carplay/start")
+                    onClicked: {
+                        root.apTarget = (root.mode === "carplay") ? "off" : "on"
+                        root.post(root.mode === "carplay"
+                                  ? "/mode?value=client" : "/carplay/start")
+                    }
                 }
                 WifiButton {
                     x: 246
@@ -1554,6 +1566,7 @@ Item {
                     primary: true
                     night: root.pageNight
                     busy: root.aaBusy
+                    busyOn: root.aaWant
                     buttonEnabled: root.serviceOk && !root.aaBusy
                     onClicked: root.aaOn ? root.postAaStop() : root.postAa()
                 }
