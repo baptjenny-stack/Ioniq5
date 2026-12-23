@@ -1059,6 +1059,63 @@ Item {
             border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
             border.width: root.replayActive ? 0 : 1
 
+            // v40 : hachurage pleine pilule pendant la lecture du rejeu —
+            // le pattern du WifiButton v5 (contour stadium clippe, rayures
+            // 45 degres qui defilent sans couture) ; sombre sur bleu =
+            // lecture en cours, Stop rejeu pour revenir au direct
+            Canvas {
+                id: rejouerHatch
+                visible: root.replayActive
+                anchors.fill: parent
+                property real phase: 0
+                onPhaseChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onVisibleChanged: requestPaint()
+
+                NumberAnimation on phase {
+                    running: root.replayActive
+                    from: 0
+                    to: 12
+                    duration: 320
+                    loops: Animation.Infinite
+                }
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    var w = width
+                    var h = height
+                    var r = h / 2
+
+                    // clip : le contour exact de la pilule (stadium)
+                    ctx.beginPath()
+                    ctx.moveTo(r, 0)
+                    ctx.lineTo(w - r, 0)
+                    ctx.arc(w - r, r, r, -Math.PI / 2, Math.PI / 2, false)
+                    ctx.lineTo(r, h)
+                    ctx.arc(r, r, r, Math.PI / 2, Math.PI * 1.5, false)
+                    ctx.closePath()
+                    ctx.clip()
+
+                    // fond bleu rejeu + rayures sombres (sens "stop")
+                    ctx.fillStyle = "#07A8DF"
+                    ctx.fillRect(0, 0, w, h)
+                    ctx.strokeStyle = "rgba(0,48,62,0.5)"
+                    ctx.lineWidth = 6
+                    var step = 12
+                    var off = phase % step
+                    ctx.beginPath()
+                    var x = -h - step + off
+                    while (x < w + h) {
+                        ctx.moveTo(x, h + 4)
+                        ctx.lineTo(x + h + 8, -4)
+                        x += step
+                    }
+                    ctx.stroke()
+                }
+            }
+
             QText {
                 anchors.centerIn: parent
                 text: root.sesLoading ? "\u2026"
