@@ -2986,7 +2986,15 @@ static void ses_end_session(const char *why)
 
 static void ses_tick(const stats_input_t *in)
 {
-    bool dc_fresh = in->charging && in->charge_kw_valid;
+    /* v40.1 : une puissance REELLE est exigee a l'ouverture — >= 20 kW,
+     * seuil donne par l'experience du proprietaire (un vrai demarrage DC
+     * tape toujours au-dessus).  Une prise AC leve le bit 0x326 et laisse
+     * passer une 0x30E transitoire a 0.0 kW (fantomes du 22/12, 2-3
+     * echantillons a 0 kW constates).  Les 0.0 kW du taper d'une session
+     * deja ouverte restent legaux (la cloture, elle, regarde la
+     * fraicheur). */
+    bool dc_fresh = in->charging && in->charge_kw_valid &&
+                    in->charge_kw >= 20.0;
     if (in->charge_kw_valid) g_ses_last_kw_mono = in->now_ms;
 
     if (in->charging) {
