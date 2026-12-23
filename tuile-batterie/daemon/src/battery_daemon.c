@@ -3416,6 +3416,21 @@ static void drive_tick(void)
         }
     } else {
         g_drv_armed_ms = 0;
+        /* v39.3 : menage one-shot au boot — un etat disque actif dont le
+         * silence depasse 30 min est un abandon, on marque la cloture
+         * (meme philosophie que le recorder DC ; un silence < 30 min reste
+         * une reprise legitime et n'est pas touche) */
+        static bool drv_cleaned = false;
+        if (!drv_cleaned) {
+            drv_cleaned = true;
+            bool st_active = false;
+            int64_t st_start = 0, st_last = 0;
+            char file[SES_NAME_MAX] = "";
+            if (drv_read_state(&st_active, &st_start, &st_last,
+                               file, sizeof(file)) && st_active &&
+                wall_ms() - st_last > DRV_RESUME_MS)
+                drv_write_state(false, st_start, st_last);
+        }
     }
 
     if (!g_drv_active) return;
