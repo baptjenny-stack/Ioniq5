@@ -8,7 +8,8 @@ RULOG=/rw_data/wifi/rescue-usb.log
 D=""
 i=0
 while [ $i -lt 20 ]; do
-    D=$(ls -d /media/usb/*/ 2>/dev/null | head -1)
+    D=$(ls -d /media/usb/*/*/ 2>/dev/null | head -1)
+    [ -z "$D" ] && D=$(ls -d /media/usb/*/ 2>/dev/null | head -1)
     [ -n "$D" ] && break
     sleep 2
     i=$((i + 1))
