@@ -3403,7 +3403,12 @@ static void drive_tick(void)
             char file[SES_NAME_MAX] = "";
             bool have = drv_read_state(&st_active, &st_start, &st_last,
                                        file, sizeof(file));
+            /* v39.3 garde anti-incoherence : une heure repartie en arriere
+             * (re-sync 4G au boot) rend le silence physiquement absurde —
+             * on abandonne la reprise, nouveau fichier. Cout : une
+             * comparaison d'entiers, une fois par ouverture de session. */
             if (have && st_active && file[0] &&
+                wall_ms() > st_last &&
                 wall_ms() - st_last <= DRV_RESUME_MS)
                 drv_resume_session(now, file, st_start, st_last);
             else
