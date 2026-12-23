@@ -334,6 +334,17 @@ QRootScreen {
                     z: 7
                     onClicked: rebootPage.open()
                 }
+                TetrisTile {
+                    id: tetrisTile1
+                    property var slot: root.firstEmptySlot(4)
+                    visible: slot !== null && slot !== undefined && slot.page === 0
+                    x: menuPage.x + (slot !== null && slot !== undefined && slot.page === 0 ? (slot.index % k_nbrOfColumns) * k_itemWidth : 0)
+                    y: menuPage.y + (slot !== null && slot !== undefined && slot.page === 0 ? Math.floor(slot.index / k_nbrOfColumns) * k_itemHeight : 0)
+                    width: k_itemWidth
+                    height: k_itemHeight
+                    z: 7
+                    onClicked: tetrisOverlay.visible = true
+                }
 
 
 
@@ -423,6 +434,17 @@ QRootScreen {
                     z: 7
                     onClicked: rebootPage.open()
                 }
+                TetrisTile {
+                    id: tetrisTile2
+                    property var slot: root.firstEmptySlot(4)
+                    visible: slot !== null && slot !== undefined && slot.page === 1
+                    x: menuPage2.x + (slot !== null && slot !== undefined && slot.page === 1 ? (slot.index % k_nbrOfColumns) * k_itemWidth : 0)
+                    y: menuPage2.y + (slot !== null && slot !== undefined && slot.page === 1 ? Math.floor(slot.index / k_nbrOfColumns) * k_itemHeight : 0)
+                    width: k_itemWidth
+                    height: k_itemHeight
+                    z: 7
+                    onClicked: tetrisOverlay.visible = true
+                }
 
 
 
@@ -511,6 +533,17 @@ QRootScreen {
                     height: k_itemHeight
                     z: 7
                     onClicked: rebootPage.open()
+                }
+                TetrisTile {
+                    id: tetrisTile3
+                    property var slot: root.firstEmptySlot(4)
+                    visible: slot !== null && slot !== undefined && slot.page === 2
+                    x: menuPage3.x + (slot !== null && slot !== undefined && slot.page === 2 ? (slot.index % k_nbrOfColumns) * k_itemWidth : 0)
+                    y: menuPage3.y + (slot !== null && slot !== undefined && slot.page === 2 ? Math.floor(slot.index / k_nbrOfColumns) * k_itemHeight : 0)
+                    width: k_itemWidth
+                    height: k_itemHeight
+                    z: 7
+                    onClicked: tetrisOverlay.visible = true
                 }
 
 
@@ -816,6 +849,19 @@ QRootScreen {
         height: DEVICE_HEIGHT - ConstantModel.MENU_BAR_Y
         z: 2000
         onGoHome: close()
+    }
+
+    // v42.6 TETRIS : overlay plein ecran, ouvert par TetrisTile (slot 4).
+    // Le bouton Tetris de la carte temperature (v42.3, test) est retire.
+    // Coordonnees internes du jeu calees sur 1920 (mode wide — celui du vehicule).
+    TetrisPanel {
+        id: tetrisOverlay
+        x: 0
+        y: ConstantModel.MENU_BAR_Y
+        width: AppHomeModel.isWideScr ? DEVICE_WIDTH : 1280
+        height: DEVICE_HEIGHT - ConstantModel.MENU_BAR_Y
+        z: 2000
+        visible: false
     }
 
     // TWEAKS_BACK_CLOSE: Home/Back must dismiss the overlay.

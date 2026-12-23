@@ -2115,41 +2115,8 @@ Item {
                 }
             }
 
-            // v42.3 TETRIS (test) : discret dans la ligne de titre, apres le
-            // cluster eclair (x fixe 400 + texte consigne ~740) et avant la
-            // valeur de droite. Ouvre l'overlay plein ecran TetrisPanel ;
-            // ne touche ni au daemon, ni aux sessions, ni aux historiques.
-            Rectangle {
-                id: tetrisButton
-                property bool pressActive: false
-                x: 780; y: 6
-                width: 96; height: 26
-                radius: 13
-                color: tetrisMouse.pressed && pressActive
-                       ? root.btnBgPressed : root.btnBg
-                border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
-                border.width: 1
-                QText {
-                    anchors.centerIn: parent
-                    text: "Tetris"
-                    font.pixelSize: 16; textBold: true
-                    color: "#000000"
-                }
-                MouseArea {
-                    id: tetrisMouse
-                    anchors.fill: parent
-                    onPressed: tetrisButton.pressActive = true
-                    onPositionChanged:
-                        if (!containsMouse) tetrisButton.pressActive = false
-                    onReleased: {
-                        if (tetrisButton.pressActive) {
-                            QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
-                            tetrisOverlay.visible = true
-                        }
-                        tetrisButton.pressActive = false
-                    }
-                }
-            }
+            // (v42.6 : le bouton Tetris quitte la carte temperature —
+            // il devient la tuile Tetris de l'ecran d'accueil, QHMI)
 
             Canvas {
                 id: tempCanvas
@@ -3376,13 +3343,4 @@ Item {
         }
     }
 
-    // v42.3 TETRIS (test) : overlay plein ecran, ouvert par le bouton
-    // Tetris de la carte temperature. Du QML pur : ni daemon, ni HTTP,
-    // ni fichiers. Retour arriere = rm TetrisPanel.qml + ce bloc + le bouton.
-    TetrisPanel {
-        id: tetrisOverlay
-        anchors.fill: parent
-        visible: false
-        z: 999
-    }
 }
