@@ -43,6 +43,7 @@ Item {
         requested = true
         refresh()
         refreshTbt()
+        refreshAa()
     }
     function close() {
         requested = false
@@ -79,6 +80,11 @@ Item {
     property string apSsid: ""
     property int apClients: 0
     property string aaFlash: ""
+    // AA 2 sens (v9) : état réel de la pile (GET /aa), état visé par le
+    // dernier clic, et drapeau de transition (hachurage du bouton)
+    property bool aaOn: false
+    property bool aaBusy: false
+    property bool aaWant: false
     // Édition config AP (onglet WiFi, colonne droite) : "ssid" | "psk" | ""
     property string apEdit: ""
     // État du changement AP (appliqué via ap-config 127.0.0.1:8093)
@@ -400,6 +406,9 @@ Item {
 
     // Forcer AA : pont local aa_btn_daemon (127.0.0.1:8092) -> aa-on.sh
     function postAa() {
+        aaWant = true
+        aaBusy = true
+        aaBusyTimer.restart()
         aaFlash = "AA\u2026"
         var xhr = new XMLHttpRequest()
         xhr.onreadystatechange = function() {
@@ -413,8 +422,53 @@ Item {
             }
             aaFlash = msg
             aaFlashTimer.restart()
+            refreshAa()
         }
         xhr.open("POST", "http://127.0.0.1:8092/aa")
+        xhr.send()
+    }
+
+    // Arr\u00eater AA : pont local aa_btn_daemon (127.0.0.1:8092) -> aa-off.sh.
+    // Coupe la pile AA \u2014 le t\u00e9l\u00e9phone cesse de boucler sur \u00ab connexion
+    // Android Auto en cours \u00bb quand l'AP est \u00e9teint (BT reste libre pour
+    // la musique et les appels).
+    function postAaStop() {
+        aaWant = false
+        aaBusy = true
+        aaBusyTimer.restart()
+        aaFlash = "AA\u2026"
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            var msg = "AA : erreur pont"
+            if (xhr.status === 200 || xhr.status === 202) {
+                try {
+                    var d = JSON.parse(xhr.responseText)
+                    msg = d.already ? "AA d\u00e9j\u00e0 arr\u00eat\u00e9" : "AA : arr\u00eat\u2026"
+                } catch (e) { msg = "AA : erreur pont" }
+            }
+            aaFlash = msg
+            aaFlashTimer.restart()
+            refreshAa()
+        }
+        xhr.open("POST", "http://127.0.0.1:8092/aa/stop")
+        xhr.send()
+    }
+
+    // \u00c9tat r\u00e9el de la pile AA : GET /aa -> {"aa":"on"|"off"} (aa_btn_daemon).
+    // Pilot le bouton 2 sens et lib\u00e8re le hachurage quand l'\u00e9tat vis\u00e9 est atteint.
+    function refreshAa() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) return
+            try {
+                var d = JSON.parse(xhr.responseText)
+                root.aaOn = d.aa === "on"
+                if (root.aaBusy && root.aaOn === root.aaWant) root.aaBusy = false
+            } catch (e) {}
+        }
+        xhr.open("GET", "http://127.0.0.1:8092/aa")
         xhr.send()
     }
 
@@ -909,6 +963,14 @@ Item {
         onTriggered: root.aaFlash = ""
     }
 
+    // Garde-fou du hachurage AA : si l'état visé n'est jamais atteint
+    // (script lent, pile récalcitrante), le bouton redevient cliquable.
+    Timer {
+        id: aaBusyTimer
+        interval: 12000
+        onTriggered: root.aaBusy = false
+    }
+
     Timer {
         id: rbFlashTimer
         interval: 6000
@@ -970,11 +1032,12 @@ Item {
     // Etat TBT : relu en continu quand la tuile est ouverte, pour que la
     // pastille suive les changements faits hors de la tuile (armement auto
     // au boot, stop/start async du daemon qui repond avant la fin reelle).
+    // L'etat AA (2 sens) profite du meme cycle : GET /aa, pas cher.
     Timer {
         interval: 2000
         running: root.visible
         repeat: true
-        onTriggered: root.refreshTbt()
+        onTriggered: { root.refreshTbt(); root.refreshAa() }
     }
 
     // ---- background: the stock themed home background (styleguide §3) ----
@@ -1530,6 +1593,7 @@ Item {
                     label: root.mode === "carplay" ? "\u00c9teindre l'AP" : "Activer l'AP"
                     primary: true
                     night: root.pageNight
+                    busy: root.applying
                     buttonEnabled: root.serviceOk
                                    && (!root.applying || root.mode === "carplay")
                     onClicked: root.post(root.mode === "carplay"
@@ -1540,10 +1604,14 @@ Item {
                     y: 190
                     width: 160
                     height: 48
-                    label: root.aaFlash !== "" ? root.aaFlash : "Forcer AA"
+                    label: root.aaFlash !== ""
+                          ? root.aaFlash
+                          : (root.aaOn ? "Arr\u00eater AA" : "Forcer AA")
+                    primary: true
                     night: root.pageNight
-                    buttonEnabled: root.serviceOk
-                    onClicked: root.postAa()
+                    busy: root.aaBusy
+                    buttonEnabled: root.serviceOk && !root.aaBusy
+                    onClicked: root.aaOn ? root.postAaStop() : root.postAa()
                 }
                 QText {
                     x: 24

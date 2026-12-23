@@ -1,8 +1,14 @@
 /*
  * aa_btn_daemon - pont HTTP local entre la tuile WiFi et la pile AA.
- * POST /aa   : lance /rw_data/aa/bin/aa-on.sh detache (si la pile AA ne tourne
- *              pas deja, detectee via bridge.pid / aa_relay.pid)
- * GET /health: {"ok":true}
+ * POST /aa      : lance /rw_data/aa/bin/aa-on.sh detache (si la pile AA ne tourne
+ *                pas deja, detectee via bridge.pid / aa_relay.pid)
+ * POST /aa/stop : lance /rw_data/aa/bin/aa-off.sh detache (si la pile tourne)
+ *                — coupe l'annonce AA : le telephone cesse de boucler sur
+ *                « connexion Android Auto en cours » quand l'AP est eteint
+ *                (le BT reste libre pour musique/appels). Anti-spam 3 s.
+ * GET  /aa      : {"ok":true,"aa":"on"|"off"} — etat reel de la pile, pour le
+ *                bouton 2 sens de la tuile (forcer <-> arreter)
+ * GET  /health  : {"ok":true}
  * Ecoute UNIQUEMENT 127.0.0.1:8092 (jamais joignable hors de la voiture).
  * Journal : /rw_data/aa/aa_btn.log
  */
@@ -26,6 +32,9 @@
 #ifndef AA_ON_PATH
 #define AA_ON_PATH   "/rw_data/aa/bin/aa-on.sh"
 #endif
+#ifndef AA_OFF_PATH
+#define AA_OFF_PATH  "/rw_data/aa/bin/aa-off.sh"
+#endif
 #ifndef AA_BTN_LOG
 #define AA_BTN_LOG   "/rw_data/aa/aa_btn.log"
 #endif
@@ -35,8 +44,23 @@
 #ifndef AA_RELAY_PID
 #define AA_RELAY_PID  "/rw_data/aa/aa_relay.pid"
 #endif
+#ifndef ROLLBACK_PATH
+#define ROLLBACK_PATH "/rw_data/fastboot-backup/rollback.sh"
+#endif
+#ifndef ROLLBACK_DONE
+#define ROLLBACK_DONE "/rw_data/fastboot-backup/.complete"
+#endif
+#ifndef REBOOT_CMD
+#define REBOOT_CMD    "/sbin/reboot"
+#endif
+#ifndef TBT_SCRIPT
+#define TBT_SCRIPT    "/rw_data/ndg/tooling/modules/aa-cluster-tbt/tbt-btn.sh"
+#endif
 
 static volatile sig_atomic_t g_stop = 0;
+static time_t g_last_rb = 0;
+static time_t g_last_tbt = 0;
+static time_t g_last_aa = 0;
 
 static void on_signal(int sig)
 {
@@ -155,6 +179,10 @@ int main(void)
 
         if (!strcmp(method, "GET") && !strcmp(path, "/health")) {
             reply(fd, 200, "OK", "{\"ok\":true}\n");
+        } else if (!strcmp(method, "GET") && !strcmp(path, "/aa")) {
+            int on = pid_alive(AA_BRIDGE_PID) || pid_alive(AA_RELAY_PID);
+            reply(fd, 200, "OK", on ? "{\"ok\":true,\"aa\":\"on\"}\n"
+                                    : "{\"ok\":true,\"aa\":\"off\"}\n");
         } else if (!strcmp(method, "POST") && !strcmp(path, "/aa")) {
             if (pid_alive(AA_BRIDGE_PID) || pid_alive(AA_RELAY_PID)) {
                 logmsg("POST /aa : pile AA deja active, no-op");
@@ -181,6 +209,143 @@ int main(void)
                 }
                 logmsg("POST /aa : lancement %s (pid %d)", AA_ON_PATH, (int)p);
                 reply(fd, 202, "Accepted", "{\"ok\":true,\"queued\":true}\n");
+            }
+        } else if (!strcmp(method, "POST") && !strcmp(path, "/aa/stop")) {
+            time_t now = time(NULL);
+            if (now - g_last_aa < 3) {
+                logmsg("POST /aa/stop : deja lance il y a %ds, no-op", (int)(now - g_last_aa));
+                reply(fd, 200, "OK", "{\"ok\":true,\"already\":true}\n");
+            } else if (!pid_alive(AA_BRIDGE_PID) && !pid_alive(AA_RELAY_PID)) {
+                logmsg("POST /aa/stop : pile AA deja arretee, no-op");
+                reply(fd, 200, "OK", "{\"ok\":true,\"already\":true}\n");
+            } else if (access(AA_OFF_PATH, X_OK) != 0) {
+                logmsg("POST /aa/stop : %s absent ou non executable", AA_OFF_PATH);
+                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"aa-off.sh absent\"}\n");
+            } else {
+                g_last_aa = now;
+                pid_t p = fork();
+                if (p == 0) {
+                    setsid();
+                    int dn = open("/dev/null", O_RDWR);
+                    if (dn >= 0) {
+                        dup2(dn, 0);
+                        dup2(dn, 1);
+                        dup2(dn, 2);
+                        if (dn > 2)
+                            close(dn);
+                    }
+                    execl("/bin/sh", "sh", "-c",
+                          "exec " AA_OFF_PATH " >> " AA_BTN_LOG " 2>&1",
+                          (char *)0);
+                    _exit(127);
+                }
+                logmsg("POST /aa/stop : lancement %s (pid %d)", AA_OFF_PATH, (int)p);
+                reply(fd, 202, "Accepted", "{\"ok\":true,\"queued\":true}\n");
+            }
+        } else if (!strcmp(method, "POST") && !strcmp(path, "/rollback")) {
+            time_t now = time(NULL);
+            if (now - g_last_rb < 30) {
+                logmsg("POST /rollback : deja lance il y a %ds, no-op", (int)(now - g_last_rb));
+                reply(fd, 200, "OK", "{\"ok\":true,\"already\":true}\n");
+            } else if (access(ROLLBACK_DONE, F_OK) != 0) {
+                logmsg("POST /rollback : pas de backup SBRIGATI (%s absent)", ROLLBACK_DONE);
+                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"pas de backup\"}\n");
+            } else if (access(ROLLBACK_PATH, X_OK) != 0) {
+                logmsg("POST /rollback : %s absent ou non executable", ROLLBACK_PATH);
+                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"rollback.sh absent\"}\n");
+            } else {
+                g_last_rb = now;
+                pid_t p = fork();
+                if (p == 0) {
+                    setsid();
+                    int dn = open("/dev/null", O_RDWR);
+                    if (dn >= 0) {
+                        dup2(dn, 0);
+                        dup2(dn, 1);
+                        dup2(dn, 2);
+                        if (dn > 2)
+                            close(dn);
+                    }
+                    execl("/bin/sh", "sh", "-c",
+                          ROLLBACK_PATH " >> " AA_BTN_LOG " 2>&1; sleep 3; sync; exec " REBOOT_CMD,
+                          (char *)0);
+                    _exit(127);
+                }
+                logmsg("POST /rollback : lancement %s (pid %d), reboot ensuite", ROLLBACK_PATH, (int)p);
+                reply(fd, 202, "Accepted", "{\"ok\":true,\"rollback\":true}\n");
+            }
+        } else if (!strcmp(method, "GET") && !strcmp(path, "/tbt")) {
+            /* status : 1 ligne JSON produite par tbt-btn.sh status */
+            int pfd[2];
+            if (pipe(pfd) != 0) {
+                logmsg("GET /tbt : pipe: %s", strerror(errno));
+                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"pipe\"}\n");
+            } else {
+                pid_t p = fork();
+                if (p == 0) {
+                    close(pfd[0]);
+                    dup2(pfd[1], 1);
+                    dup2(pfd[1], 2);
+                    close(pfd[1]);
+                    int dn = open("/dev/null", O_RDWR);
+                    if (dn >= 0) {
+                        dup2(dn, 0);
+                        if (dn > 2)
+                            close(dn);
+                    }
+                    execl("/bin/sh", "sh", "-c",
+                          "exec " TBT_SCRIPT " status", (char *)0);
+                    _exit(127);
+                }
+                close(pfd[1]);
+                char out[1024];
+                size_t off = 0;
+                ssize_t n;
+                while (off < sizeof(out) - 1 &&
+                       (n = read(pfd[0], out + off, sizeof(out) - 1 - off)) > 0)
+                    off += (size_t)n;
+                close(pfd[0]);
+                while (off > 0 && (out[off - 1] == '\n' || out[off - 1] == '\r'))
+                    out[--off] = '\0';
+                out[off] = '\0';
+                if (off == 0)
+                    reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"status\"}\n");
+                else
+                    reply(fd, 200, "OK", out);
+            }
+        } else if (!strcmp(method, "POST") &&
+                   (!strcmp(path, "/tbt/start") || !strcmp(path, "/tbt/stop"))) {
+            const char *act = strcmp(path, "/tbt/start") == 0 ? "start" : "stop";
+            time_t now = time(NULL);
+            if (now - g_last_tbt < 5) {
+                logmsg("POST /tbt/%s : deja lance il y a %ds, no-op", act, (int)(now - g_last_tbt));
+                reply(fd, 200, "OK", "{\"ok\":true,\"already\":true}\n");
+            } else if (access(TBT_SCRIPT, R_OK) != 0) {
+                logmsg("POST /tbt/%s : %s absent", act, TBT_SCRIPT);
+                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"tbt-btn.sh absent\"}\n");
+            } else {
+                g_last_tbt = now;
+                pid_t p = fork();
+                if (p == 0) {
+                    setsid();
+                    int dn = open("/dev/null", O_RDWR);
+                    if (dn >= 0) {
+                        dup2(dn, 0);
+                        dup2(dn, 1);
+                        dup2(dn, 2);
+                        if (dn > 2)
+                            close(dn);
+                    }
+                    char cmd[512];
+                    snprintf(cmd, sizeof(cmd),
+                             "exec " TBT_SCRIPT " %s >> " AA_BTN_LOG " 2>&1", act);
+                    execl("/bin/sh", "sh", "-c", cmd, (char *)0);
+                    _exit(127);
+                }
+                logmsg("POST /tbt/%s : lancement " TBT_SCRIPT " (pid %d)", act, (int)p);
+                char body[64];
+                snprintf(body, sizeof(body), "{\"ok\":true,\"tbt\":\"%s\"}\n", act);
+                reply(fd, 202, "Accepted", body);
             }
         } else {
             reply(fd, 404, "Not Found", "{\"ok\":false,\"error\":\"not found\"}\n");
