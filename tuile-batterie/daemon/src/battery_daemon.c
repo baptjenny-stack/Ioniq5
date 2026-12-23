@@ -570,7 +570,7 @@ static int can_open(const char *iface, bool filtered)
         return -1;
     }
 
-    struct can_filter filter[13];
+    struct can_filter filter[12];
     filter[0].can_id = ID_BATT_COND; filter[0].can_mask = CAN_SFF_MASK;
     filter[1].can_id = ID_SOC;       filter[1].can_mask = CAN_SFF_MASK;
     filter[2].can_id = ID_PRECOND;   filter[2].can_mask = CAN_SFF_MASK;
@@ -581,10 +581,13 @@ static int can_open(const char *iface, bool filtered)
     filter[7].can_id = ID_CHARGE;    filter[7].can_mask = CAN_SFF_MASK;
     filter[8].can_id = ID_CHARGEDOOR;filter[8].can_mask = CAN_SFF_MASK;
     filter[9].can_id = ID_CHARGE_POWER; filter[9].can_mask = CAN_SFF_MASK;
-    /* v39 journal de bord */
+    /* v39 journal de bord : vitesse et traction — sur can1 en vrai
+     * (v39.1, mesure a bord), laisses ici aussi : sans effet si la trame
+     * n'y passe pas.  v39.2 : ID_OUT_TEMP RETIRE du filtre — le 0x226 de
+     * cette voiture est une copie homonyme (51 C lus a 11 C reels,
+     * mesure 23/12) ; la T ext reste poussee par la page (POST /env). */
     filter[10].can_id = ID_SPEED;    filter[10].can_mask = CAN_SFF_MASK;
     filter[11].can_id = ID_DRIVE_PWR;filter[11].can_mask = CAN_SFF_MASK;
-    filter[12].can_id = ID_OUT_TEMP; filter[12].can_mask = CAN_SFF_MASK;
     if (filtered &&
         setsockopt(fd, SOL_CAN_RAW, CAN_RAW_FILTER, filter, sizeof(filter)) < 0) {
         perror("setsockopt(CAN_RAW_FILTER)");
@@ -3838,12 +3841,14 @@ static void drive_status_json(char *buf, size_t sz)
     /* v39.1 : memes fenetres elargies que drive_tick */
     bool speed_fresh = g_speed_valid && now - g_speed_ms <= 15000;
     bool kw_fresh = g_drive_kw_valid && now - g_drive_kw_ms <= 10000;
+    /* v39.2 : rel etait affiche en ms sous le nom t_rel_s — en secondes
+     * comme le CSV */
     snprintf(buf, sz,
              "{\"active\":%s,\"t_rel_s\":%lld,\"kw\":%.1f,\"kw_valid\":%s,"
              "\"speed_kph\":%.1f,\"speed_valid\":%s,\"dist_km\":%.2f,"
              "\"energy_kwh\":%.2f,\"park\":%s}",
              g_drv_active ? "true" : "false",
-             (long long)rel,
+             (long long)(rel / 1000),
              kw_fresh ? g_drive_kw : 0.0, kw_fresh ? "true" : "false",
              speed_fresh ? g_speed_kph : 0.0,
              speed_fresh ? "true" : "false",
@@ -3877,7 +3882,9 @@ static void http_reply_raw(int fd, int code, const char *body, size_t len)
 
 static bool ses_valid_name(const char *f)
 {
-    if (!f || strncmp(f, "session_", 8) != 0) return false;
+    /* v39.2 : plus d'exigence de prefixe ici (les fichiers drive_ etaient
+     * rejetes) — le tri session_/drive_ se fait aux sites d'appel */
+    if (!f || !*f) return false;
     if (strstr(f, "/") || strstr(f, "..")) return false;
     size_t n = strlen(f);
     if (n < 12 || n >= SES_NAME_MAX || strcmp(f + n - 4, ".csv") != 0) return false;
@@ -3990,6 +3997,8 @@ static int ses_list_names(char names[][SES_NAME_MAX], int max)
     int n = 0;
     struct dirent *de;
     while ((de = readdir(dp)) != NULL) {
+        /* v39.2 : listing charge uniquement (les drive_ vivent ici aussi) */
+        if (strncmp(de->d_name, "session_", 8) != 0) continue;
         if (!ses_valid_name(de->d_name)) continue;
         if (n < max) {
             snprintf(names[n], SES_NAME_MAX, "%.95s", de->d_name);
@@ -4053,7 +4062,10 @@ static void ses_history_reply(int fd, const char *want_file)
 {
     char name[SES_NAME_MAX] = "";
     if (want_file) {
-        if (!ses_valid_name(want_file)) {
+        /* v39.2 : ce endpoint ne sert que des fichiers session_ (les
+         * trajets passent par /drivehistory) */
+        if (!ses_valid_name(want_file) ||
+            strncmp(want_file, "session_", 8) != 0) {
             http_reply_raw(fd, 400,
                            "{\"ok\":false,\"error\":\"bad session file\"}\n",
                            strlen("{\"ok\":false,\"error\":\"bad session "
