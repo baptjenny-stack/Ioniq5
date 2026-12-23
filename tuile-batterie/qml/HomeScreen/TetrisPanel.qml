@@ -288,7 +288,13 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         visible: panel.over
-        color: "rgba(10,14,18,0.86)"
+        // v42.3.1 : Qt.rgba() en BINDING — une chaine "rgba(...)" literal est
+        // refusee par le compilateur QML strict sur une propriete color
+        // (« Invalid property assignment: color expected », ligne 291) ;
+        // l'echec de compilation de TetrisPanel tuait BatteriePage ET LA PAGE
+        // PRINCIPALE ENTIERE (ecran noir, map/nav/media intactes) —
+        // reproduit et verifie sur moteur QML local le 23/12
+        color: Qt.rgba(10/255.0, 14/255.0, 18/255.0, 0.86)
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             y: 260
