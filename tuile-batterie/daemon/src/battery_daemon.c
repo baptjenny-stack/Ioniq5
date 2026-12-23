@@ -3525,7 +3525,9 @@ static void drv_scan_line(const char *line, drv_scan_t *s)
     s->samples++;
     if (t > s->last_rel) s->last_rel = (int64_t)t;
     if (kw > s->kw_max) s->kw_max = kw;
-    if (s->kw_min < 0 && kw < 0) s->kw_min = kw;
+    /* v39.3 : suivi du regen le plus profond (l'ancienne condition,
+     * kw_min < 0 requis avant de mettre a jour, ne se declenchait jamais) */
+    if (kw < 0 && kw < s->kw_min) s->kw_min = kw;
     if (kph > s->kph_max) s->kph_max = kph;
     if (soc >= 0) {
         if (s->soc_first < 0) s->soc_first = soc;
@@ -3543,7 +3545,9 @@ static void drv_scan_line(const char *line, drv_scan_t *s)
             else if (kph >= 0)
                 s->dist_km += kph * dt_h;
             if (kph >= DRV_ROLL_KPH && s->prev_kph >= DRV_ROLL_KPH)
-                s->rolling_s += (t - s->prev_t) * 3600.0;
+                /* v39.3 : t est deja en secondes (pas d'heure->3600) —
+                 * l'ancien x3600 affichait des siecles de roulage */
+                s->rolling_s += (t - s->prev_t);
         }
     }
     s->prev_t = t;
