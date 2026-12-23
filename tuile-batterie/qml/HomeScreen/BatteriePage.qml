@@ -295,6 +295,10 @@ Item {
     // /drivehistory), 2e colonne du menu Rejouer a droite de la recharge
     property var driveMenuItems: []
     property bool driveLoading: false
+    // v40 : etat du bloc "drive" du /status (poll 2 s) — bouton session
+    // manuelle
+    property bool driveActive: false
+    property bool driveManual: false
 
     function fmtSessionDate(ms) {
         if (!ms || ms <= 0) return ""
@@ -409,6 +413,15 @@ Item {
             } catch (e) {}
         }
         xhr.open("GET", "http://127.0.0.1:8088/drivehistory?file=" + file)
+        xhr.send()
+    }
+    // v40 : session de route manuelle (bouton de la barre de titre) —
+    // la reponse reelle arrive par le poll /status (2 s), pas d'etat optimiste
+    function driveManualToggle() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {}
+        xhr.open("POST", "http://127.0.0.1:8088/drive/" +
+                 (root.driveManual ? "stop" : "start"))
         xhr.send()
     }
     function stopReplay() {
@@ -642,6 +655,9 @@ Item {
     }
     function phApplyStatus(d) {
         phHeaterState = (typeof d.state === "string") ? d.state : "idle"
+        // v40 : etat du journal de bord (bloc drive du /status)
+        root.driveActive = (d.drive && d.drive.active === true)
+        root.driveManual = (d.drive && d.drive.manual === true)
         phDaemonReady = d.ready === true
         phBattValid = d.batt_valid === true
         phBattMin = (typeof d.batt_min_c === "number") ? d.batt_min_c : 0
@@ -1095,6 +1111,65 @@ Item {
             MouseArea { anchors.fill: parent }
         }
 
+        // ---- v40 bouton session de route manuelle --------------------------
+        // a droite de la zone Historique/chip, a gauche du titre ; visible
+        // aussi pendant un rejeu (la chip ne peut pas l'atteindre). Une
+        // session manuelle ignore la fermeture sur P et le filtre
+        // manoeuvres : c'est le conducteur qui l'arrete.
+        Rectangle {
+            id: driveButton
+            property bool pressActive: false
+            readonly property bool buttonEnabled: root.serviceOk
+                                                  && (!root.driveActive
+                                                      || root.driveManual)
+            anchors.right: parent.right
+            anchors.rightMargin: 210
+            y: 22
+            width: 200
+            height: 46
+            radius: 23
+            color: {
+                if (!buttonEnabled)
+                    return root.btnBgDisabled
+                if (root.driveManual)
+                    return driveMouse.pressed && pressActive
+                           ? "#068FC0" : "#07A8DF"
+                return driveMouse.pressed && pressActive
+                       ? root.btnBgPressed : root.btnBg
+            }
+            border.color: root.driveManual
+                          ? "transparent"
+                          : ConstantModel.GENERAL_COLOR_FOCUS_GREY
+            border.width: root.driveManual ? 0 : 1
+
+            QText {
+                anchors.centerIn: parent
+                text: root.driveManual ? "Arr\u00eater route"
+                                       : (root.driveActive ? "Route en cours"
+                                                           : "Session route")
+                font.pixelSize: ConstantModel.FONT_SIZE_24
+                textBold: true
+                color: !driveButton.buttonEnabled ? "#5F747D"
+                       : (root.driveManual ? "#FFFFFF" : "#000000")
+            }
+
+            MouseArea {
+                id: driveMouse
+                anchors.fill: parent
+                enabled: driveButton.buttonEnabled
+                onPressed: driveButton.pressActive = true
+                onPositionChanged:
+                    if (!containsMouse) driveButton.pressActive = false
+                onReleased: {
+                    if (driveButton.pressActive) {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        root.driveManualToggle()
+                    }
+                    driveButton.pressActive = false
+                }
+            }
+        }
+
         // ---- v31 menu deroulant des sessions (sous le bouton) ------------
         // 10 sessions max (rotation cote daemon), la plus recente d'abord
         // v39 : 2 colonnes — recharge a gauche, ROUTE a droite (journal
@@ -1193,6 +1268,7 @@ Item {
                             x: 14; width: 130; anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
                                   + (it && it.active ? "  (en cours)" : "")
+                                  + (it && it.manual ? "  (manuelle)" : "")
                             elide: Text.ElideRight
                             font.pixelSize: 15; color: "#333C44"
                         }

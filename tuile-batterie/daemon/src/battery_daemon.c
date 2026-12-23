@@ -3110,6 +3110,7 @@ static void ses_clear(void)
 #define DRV_ROLL_KPH    5.0     /* seuil "temps roulant" */
 
 static int g_drv_fd = -1;
+static bool g_drv_manual = false;   /* v40 : session ouverte par le bouton */
 static char g_drv_file[SES_NAME_MAX] = "";
 static bool g_drv_active = false;
 static bool g_drv_capped = false;
@@ -3144,6 +3145,7 @@ typedef struct {
     double dist_km;
     double energy_kwh;
     double rolling_s;
+    bool manual;          /* v40 : en-tete manual=1 */
     double prev_t;
     double prev_kw;
     double prev_kph;
@@ -3271,7 +3273,7 @@ static void drv_reset_integrator(void)
     g_drv_prev_kph = 0.0;
 }
 
-static void drv_new_session(int64_t now_mono)
+static void drv_new_session(int64_t now_mono, bool manual)
 {
     char dir[512];
     ses_dir_path(dir, sizeof(dir));
@@ -3293,6 +3295,7 @@ static void drv_new_session(int64_t now_mono)
     }
     g_drv_fd = fd;
     g_drv_active = true;
+    g_drv_manual = manual;
     g_drv_capped = false;
     g_drv_start_wall = wall_ms();
     g_drv_last_wall = g_drv_start_wall;
@@ -3302,16 +3305,18 @@ static void drv_new_session(int64_t now_mono)
     g_drv_energy_kwh = 0.0;
     g_drv_rolling_s = 0.0;
     drv_reset_integrator();
-    char hdr[192];
+    char hdr[200];
     snprintf(hdr, sizeof(hdr),
-             "# battmon-drive v1 start_epoch_ms=%lld "
+             "# battmon-drive v1 start_epoch_ms=%lld %s"
              "fields=t_rel_s,soc_pct,kw_drive,speed_kph,batt_min_c,"
              "out_temp_c,gear\n",
-             (long long)g_drv_start_wall);
+             (long long)g_drv_start_wall,
+             manual ? "manual=1 " : "");
     (void)drv_append_line(hdr);
     drv_write_state(true, g_drv_start_wall, g_drv_last_wall);
-    fprintf(stderr, "battery_daemon: drive session started %s (start %lld)\n",
-            g_drv_file, (long long)g_drv_start_wall);
+    fprintf(stderr, "battery_daemon: drive session started %s%s (start %lld)\n",
+            g_drv_file, manual ? " (manual)" : "",
+            (long long)g_drv_start_wall);
     fflush(stderr);
     drv_prune();
 }
@@ -3323,11 +3328,13 @@ static void drv_resume_session(int64_t now_mono, const char *file,
     drv_file_path(file, path, sizeof(path));
     int fd = open(path, O_WRONLY | O_APPEND | O_CLOEXEC);
     if (fd < 0) {
-        drv_new_session(now_mono);
+        drv_new_session(now_mono, false);
         return;
     }
     g_drv_fd = fd;
     g_drv_active = true;
+    g_drv_manual = false;   /* reprise = session auto (l'intention manuelle
+                             * ne survit pas au contact) */
     snprintf(g_drv_file, sizeof(g_drv_file), "%s", file);
     g_drv_start_wall = st_start;
     g_drv_last_wall = st_last;
@@ -3354,7 +3361,9 @@ static void drv_resume_session(int64_t now_mono, const char *file,
 
 static void drv_end_session(const char *why)
 {
-    bool manoeuvre = g_drv_active && g_drv_dist_km < 0.2 &&
+    /* v40 : une session manuelle est l'intention explicite du conducteur —
+     * jamais ecartee comme manoeuvre */
+    bool manoeuvre = g_drv_active && !g_drv_manual && g_drv_dist_km < 0.2 &&
                      (wall_ms() - g_drv_start_wall) < 300000;
     char file[SES_NAME_MAX];
     snprintf(file, sizeof(file), "%s", g_drv_file);
@@ -3364,6 +3373,7 @@ static void drv_end_session(const char *why)
         g_drv_fd = -1;
     }
     g_drv_active = false;
+    g_drv_manual = false;
     drv_write_state(false, g_drv_start_wall, g_drv_last_wall);
     if (manoeuvre) {
         char path[640];
@@ -3412,7 +3422,7 @@ static void drive_tick(void)
                 wall_ms() - st_last <= DRV_RESUME_MS)
                 drv_resume_session(now, file, st_start, st_last);
             else
-                drv_new_session(now);
+                drv_new_session(now, false);
         }
     } else {
         g_drv_armed_ms = 0;
@@ -3442,8 +3452,10 @@ static void drive_tick(void)
         drv_end_session("closed (signals stale)");
         return;
     }
-    /* arret prolonge en P : fin du trajet (une pause < 2 min reste dedans) */
-    if (gear_fresh && g_park) {
+    /* arret prolonge en P : fin du trajet (une pause < 2 min reste dedans).
+     * v40 : une session manuelle ne se ferme PAS sur P — c'est le
+     * conducteur qui l'arrete (bouton), le bus mort ou le contact. */
+    if (gear_fresh && g_park && !g_drv_manual) {
         if (g_drv_park_ms == 0) g_drv_park_ms = now;
         if (now - g_drv_park_ms >= DRV_P_END_MS) {
             drv_end_session("ended (parked)");
@@ -3537,6 +3549,8 @@ static void drv_scan_line(const char *line, drv_scan_t *s)
         long long hs = 0;
         if (sscanf(line, "# battmon-drive v%*d start_epoch_ms=%lld", &hs) == 1)
             s->start = hs;
+        /* v40 : session manuelle (marquee dans l'en-tete par le bouton) */
+        if (strstr(line, "manual=1")) s->manual = true;
         return;
     }
     double t = -1, soc = -1, kw = -1, kph = -1;
@@ -3657,7 +3671,7 @@ static void drv_sessions_reply(int fd)
         double avg = s.last_rel > 0
                      ? s.dist_km / ((double)s.last_rel / 3600.0) : -1;
         int n3 = snprintf(out + off, sizeof(out) - off,
-                          "%s{\"file\":\"%s\",\"active\":%s,"
+                          "%s{\"file\":\"%s\",\"active\":%s,\"manual\":%s,"
                           "\"start_epoch_ms\":%lld,\"duration_s\":%lld,"
                           "\"samples\":%d,\"dist_km\":%.2f,"
                           "\"energy_kwh\":%.2f,\"avg_kph\":%.1f,"
@@ -3666,6 +3680,7 @@ static void drv_sessions_reply(int fd)
                           "\"soc_start\":%.1f,\"soc_end\":%.1f}",
                           emitted ? "," : "", names[i],
                           active ? "true" : "false",
+                          s.manual ? "true" : "false",
                           (long long)s.start, (long long)s.last_rel,
                           s.samples, s.dist_km, s.energy_kwh, avg,
                           s.rolling_s, s.kw_max, s.kw_min, s.kph_max,
@@ -3868,10 +3883,12 @@ static void drive_status_json(char *buf, size_t sz)
     /* v39.2 : rel etait affiche en ms sous le nom t_rel_s — en secondes
      * comme le CSV */
     snprintf(buf, sz,
-             "{\"active\":%s,\"t_rel_s\":%lld,\"kw\":%.1f,\"kw_valid\":%s,"
+             "{\"active\":%s,\"manual\":%s,\"t_rel_s\":%lld,"
+             "\"kw\":%.1f,\"kw_valid\":%s,"
              "\"speed_kph\":%.1f,\"speed_valid\":%s,\"dist_km\":%.2f,"
              "\"energy_kwh\":%.2f,\"park\":%s}",
              g_drv_active ? "true" : "false",
+             g_drv_manual ? "true" : "false",
              (long long)(rel / 1000),
              kw_fresh ? g_drive_kw : 0.0, kw_fresh ? "true" : "false",
              speed_fresh ? g_speed_kph : 0.0,
@@ -4357,6 +4374,27 @@ static void http_handle(int fd)
         g_env_ms = now_ms();
         stats_set_env(ac, av, hw, hv, g_env_ms);
         snprintf(body, sizeof(body), "{\"ok\":true}\n");
+    } else if (!strcmp(method, "POST") && !strcmp(path, "/drive/start")) {
+        /* v40 : session de route manuelle (bouton de la page) — ouvre tout
+         * de suite ; close rules assouplies : ni le P ni le filtre
+         * manoeuvres ne la ferment, c'est le conducteur qui decide */
+        if (g_drv_active) {
+            snprintf(body, sizeof(body),
+                     "{\"ok\":false,\"error\":\"already active\"}\n");
+        } else {
+            drv_new_session(now_ms(), true);
+            snprintf(body, sizeof(body),
+                     "{\"ok\":true,\"manual\":true,\"file\":\"%s\"}\n",
+                     g_drv_file);
+        }
+    } else if (!strcmp(method, "POST") && !strcmp(path, "/drive/stop")) {
+        if (!g_drv_active) {
+            snprintf(body, sizeof(body),
+                     "{\"ok\":false,\"error\":\"no active session\"}\n");
+        } else {
+            drv_end_session("stopped by user");
+            snprintf(body, sizeof(body), "{\"ok\":true}\n");
+        }
     } else if (!strcmp(method, "POST") && !strcmp(path, "/stats/export")) {
         if (g_stats_export_pid > 0) {
             snprintf(body, sizeof(body),
