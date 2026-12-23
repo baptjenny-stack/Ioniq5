@@ -425,6 +425,26 @@ Item {
         xhr.open("GET", "http://127.0.0.1:8088/drivehistory?file=" + file)
         xhr.send()
     }
+    // v42 : suppression manuelle d'un log (la croix du menu rejeu) — le
+    // daemon archive le fichier en backup/ (reversible) et refuse (409)
+    // sur une session active ; la liste se rafraichit apres la reponse
+    property string delPendingFile: ""
+    property int delAnchorX: 0
+    property int delAnchorY: 0
+    function deleteSessionFile(file) {
+        if (!file) { delPendingFile = ""; return }
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            delPendingFile = ""
+            if (xhr.status === 200) {
+                sesFetchList()
+                driveFetchList()
+            }
+        }
+        xhr.open("POST", "http://127.0.0.1:8088/session/delete?file=" + file)
+        xhr.send()
+    }
     // v40 : session de route manuelle (bouton de la barre de titre) —
     // la reponse reelle arrive par le poll /status (2 s), pas d'etat optimiste
     // v41 : spec proprietaire — UN appui tue la session route en cours a
@@ -1252,7 +1272,9 @@ Item {
             visible: root.sesMenuOpen
             x: 350
             y: 78
-            width: 920
+            // v42 : 920 -> 1000 — la place de la croix de suppression par
+            // ligne sans ecraser les textes
+            width: 1000
             height: Math.max(root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length,
                              root.driveMenuItems.length > 10 ? 10 : root.driveMenuItems.length) * 36 + 28
             radius: 12
@@ -1267,17 +1289,17 @@ Item {
                 font.pixelSize: 12; textBold: true; color: "#5F747D"
             }
             QText {
-                x: 478; y: 5
+                x: 518; y: 5
                 text: "Route"
                 font.pixelSize: 12; textBold: true; color: "#5F747D"
             }
             Rectangle {
-                x: 460; y: 6; width: 1; height: parent.height - 12
+                x: 500; y: 6; width: 1; height: parent.height - 12
                 color: root.pageNight ? "#8A949E" : "#E1E5E9"
             }
 
             Column {
-                x: 4; y: 24; width: 452
+                x: 4; y: 24; width: 492
                 Repeater {
                     model: root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length
                     Item {
@@ -1288,9 +1310,14 @@ Item {
                             color: sesRowMouse.pressed ? "#E0F2FC" : "transparent"
                         }
                         QText {
-                            x: 14; anchors.verticalCenter: parent.verticalCenter
+                            // v42 : largeur bornee + elide (place pour la
+                            // croix) ; large, sans elide, sur les lignes
+                            // actives (pas de SOC au centre)
+                            x: 14; width: it && it.active ? 380 : 160
+                            elide: Text.ElideRight
+                            anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
-                                  + (it && it.active ? "  (en cours)" : "")
+                                  + (it && it.active ? " (en cours)" : "")
                             font.pixelSize: 15; color: "#333C44"
                         }
                         // v35 : SOC depart -> fin, au centre de la ligne
@@ -1302,10 +1329,10 @@ Item {
                             font.pixelSize: 15; color: "#333C44"
                         }
                         QText {
-                            anchors.right: parent.right; anchors.rightMargin: 14
+                            anchors.right: parent.right; anchors.rightMargin: 34
                             anchors.verticalCenter: parent.verticalCenter
                             text: it ? (BattMon.fmtDur(it.duration_s / 60.0)
-                                        + "  \u00b7  "
+                                        + " \u00b7 "
                                         + (it.kw_max > 0 ? Math.round(it.kw_max) + " kW" : "--"))
                                      : ""
                             font.pixelSize: 15; color: "#333C44"
@@ -1313,6 +1340,38 @@ Item {
                         MouseArea {
                             id: sesRowMouse; anchors.fill: parent
                             onClicked: if (it) root.loadReplay(it.file)
+                        }
+                        // v42 : croix de suppression — carre bleu, jamais
+                        // sur une ligne active (le daemon refuserait 409)
+                        Rectangle {
+                            visible: it && !it.active
+                            anchors.right: parent.right; anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 22; height: 22; radius: 5
+                            color: delCrossMouseC.pressed ? "#068FC0" : "#07A8DF"
+                            Canvas {
+                                anchors.fill: parent
+                                Component.onCompleted: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.clearRect(0, 0, width, height)
+                                    ctx.strokeStyle = "#FFFFFF"
+                                    ctx.lineWidth = 2
+                                    ctx.beginPath()
+                                    ctx.moveTo(6, 6); ctx.lineTo(16, 16)
+                                    ctx.moveTo(16, 6); ctx.lineTo(6, 16)
+                                    ctx.stroke()
+                                }
+                            }
+                            MouseArea {
+                                id: delCrossMouseC; anchors.fill: parent
+                                onClicked: {
+                                    if (!it) return
+                                    root.delPendingFile = it.file
+                                    root.delAnchorX = 4 + 492 - 6 - 11
+                                    root.delAnchorY = 24 + index * 36 + 18
+                                }
+                            }
                         }
                         Rectangle {
                             anchors.bottom: parent.bottom; anchors.left: parent.left
@@ -1326,8 +1385,10 @@ Item {
 
             // v39 : colonne ROUTE — un trajet par ligne (date / km · kWh /
             // duree · vitesse moyenne) ; clic = rejeu
+            // v42 : x 464->504, largeur 452->492 (menu elargi), croix par
+            // ligne comme la colonne Recharge
             Column {
-                x: 464; y: 24; width: 452
+                x: 504; y: 24; width: 492
                 Repeater {
                     model: root.driveMenuItems.length > 10 ? 10 : root.driveMenuItems.length
                     Item {
@@ -1338,10 +1399,13 @@ Item {
                             color: drvRowMouse.pressed ? "#E0F2FC" : "transparent"
                         }
                         QText {
-                            x: 14; width: 130; anchors.verticalCenter: parent.verticalCenter
+                            // v42 : espace simple avant (manuelle) ; largeur
+                            // large sans elide sur les lignes actives
+                            x: 14; width: it && it.active ? 380 : 160
+                            anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
-                                  + (it && it.active ? "  (en cours)" : "")
-                                  + (it && it.manual ? "  (manuelle)" : "")
+                                  + (it && it.active ? " (en cours)" : "")
+                                  + (it && it.manual ? " (manuelle)" : "")
                             elide: Text.ElideRight
                             font.pixelSize: 15; color: "#333C44"
                         }
@@ -1358,12 +1422,12 @@ Item {
                             font.pixelSize: 15; color: "#333C44"
                         }
                         QText {
-                            anchors.right: parent.right; anchors.rightMargin: 14
+                            anchors.right: parent.right; anchors.rightMargin: 34
                             width: 140; anchors.verticalCenter: parent.verticalCenter
                             horizontalAlignment: Text.AlignRight
                             elide: Text.ElideLeft
                             text: it ? (BattMon.fmtDur(it.duration_s / 60.0)
-                                        + "  \u00b7  "
+                                        + " \u00b7 "
                                         + (it.avg_kph > 0
                                            ? Math.round(it.avg_kph) + " km/h" : "--"))
                                      : ""
@@ -1372,6 +1436,37 @@ Item {
                         MouseArea {
                             id: drvRowMouse; anchors.fill: parent
                             onClicked: if (it) root.loadDriveReplay(it.file)
+                        }
+                        // v42 : croix de suppression (colonne Route)
+                        Rectangle {
+                            visible: it && !it.active
+                            anchors.right: parent.right; anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 22; height: 22; radius: 5
+                            color: delCrossMouseD.pressed ? "#068FC0" : "#07A8DF"
+                            Canvas {
+                                anchors.fill: parent
+                                Component.onCompleted: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.clearRect(0, 0, width, height)
+                                    ctx.strokeStyle = "#FFFFFF"
+                                    ctx.lineWidth = 2
+                                    ctx.beginPath()
+                                    ctx.moveTo(6, 6); ctx.lineTo(16, 16)
+                                    ctx.moveTo(16, 6); ctx.lineTo(6, 16)
+                                    ctx.stroke()
+                                }
+                            }
+                            MouseArea {
+                                id: delCrossMouseD; anchors.fill: parent
+                                onClicked: {
+                                    if (!it) return
+                                    root.delPendingFile = it.file
+                                    root.delAnchorX = 504 + 492 - 6 - 11
+                                    root.delAnchorY = 24 + index * 36 + 18
+                                }
+                            }
                         }
                         Rectangle {
                             anchors.bottom: parent.bottom; anchors.left: parent.left
@@ -1386,6 +1481,61 @@ Item {
                     x: 14; y: 8
                     text: "aucun trajet enregistre"
                     font.pixelSize: 14; color: "#8A949E"
+                }
+            }
+
+            // v42 : rideau anti-clic derriere le sur-menu — un clic ailleurs
+            // dans le menu referme la demande sans rien supprimer
+            MouseArea {
+                anchors.fill: parent
+                z: 55
+                enabled: root.delPendingFile !== ""
+                onClicked: root.delPendingFile = ""
+            }
+            // v42 : sur-menu de confirmation (demande du proprietaire :
+            // une croix ne supprime jamais seule)
+            Rectangle {
+                id: delConfirm
+                visible: root.delPendingFile !== ""
+                z: 60
+                width: 248; height: 76; radius: 10
+                color: root.pageNight ? "#B4B4B4" : "#FFFFFF"
+                border.color: "#5A646E"; border.width: 2
+                x: Math.max(8, Math.min(parent.width - width - 8,
+                                        root.delAnchorX - width - 8))
+                y: Math.max(6, Math.min(parent.height - height - 6,
+                                        root.delAnchorY - height / 2))
+                QText {
+                    x: 14; y: 8
+                    text: "Supprimer ce log ?"
+                    font.pixelSize: 14; textBold: true; color: "#333C44"
+                }
+                Rectangle {
+                    x: 14; y: 36; width: 104; height: 30; radius: 15
+                    color: delYesMouse.pressed ? "#068FC0" : "#07A8DF"
+                    QText {
+                        anchors.centerIn: parent
+                        text: "Supprimer"; font.pixelSize: 14
+                        textBold: true; color: "#FFFFFF"
+                    }
+                    MouseArea {
+                        id: delYesMouse; anchors.fill: parent
+                        onClicked: root.deleteSessionFile(root.delPendingFile)
+                    }
+                }
+                Rectangle {
+                    anchors.right: parent.right; anchors.rightMargin: 14
+                    y: 36; width: 104; height: 30; radius: 15
+                    color: root.pageNight ? "#9AA4AD" : "#E1E5E9"
+                    border.color: "#5A646E"; border.width: 1
+                    QText {
+                        anchors.centerIn: parent
+                        text: "Annuler"; font.pixelSize: 14; color: "#333C44"
+                    }
+                    MouseArea {
+                        id: delNoMouse; anchors.fill: parent
+                        onClicked: root.delPendingFile = ""
+                    }
                 }
             }
         }

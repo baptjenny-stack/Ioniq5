@@ -4635,6 +4635,51 @@ static void http_handle(int fd)
             drv_end_session("stopped by user");
             snprintf(body, sizeof(body), "{\"ok\":true}\n");
         }
+    } else if (!strcmp(method, "POST") && !strcmp(path, "/session/delete")) {
+        /* v42 : suppression manuelle d'une ligne du menu rejeu (la croix
+         * par ligne, confirmee a l'ecran).  Le fichier n'est JAMAIS
+         * detruit : il part en g_ses_dir/backup/ (reversible, convention
+         * de la maison, suffixe horodate si collision) ; une session
+         * ACTIVE est refusee (409) — on ne coupe pas le log en cours. */
+        char f[SES_NAME_MAX] = "";
+        if (!query_get(query, "file", f, sizeof(f)) || !ses_valid_name(f) ||
+            (strncmp(f, "session_", 8) != 0 && strncmp(f, "drive_", 6) != 0)) {
+            code = 400;
+            snprintf(body, sizeof(body),
+                     "{\"ok\":false,\"error\":\"bad file\"}\n");
+        } else if ((g_ses_active && !strcmp(f, g_ses_file)) ||
+                   (g_drv_active && !strcmp(f, g_drv_file))) {
+            code = 409;
+            snprintf(body, sizeof(body),
+                     "{\"ok\":false,\"error\":\"session active\"}\n");
+        } else {
+            char src[640], dst[720], bdir[560];
+            ses_file_path(f, src, sizeof(src));
+            struct stat st;
+            if (stat(src, &st) != 0) {
+                code = 404;
+                snprintf(body, sizeof(body),
+                         "{\"ok\":false,\"error\":\"no such file\"}\n");
+            } else {
+                snprintf(bdir, sizeof(bdir), "%s/backup", g_ses_dir);
+                (void)mkdir(bdir, 0755);
+                snprintf(dst, sizeof(dst), "%s/%s", bdir, f);
+                if (access(dst, F_OK) == 0)
+                    snprintf(dst, sizeof(dst), "%s/%ld.%s",
+                             bdir, (long)time(NULL), f);
+                if (rename(src, dst) == 0) {
+                    snprintf(body, sizeof(body),
+                             "{\"ok\":true,\"archived\":true}\n");
+                    fprintf(stderr, "battery_daemon: session %s archived "
+                            "to %s (deleted by user)\n", f, dst);
+                    fflush(stderr);
+                } else {
+                    code = 500;
+                    snprintf(body, sizeof(body),
+                             "{\"ok\":false,\"error\":\"rename failed\"}\n");
+                }
+            }
+        }
     } else if (!strcmp(method, "POST") && !strcmp(path, "/stats/export")) {
         if (g_stats_export_pid > 0) {
             snprintf(body, sizeof(body),
