@@ -3314,8 +3314,11 @@ static int64_t g_drv_start_wall = 0;
 static int64_t g_drv_last_wall = 0;
 static int64_t g_drv_last_flush_mono = 0;
 static int64_t g_drv_armed_ms = 0;
-static int64_t g_drv_park_ms = 0;
 static int64_t g_drv_last_live_ms = 0;
+/* v42.1 : age du dernier rapport non-P vu — remplace g_drv_park_ms (le
+ * timer P exigeait une trame levier fraiche a CHAQUE tick pendant 120 s ;
+ * parquee la cadence CAN ralentit et la cloture ne venait jamais) */
+static int64_t g_drv_last_nonpark_ms = 0;
 static int64_t g_drv_bytes = 0;
 static double g_drv_dist_km = 0.0;
 static double g_drv_energy_kwh = 0.0;
@@ -3500,6 +3503,7 @@ static void drv_new_session(int64_t now_mono, bool manual)
     g_drv_dist_km = 0.0;
     g_drv_energy_kwh = 0.0;
     g_drv_rolling_s = 0.0;
+    g_drv_last_nonpark_ms = now_mono;   /* v42.1 : le timer P part de l'ouverture */
     drv_reset_integrator();
     char hdr[200];
     snprintf(hdr, sizeof(hdr),
@@ -3535,6 +3539,7 @@ static void drv_resume_session(int64_t now_mono, const char *file,
     g_drv_start_wall = st_start;
     g_drv_last_wall = st_last;
     g_drv_last_flush_mono = now_mono - DRV_SAMPLE_MS;
+    g_drv_last_nonpark_ms = now_mono;   /* v42.1 : idem, sinon now-0 = cloture instantanee */
     struct stat st;
     g_drv_bytes = (fstat(fd, &st) == 0) ? st.st_size : 0;
     if (g_drv_bytes > SES_MAX_BYTES) g_drv_capped = true;
@@ -3650,15 +3655,18 @@ static void drive_tick(void)
     }
     /* arret prolonge en P : fin du trajet (une pause < 2 min reste dedans).
      * v40 : une session manuelle ne se ferme PAS sur P — c'est le
-     * conducteur qui l'arrete (bouton), le bus mort ou le contact. */
-    if (gear_fresh && g_park && !g_drv_manual) {
-        if (g_drv_park_ms == 0) g_drv_park_ms = now;
-        if (now - g_drv_park_ms >= DRV_P_END_MS) {
-            drv_end_session("ended (parked)");
-            return;
-        }
-    } else {
-        g_drv_park_ms = 0;
+     * conducteur qui l'arrete (bouton), le bus mort ou le contact.
+     * v42.1 : la cloture s'arme sur l'AGE du dernier rapport non-P vu, plus
+     * sur une fraicheur < 2 s tenue 120 s de suite — parquee la cadence
+     * CAN ralentit et l'ancien timer se re-armait entre deux trames
+     * (prouve en live le 23/12 : 9 min en P sans cloture, lignes vides
+     * qui grossissent). Sans aucune trame levier du tout, la garde
+     * signals-stale ci-dessus prend le relais. */
+    if (gear_fresh && !g_park) g_drv_last_nonpark_ms = now;
+    if (!g_drv_manual && g_park_known && g_gear == 0 &&
+        now - g_drv_last_nonpark_ms >= DRV_P_END_MS) {
+        drv_end_session("ended (parked)");
+        return;
     }
 
     if (now - g_drv_last_flush_mono < DRV_SAMPLE_MS) return;
@@ -3674,6 +3682,13 @@ static void drive_tick(void)
     bool out_can = g_out_temp_valid && now - g_out_temp_ms <= 30000;
     bool out_env = g_env_ambient_valid && now - g_env_ms <= 30000;
     double ext = out_can ? g_out_temp_c : (out_env ? g_env_ambient_c : -1.0);
+
+    /* v42.1 : une ligne tout-a -1 (le pack endorme, voiture parquee) ne
+     * contient aucune information — on ne l'ecrit pas ; le fichier cesse
+     * de grossir a l'arret (prouve en live le 23/12). L'integration ne
+     * perd rien : kw/kph negatifs n'integraient deja rien, et le trou
+     * resultant depassera DRV_GAP_S (non integre, comme une coupure). */
+    if (soc < 0.0 && kw < 0.0 && kph < 0.0) return;
 
     /* integration trapezoidale ; trou > DRV_GAP_S (coupure contact) :
      * on n'integre pas le trou, on repart a zero comme le rejeu DC */
