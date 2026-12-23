@@ -74,6 +74,22 @@ Item {
         return Math.abs(v) / 1000.0
     }
 
+    // v42.2 : puissance CHAUFFE dediee (eclair preheat) — pwrInstantHeat =
+    // total chauffe (rechauffeur HV de coolant), repli PTC clima. Avant :
+    // pwrInstantBattery (traction + chauffe melangees) valait 0 pendant le
+    // preheat — photo du 23/12 : 0,0 kW affiche, l'usine voyait 4,5->3,9 kW
+    // (decouverte strings AppHomeScreen : famille pwrInstantHeat /
+    // ClimatePTCP / ClimateAcn / DrivingKw / Battery, toutes en Q_PROPERTY).
+    readonly property real heaterKw: {
+        if (typeof AppPHEVModel === "undefined") return -1
+        var h = AppPHEVModel.pwrInstantHeat
+        if (typeof h !== "number") h = 0
+        var p = AppPHEVModel.pwrInstantClimatePTCP
+        if (typeof p !== "number") p = 0
+        var v = Math.abs(h) > 0.05 ? Math.abs(h) : Math.abs(p)
+        return v / 1000.0
+    }
+
     // AC : puissance fixe de l'OBC sur borne domestique (2.7 kW) — affichee
     // des le premier tick : graphe immediat et stable (demande utilisateur)
     readonly property real acFixedKw: 2.7
@@ -105,6 +121,17 @@ Item {
     property var tempHistT: []                 // horodatages (ms) de tempHist
     property var kwHist: []
     property var chgModeHist: []
+    // v42.2 : puissance traction hors charge — |kw| moteur (0x253 via
+    // /status drive.kw, signe), 1 point / 10 s, fenetre glissante 30 min.
+    // Horodatee : la page cachee fige la collecte, la purge par age
+    // resorbe le trou au retour. Avant : le grand graphe du bas restait
+    // vide hors charge (kwHist pousse en charge uniquement, vide 90 s
+    // apres la fin de charge).
+    property var drvKwHist: []
+    property var drvKwHistT: []               // horodatages (ms) de drvKwHist
+    readonly property int drvKwMaxPts: 181    // 30 min a 10 s (+1)
+    readonly property int drvKwKeepMs: 1800000
+    property real drvLastKwMs: 0
     property var socHist: []
     property var socHistT: []                  // horodatages (ms) de socHist
     property int tick: 0
@@ -155,6 +182,26 @@ Item {
         while (root.socHist.length > root.socMaxPts) {
             root.socHist.shift()
             root.socHistT.shift()
+        }
+    }
+
+    // v42.2 : echantillon traction (appele par phApplyStatus — le poll
+    // /status 3 s existe deja, aucune requete HTTP ajoutee ; garde 9,5 s
+    // = 1 point sur 3-4 polls). Valeur absolue : traction ET regen montent.
+    function pushDrvKw(kw) {
+        var now = Date.now()
+        if (now - root.drvLastKwMs < 9500) return
+        root.drvLastKwMs = now
+        root.drvKwHist.push(kw < 0 ? -kw : kw)
+        root.drvKwHistT.push(now)
+        while (root.drvKwHistT.length > 0
+               && now - root.drvKwHistT[0] > root.drvKwKeepMs) {
+            root.drvKwHist.shift()
+            root.drvKwHistT.shift()
+        }
+        while (root.drvKwHist.length > root.drvKwMaxPts) {
+            root.drvKwHist.shift()
+            root.drvKwHistT.shift()
         }
     }
 

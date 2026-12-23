@@ -166,7 +166,9 @@ Item {
     readonly property var chgModeHist: BattMon.chgModeHist
     readonly property var socHist: BattMon.socHist
     readonly property var socHistT: BattMon.socHistT
-    readonly property int viewW: root.charging ? 150 : 60
+    // v42.2 : hors charge 180 pts = 30 min a 10 s (le trace traction) ;
+    // la charge reste 150 pts a 4 s = 10 min
+    readonly property int viewW: root.charging ? 150 : 180
     // v38 : repaint des deux graphes a la bascule charge <-> arret
     onViewWChanged: { chargeCanvas.requestPaint(); tempCanvas.requestPaint() }
     property bool followLive: true
@@ -476,6 +478,65 @@ Item {
         return "-" + h + " h" + (mm > 0 ? (mm < 10 ? " 0" : " ") + mm : "")
     }
 
+    // v42.2 : trace traction hors charge du grand graphe — meme charpente
+    // que la branche charge (grille, silhouette remplie) mais pas de 10 s,
+    // ages en temps reel (purge par age a la collecte), axe auto sur le max
+    // visible, crete ambre (#D97706, la couleur du cluster preheat).
+    function paintDrvKw(ctx, cw, ch) {
+        var axisW = 52, botH = 26
+        var s = BattMon.drvKwHist
+        var plotW = cw - axisW, plotH = ch - 16 - botH
+        var b = root.backOffset
+        if (b > s.length - 2) b = Math.max(0, s.length - 2)
+        var end = s.length - b
+        var start = Math.max(0, end - root.viewW)
+        var peak = 1
+        for (var i = start; i < end; i++) if (s[i] > peak) peak = s[i]
+        var steps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 250]
+        var top = 1000
+        for (var k = 0; k < steps.length; k++)
+            if (peak <= steps[k] * 4) { top = steps[k] * 4; break }
+        ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+        ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+        for (var g = 0; g <= 4; g++) {
+            var gy = ch - botH - g * plotH / 4
+            ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(cw, gy); ctx.stroke()
+            var val = g * top / 4
+            ctx.fillText((val % 1 === 0 ? val : val.toFixed(1)) + "", 2, gy + 4)
+        }
+        ctx.strokeStyle = "#C8C8C8"
+        ctx.strokeRect(axisW, 16, plotW, plotH)
+        if (end - start < 2) return
+        var nowMs = Date.now()
+        for (var kk = 0; kk <= 4; kk++) {
+            var kx = axisW + kk * plotW / 4
+            var idx = start + kk * (end - 1 - start) / 4
+            var ageMin = Math.round((nowMs - BattMon.drvKwHistT[idx]) / 60000)
+            ctx.fillText(ageMin <= 0 ? "maintenant" : "-" + ageMin + " min",
+                         kx - (ageMin <= 0 ? 30 : 14), ch - 8)
+        }
+        var bw = plotW / (root.viewW - 1)
+        var baseY = ch - botH
+        var xOf = function(j) { return axisW + (j - start) * bw }
+        var yOf = function(j) { return baseY - (s[j] / top) * plotH }
+        var fill = ctx.createLinearGradient(0, 16, 0, baseY)
+        fill.addColorStop(0, "rgba(217,119,6,0.28)")
+        fill.addColorStop(1, "rgba(217,119,6,0.04)")
+        ctx.fillStyle = fill
+        ctx.beginPath()
+        ctx.moveTo(xOf(start), baseY)
+        for (var j = start; j < end; j++) ctx.lineTo(xOf(j), yOf(j))
+        ctx.lineTo(xOf(end - 1), baseY)
+        ctx.closePath()
+        ctx.fill()
+        ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.lineWidth = 2.5
+        ctx.strokeStyle = "#D97706"
+        ctx.beginPath()
+        ctx.moveTo(xOf(start), yOf(start))
+        for (var j2 = start + 1; j2 < end; j2++) ctx.lineTo(xOf(j2), yOf(j2))
+        ctx.stroke()
+    }
+
     function panBy(dFrac) {
         if (root.replayActive) {
             // v31.2 : rejeu — fenetre de 600 s dans la session (ech. de 30 s)
@@ -684,6 +745,11 @@ Item {
         return ""
     }
     function phApplyStatus(d) {
+        // v42.2 : echantillon traction 10 s -> graphe puissance hors charge
+        // (les chemins HTTP et fichier passent tous deux ici ; kw invalide
+        // = 0 — la traction est bien nulle a l'arret)
+        if (d.drive && typeof d.drive.kw === "number")
+            BattMon.pushDrvKw(d.drive.kw_valid === true ? d.drive.kw : 0)
         phHeaterState = (typeof d.state === "string") ? d.state : "idle"
         // v40 : etat du journal de bord (bloc drive du /status)
         root.driveActive = (d.drive && d.drive.active === true)
@@ -1211,8 +1277,13 @@ Item {
             // comme a l'arret. v42b : un seul metier — tuer le log en cours
             // a l'instant t et en ouvrir un neuf ; /drive/start fait les deux
             readonly property bool buttonEnabled: root.serviceOk
-            x: parent.width - rejouerButton.x - rejouerButton.width / 2
-               - width / 2
+            // v42.2 : symetrie des BORDS autour d'Open port (centré) — le
+            // meme espace entre Rejouer/Open port qu'entre Open port/Session
+            // route. v42b alignait les CENTRES, mais avec 150 px contre
+            // 200 px les gaps tombaient a 60 px a gauche contre 35 a droite
+            // (ce que l'oeil lit comme un desequilibre, photo du 23/12).
+            x: doorButton.x + doorButton.width
+               + (doorButton.x - rejouerButton.x - rejouerButton.width)
             y: 22
             width: 200
             height: 46
@@ -1314,7 +1385,6 @@ Item {
                             elide: Text.ElideRight
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
-                                  + (it && it.active ? " (en cours)" : "")
                             font.pixelSize: 15; color: "#333C44"
                         }
                         // v35 : SOC depart -> fin, au centre de la ligne
@@ -1337,6 +1407,45 @@ Item {
                         MouseArea {
                             id: sesRowMouse; anchors.fill: parent
                             onClicked: if (it) root.loadReplay(it.file)
+                        }
+                        // v42.2 : pastille verte animee sur la ligne active —
+                        // remplace le texte "(en cours)" qui debordait sur la
+                        // colonne centrale (photo du 23/12) ; coeur blanc ->
+                        // bord vert AC (#1FB3A0), pulsation d'opacite 1,6 s
+                        Rectangle {
+                            visible: it && it.active
+                            anchors.right: parent.right; anchors.rightMargin: 7
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 20; height: 20; radius: 10
+                            color: "transparent"
+                            Canvas {
+                                anchors.fill: parent
+                                Component.onCompleted: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.clearRect(0, 0, width, height)
+                                    var r = Math.min(width, height) / 2 - 1
+                                    var g = ctx.createRadialGradient(
+                                                width / 2, height / 2, 1,
+                                                width / 2, height / 2, r)
+                                    g.addColorStop(0, "#FFFFFF")
+                                    g.addColorStop(0.45, "#7FD8C4")
+                                    g.addColorStop(1, "#1FB3A0")
+                                    ctx.fillStyle = g
+                                    ctx.beginPath()
+                                    ctx.arc(width / 2, height / 2, r, 0, 2 * Math.PI)
+                                    ctx.fill()
+                                    ctx.strokeStyle = "#16917F"
+                                    ctx.lineWidth = 1
+                                    ctx.stroke()
+                                }
+                            }
+                            SequentialAnimation on opacity {
+                                running: visible
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 1.0; duration: 800; easing.type: Easing.InOutQuad }
+                                NumberAnimation { to: 0.30; duration: 800; easing.type: Easing.InOutQuad }
+                            }
                         }
                         // v42 : croix de suppression — carre bleu, jamais
                         // sur une ligne active (le daemon refuserait 409)
@@ -1401,7 +1510,6 @@ Item {
                             x: 14; width: it && it.active ? 380 : 160
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
-                                  + (it && it.active ? " (en cours)" : "")
                                   + (it && it.manual ? " (manuelle)" : "")
                             elide: Text.ElideRight
                             font.pixelSize: 15; color: "#333C44"
@@ -1433,6 +1541,43 @@ Item {
                         MouseArea {
                             id: drvRowMouse; anchors.fill: parent
                             onClicked: if (it) root.loadDriveReplay(it.file)
+                        }
+                        // v42.2 : pastille verte animee sur la ligne active
+                        // (meme gabarit que la colonne Recharge)
+                        Rectangle {
+                            visible: it && it.active
+                            anchors.right: parent.right; anchors.rightMargin: 7
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 20; height: 20; radius: 10
+                            color: "transparent"
+                            Canvas {
+                                anchors.fill: parent
+                                Component.onCompleted: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.clearRect(0, 0, width, height)
+                                    var r = Math.min(width, height) / 2 - 1
+                                    var g = ctx.createRadialGradient(
+                                                width / 2, height / 2, 1,
+                                                width / 2, height / 2, r)
+                                    g.addColorStop(0, "#FFFFFF")
+                                    g.addColorStop(0.45, "#7FD8C4")
+                                    g.addColorStop(1, "#1FB3A0")
+                                    ctx.fillStyle = g
+                                    ctx.beginPath()
+                                    ctx.arc(width / 2, height / 2, r, 0, 2 * Math.PI)
+                                    ctx.fill()
+                                    ctx.strokeStyle = "#16917F"
+                                    ctx.lineWidth = 1
+                                    ctx.stroke()
+                                }
+                            }
+                            SequentialAnimation on opacity {
+                                running: visible
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 1.0; duration: 800; easing.type: Easing.InOutQuad }
+                                NumberAnimation { to: 0.30; duration: 800; easing.type: Easing.InOutQuad }
+                            }
                         }
                         // v42 : croix de suppression (colonne Route)
                         Rectangle {
@@ -1908,7 +2053,12 @@ Item {
             // secondes »).  Le gradient min/°C (cercle pointille du mockup)
             // : dedouane plus tard, demande du proprietaire.
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
+                // v42.2 : x FIXE — l'ancrage horizontalCenter recentrait le
+                // Row quand le texte consigne disparaissait (la puissance
+                // sautait au milieu de l'ecran). Le bloc eclair+kW reste aux
+                // coordonnees de la photo (x carte 400 = ~680 ecran) ; le
+                // texte consigne apparait APRES lui sans jamais le deplacer.
+                x: 400
                 y: 9
                 height: 20
                 spacing: 8
@@ -1934,9 +2084,11 @@ Item {
                 QText {
                     visible: root.preheatEtaActive && !BattMon.charging
                     y: 2
+                    // v42.2 : heaterKw (chauffe dedicate) remplace modelKw —
+                    // pwrInstantBattery vaut 0 pendant le preheat
                     text: visible
-                          ? ((BattMon.modelKw >= 0
-                              ? BattMon.modelKw.toFixed(1) : "--") + " kW")
+                          ? ((BattMon.heaterKw >= 0
+                              ? BattMon.heaterKw.toFixed(1) : "--") + " kW")
                           : ""
                     font.pixelSize: 15; textBold: true
                     color: "#D97706"
@@ -2201,14 +2353,20 @@ Item {
                 QText {
                     // v38 : fenetre live 10 min en charge (rejeu : 600 s),
                     // 30 min hors charge
+                    // v42.2 : hors charge = traction instantanee (ambre)
                     text: (root.charging || root.replayActive)
                           ? "Puissance de recharge (kW) \u00b7 10 min \u00b7 "
-                          : "Puissance de recharge (kW) \u00b7 30 min \u00b7 "
+                          : "Puissance instantan\u00e9e (kW) \u00b7 30 min \u00b7 "
                     font.pixelSize: 17; color: "#000000"
                 }
-                QText { text: "AC vert"; font.pixelSize: 17; color: "#1FB3A0" }
-                QText { text: " \u00b7 "; font.pixelSize: 17; color: "#000000" }
-                QText { text: "DC bleu"; font.pixelSize: 17; color: "#13B1E1" }
+                QText { visible: root.charging || root.replayActive
+                        text: "AC vert"; font.pixelSize: 17; color: "#1FB3A0" }
+                QText { visible: root.charging || root.replayActive
+                        text: " \u00b7 "; font.pixelSize: 17; color: "#000000" }
+                QText { visible: root.charging || root.replayActive
+                        text: "DC bleu"; font.pixelSize: 17; color: "#13B1E1" }
+                QText { visible: !root.charging && !root.replayActive
+                        text: "traction"; font.pixelSize: 17; color: "#D97706" }
             }
 
             Canvas {
@@ -2254,11 +2412,17 @@ Item {
                         // (le 23/12 09:09 : 11 ech. sur 1236 s = fenetre de
                         // fin vide, pan a 0, courbe de puissance invisible)
                         var rTRight, rTLeft
+                        // v42.2 : pas des echantillons selon le mode rejoue —
+                        // charge 30 s, route 10 s (log natif DRV_SAMPLE_MS) ;
+                        // la fenetre reste 600 s. Avant, le pan d'une session
+                        // route comptait le recul en 30 s (decalage x3).
+                        var rPitch = (root.replayMeta
+                                      && root.replayMeta.mode === "DRIVE") ? 10 : 30
                         if (rrs.length <= root.replayViewPow) {
                             rTLeft = 0
                             rTRight = Math.max(rTMax, 60)
                         } else {
-                            rTRight = rTMax - root.backOffset * 30
+                            rTRight = rTMax - root.backOffset * rPitch
                             rTLeft = rTRight - root.replayViewPow * 30
                             if (rTLeft < 0) {
                                 rTLeft = 0
@@ -2318,6 +2482,13 @@ Item {
                             }
                             ctx.restore()
                         }
+                        return
+                    }
+                    // v42.2 : hors charge — tracé traction (drvKwHist 10 s,
+                    // 180 pts = 30 min). Avant : kwHist vide hors charge
+                    // (clearHist ~90 s apres la fin de charge) = cadre vide.
+                    if (!root.charging && BattMon.drvKwHist.length >= 2) {
+                        root.paintDrvKw(ctx, width, height)
                         return
                     }
                     var axisW = 52
