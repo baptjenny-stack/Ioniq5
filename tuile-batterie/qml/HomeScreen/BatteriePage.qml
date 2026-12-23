@@ -2184,9 +2184,20 @@ Item {
                     var t = root.tempHistT
                     var plotW = width - axisW
                     var plotH = height - 16 - botH
+                    // v42.2 : la fenetre AVANT l'echelle — l'echelle etait
+                    // calculee sur TOUT l'historique 2 h (la montee du preheat
+                    // ecrasait la courbe recente en haut du cadre, flottant
+                    // entre deux lignes de grille, photo 13:03) ; l'echelle
+                    // epouse ce qui est VISIBLE : courbe pleine hauteur,
+                    // temperature plate posee sur une ligne de grille
+                    var win = root.viewW
+                    var end = Math.min(s.length, s.length - root.tempBackOffset)
+                    var start = Math.max(0, end - win)
                     var lo = 0, hi = 10
-                    if (s.length >= 2) {
-                        lo = Math.min.apply(null, s); hi = Math.max.apply(null, s)
+                    if (end - start >= 2) {
+                        var wv = s.slice(start, end)
+                        lo = Math.min.apply(null, wv)
+                        hi = Math.max.apply(null, wv)
                         if (hi - lo < 4) { lo -= 2; hi += 2 }
                         else { lo -= 1; hi += 1 }
                     }
@@ -2201,9 +2212,7 @@ Item {
                     }
                     // abscisses horodatees : age reel des echantillons (2 h
                     // glissantes, pas variable : 4 s en charge, 30 s a l'arret)
-                    var win = root.viewW
-                    var end = Math.min(s.length, s.length - root.tempBackOffset)
-                    var start = Math.max(0, end - win)
+                    // (v42.2 : win/end/start calcules plus haut, avant l'echelle)
                     var t0 = 0, t1 = 0
                     if (end - start >= 2 && t.length >= end) {
                         t0 = t[start]; t1 = t[end - 1]
