@@ -1312,7 +1312,8 @@ Item {
             x: doorButton.x + doorButton.width
                + (doorButton.x - rejouerButton.x - rejouerButton.width)
             y: 22
-            width: 200
+            // v42.2 : 200 -> 230 px pour l'etiquette « New Road Trip »
+            width: 230
             height: 46
             radius: 23
             color: {
@@ -1334,7 +1335,9 @@ Item {
                 // v42b : une seule etiquette — l'action ne change jamais
                 // (couper le log en cours + repartir de zero) ; le fond bleu
                 // = session manuelle en cours
-                text: "Session route"
+                // v42.2 : « New Road Trip » (choix proprietaire) — un NOM de
+                // resultat : le log courant se ferme, un neuf s'ouvre
+                text: "New Road Trip"
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
                 color: !driveButton.buttonEnabled ? "#5F747D"
