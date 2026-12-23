@@ -3383,10 +3383,15 @@ static void drive_tick(void)
     int64_t now = now_ms();
     bool gear_fresh = g_park_known &&
                       now - g_gear_ms <= DOOR_SIGNAL_STALE_MS;
-    bool speed_fresh = g_speed_valid && now - g_speed_ms <= 5000;
-    bool kw_fresh = g_drive_kw_valid && now - g_drive_kw_ms <= 5000;
+    /* v39.1 : salves lentes mesurees a bord — vitesse ~1 Hz, traction ~2 Hz ;
+     * fenetres elargies pour ne pas flapper entre deux salves */
+    bool speed_fresh = g_speed_valid && now - g_speed_ms <= 15000;
+    bool kw_fresh = g_drive_kw_valid && now - g_drive_kw_ms <= 10000;
 
-    bool driving = gear_fresh && !g_park && g_ready;
+    /* v39.1 (mesure a bord 23/12) : le READY (0x038) n'arrive sur aucun bus
+     * visible de cette voiture — on ouvre sur le levier seul ; en EV, un
+     * rapport engage sans READY n'existe pas. */
+    bool driving = gear_fresh && !g_park;
     if (driving) {
         if (g_drv_armed_ms == 0) g_drv_armed_ms = now;
         if (!g_drv_active && now - g_drv_armed_ms >= DRV_START_MS) {
@@ -3828,10 +3833,11 @@ static void drive_status_json(char *buf, size_t sz)
     int64_t now = now_ms();
     bool gear_fresh = g_park_known &&
                       now - g_gear_ms <= DOOR_SIGNAL_STALE_MS;
-    bool speed_fresh = g_speed_valid && now - g_speed_ms <= 5000;
-    bool kw_fresh = g_drive_kw_valid && now - g_drive_kw_ms <= 5000;
     int64_t rel = g_drv_active ? wall_ms() - g_drv_start_wall : 0;
     if (rel < 0) rel = 0;
+    /* v39.1 : memes fenetres elargies que drive_tick */
+    bool speed_fresh = g_speed_valid && now - g_speed_ms <= 15000;
+    bool kw_fresh = g_drive_kw_valid && now - g_drive_kw_ms <= 10000;
     snprintf(buf, sz,
              "{\"active\":%s,\"t_rel_s\":%lld,\"kw\":%.1f,\"kw_valid\":%s,"
              "\"speed_kph\":%.1f,\"speed_valid\":%s,\"dist_km\":%.2f,"
@@ -4736,10 +4742,16 @@ int main(int argc, char **argv)
             fprintf(stderr, "battery_daemon: stats iface %s unavailable\n",
                     g_stats_iface);
         else {
-            /* On the stats interface only charge power is needed; keeping
-             * the filter narrow avoids mixing another bus's 0x2FC/0x2AD
-             * copies into the main state. */
-            struct can_filter sf = {ID_CHARGE_POWER, CAN_SFF_MASK};
+            /* v39.1 (mesure a bord 23/12) : le trafic I-CAN reel vit sur le
+             * bus stats (can1) — 0x1AB vitesse (salves ~1 Hz), 0x253
+             * traction (~2 Hz) et 0x30E y ont ete vus ; can0 ne porte que
+             * les copies cache du micom.  Les copies 0x2FC/0x2AD/0x036 de
+             * can1 restent filtrees dehors (meme ID, etat principal). */
+            struct can_filter sf[3] = {
+                {ID_CHARGE_POWER, CAN_SFF_MASK},
+                {ID_SPEED,        CAN_SFF_MASK},
+                {ID_DRIVE_PWR,    CAN_SFF_MASK}
+            };
             if (setsockopt(g_stats_fd, SOL_CAN_RAW, CAN_RAW_FILTER, &sf,
                            sizeof(sf)) < 0) {
                 perror("setsockopt(stats CAN_RAW_FILTER)");
