@@ -143,8 +143,12 @@ Item {
 
     // v32 : couleurs du trace rejeu — le gris #808991 disparait sur le fond
     // de carte nuit #B4B4B4 ; la nuit on passe a l'ardoise foncée, jour inchange
-    readonly property color replayStroke: pageNight ? "#37474F" : "#808991"
-    readonly property color replayGap: pageNight ? "#7A8A96" : "#A9B2BA"
+    // v40 : rejeu en violet aurore — une seule identite pour « souvenir
+    // rejoue », punchy, distincte du live (teal AC / bleu DC / orange ETA) ;
+    // le violet tient le contraste sur les boxes grises de nuit comme sur
+    // le blanc du jour — pas de variante nuit necessaire
+    readonly property color replayStroke: "#7C3AED"
+    readonly property color replayGap: pageNight ? "#5B21B6" : "#A78BFA"
 
     readonly property real estKw: BattMon.estKw
     readonly property real capacityKwh: BattMon.capacityKwh
