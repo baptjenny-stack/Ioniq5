@@ -129,7 +129,7 @@ Item {
     // apres la fin de charge).
     property var drvKwHist: []
     property var drvKwHistT: []               // horodatages (ms) de drvKwHist
-    readonly property int drvKwMaxPts: 181    // 30 min a 10 s (+1)
+    readonly property int drvKwMaxPts: 901    // 30 min a 2 s (+1)
     readonly property int drvKwKeepMs: 1800000
     property real drvLastKwMs: 0
     property var socHist: []
@@ -186,13 +186,14 @@ Item {
     }
 
     // v42.2 : echantillon traction (appele par phApplyStatus — le poll
-    // /status 3 s existe deja, aucune requete HTTP ajoutee ; garde 9,5 s
-    // = 1 point sur 3-4 polls). Valeur absolue : traction ET regen montent.
+    // /status existe deja, aucune requete HTTP ajoutee). v42.4 : SIGNE
+    // (la traction va de -150 kW de regen a +160 kW d'acceleration,
+    // demande du 23/12) et pitch 2 s (garde 1,9 s = 1 point par poll 2 s).
     function pushDrvKw(kw) {
         var now = Date.now()
-        if (now - root.drvLastKwMs < 9500) return
+        if (now - root.drvLastKwMs < 1900) return
         root.drvLastKwMs = now
-        root.drvKwHist.push(kw < 0 ? -kw : kw)
+        root.drvKwHist.push(kw)
         root.drvKwHistT.push(now)
         while (root.drvKwHistT.length > 0
                && now - root.drvKwHistT[0] > root.drvKwKeepMs) {

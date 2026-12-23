@@ -3297,7 +3297,11 @@ static void ses_clear(void)
  * integree est donc mecanique ; le delta SOC (colonnes 2, 0.5 % de
  * resolution) reste la verite batterie — la page calcule les deux.
  */
-#define DRV_SAMPLE_MS   (10LL * 1000)
+/* v42.4 : 10 s -> 2 s — la puissance traction varie de -150 kW (regen max)
+ * a +160 kW (accelerateur a fond) (proprietaire, 23/12) : un pas de 10 s
+ * lissait les pics et rendait le rejeu peu exploitable. 1 h de route =
+ * ~42 Ko, la cap 8 Mo reste hors d'atteinte. */
+#define DRV_SAMPLE_MS   (2LL * 1000)
 #define DRV_START_MS    (15LL * 1000)
 #define DRV_P_END_MS    (120LL * 1000)
 #define DRV_STALE_MS    (120LL * 1000)

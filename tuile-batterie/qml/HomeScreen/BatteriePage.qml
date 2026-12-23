@@ -195,6 +195,10 @@ Item {
     // v42.2 : hors charge 180 pts = 30 min a 10 s (le trace traction) ;
     // la charge reste 150 pts a 4 s = 10 min
     readonly property int viewW: root.charging ? 150 : 180
+    // v42.4 : fenetre du graphe puissance DISTINCTE de viewW (partage par
+    // le canvas temperature) — hors charge 900 pts = 30 min a 2 s (le log
+    // route passe aussi a 2 s) ; la charge garde 150 pts = 10 min a 4 s
+    readonly property int kwViewW: root.charging ? 150 : 900
     // v38 : repaint des deux graphes a la bascule charge <-> arret
     onViewWChanged: { chargeCanvas.requestPaint(); tempCanvas.requestPaint() }
     property bool followLive: true
@@ -515,20 +519,28 @@ Item {
         var b = root.backOffset
         if (b > s.length - 2) b = Math.max(0, s.length - 2)
         var end = s.length - b
-        var start = Math.max(0, end - root.viewW)
+        var start = Math.max(0, end - root.kwViewW)
+        // v42.4 : axe SIGNE symetrique [-top, +top] — la traction loggee va
+        // de -150 kW (regen max) a +160 kW (accelerateur a fond) (demande du
+        // 23/12) : la regen redescend sous l'axe zero, plus de valeur absolue
         var peak = 1
-        for (var i = start; i < end; i++) if (s[i] > peak) peak = s[i]
-        var steps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 250]
+        for (var i = start; i < end; i++) {
+            var a = s[i] < 0 ? -s[i] : s[i]
+            if (a > peak) peak = a
+        }
+        var steps = [5, 10, 20, 25, 50, 75, 100, 150, 200, 250]
         var top = 1000
         for (var k = 0; k < steps.length; k++)
-            if (peak <= steps[k] * 4) { top = steps[k] * 4; break }
+            if (peak <= steps[k]) { top = steps[k]; break }
         ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
         ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+        var zeroY = ch - botH - plotH / 2
         for (var g = 0; g <= 4; g++) {
             var gy = ch - botH - g * plotH / 4
+            ctx.strokeStyle = (g === 2) ? "#8A949E" : "#E0E0E0"   // l'axe zero se demarque
             ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(cw, gy); ctx.stroke()
-            var val = g * top / 4
-            ctx.fillText((val % 1 === 0 ? val : val.toFixed(1)) + "", 2, gy + 4)
+            var val = -top + g * top / 2
+            ctx.fillText(Math.round(val) + "", 2, gy + 4)
         }
         ctx.strokeStyle = "#C8C8C8"
         ctx.strokeRect(axisW, 16, plotW, plotH)
@@ -541,18 +553,22 @@ Item {
             ctx.fillText(ageMin <= 0 ? "maintenant" : "-" + ageMin + " min",
                          kx - (ageMin <= 0 ? 30 : 14), ch - 8)
         }
-        var bw = plotW / (root.viewW - 1)
+        var bw = plotW / (root.kwViewW - 1)
         var baseY = ch - botH
         var xOf = function(j) { return axisW + (j - start) * bw }
-        var yOf = function(j) { return baseY - (s[j] / top) * plotH }
+        var yOf = function(j) { return zeroY - (s[j] / top) * (plotH / 2) }
+        // v42.4 : le remplissage va jusqu'a l'axe ZERO (plus jusqu'au bas) ;
+        // degrade ambre au-dessus (consommation), bleu en dessous (regen)
         var fill = ctx.createLinearGradient(0, 16, 0, baseY)
-        fill.addColorStop(0, "rgba(217,119,6,0.28)")
-        fill.addColorStop(1, "rgba(217,119,6,0.04)")
+        fill.addColorStop(0, "rgba(217,119,6,0.30)")
+        fill.addColorStop(0.5, "rgba(217,119,6,0.04)")
+        fill.addColorStop(0.5, "rgba(19,177,225,0.04)")
+        fill.addColorStop(1, "rgba(19,177,225,0.30)")
         ctx.fillStyle = fill
         ctx.beginPath()
-        ctx.moveTo(xOf(start), baseY)
+        ctx.moveTo(xOf(start), zeroY)
         for (var j = start; j < end; j++) ctx.lineTo(xOf(j), yOf(j))
-        ctx.lineTo(xOf(end - 1), baseY)
+        ctx.lineTo(xOf(end - 1), zeroY)
         ctx.closePath()
         ctx.fill()
         ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.lineWidth = 2.5
@@ -576,9 +592,9 @@ Item {
             chargeCanvas.requestPaint()
             return
         }
-        var maxBack = Math.max(0, kwHist.length - viewW)
+        var maxBack = Math.max(0, kwHist.length - root.kwViewW)
         // la courbe suit le doigt : doigt vers la droite = recul dans l'historique
-        var v = Math.round(backOffset + dFrac * root.viewW)
+        var v = Math.round(backOffset + dFrac * root.kwViewW)
         if (v < 0) v = 0
         if (v > maxBack) v = maxBack
         backOffset = v
@@ -925,7 +941,7 @@ Item {
     }
     Timer {
         id: phPoll
-        interval: 3000
+        interval: 2000   // v42.4 : 3 s -> 2 s (le trace traction vit au pas du log)
         repeat: true
         running: root.visible
         triggeredOnStart: true
@@ -2438,16 +2454,32 @@ Item {
                             if (Math.abs(rrs[ri][2]) > rPeak)
                                 rPeak = Math.abs(rrs[ri][2])
                         rPeak = rPeak * 1.05
-                        var rSteps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 250]
+                        // v42.4 : axe SIGNE si la session contient de la
+                        // regen (kw < -1.5, hors sentinelle -1.0) — plage
+                        // [-rTop, +rTop] symetrique ; la charge (kw >= 0)
+                        // garde son axe 0-based a tete haute
+                        var rSigned = false
+                        for (ri = 0; ri < rrs.length; ri++)
+                            if (rrs[ri][2] < -1.5) { rSigned = true; break }
                         var rTop = 1000
-                        for (ri = 0; ri < rSteps.length; ri++)
-                            if (rPeak <= rSteps[ri] * 4) { rTop = rSteps[ri] * 4; break }
+                        if (rSigned) {
+                            var rStepsS = [5, 10, 20, 25, 50, 75, 100, 150, 200, 250]
+                            for (ri = 0; ri < rStepsS.length; ri++)
+                                if (rPeak <= rStepsS[ri]) { rTop = rStepsS[ri]; break }
+                        } else {
+                            var rSteps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50,
+                                          60, 80, 100, 150, 250]
+                            for (ri = 0; ri < rSteps.length; ri++)
+                                if (rPeak <= rSteps[ri] * 4) { rTop = rSteps[ri] * 4; break }
+                        }
                         ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
                         ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
                         for (var rg = 0; rg <= 4; rg++) {
                             var rgy = height - rBotH - rg * rPlotH / 4
+                            ctx.strokeStyle = (rSigned && rg === 2)
+                                    ? "#B8C0C6" : "#E0E0E0"   // l'axe zero se demarque
                             ctx.beginPath(); ctx.moveTo(rAxisW, rgy); ctx.lineTo(width, rgy); ctx.stroke()
-                            var rval = rg * rTop / 4
+                            var rval = rSigned ? (-rTop + rg * rTop / 2) : (rg * rTop / 4)
                             ctx.fillText((rval % 1 === 0 ? rval : rval.toFixed(1)) + "", 2, rgy + 4)
                         }
                         ctx.strokeStyle = "#C8C8C8"
@@ -2460,12 +2492,13 @@ Item {
                         // (le 23/12 09:09 : 11 ech. sur 1236 s = fenetre de
                         // fin vide, pan a 0, courbe de puissance invisible)
                         var rTRight, rTLeft
-                        // v42.2 : pas des echantillons selon le mode rejoue —
-                        // charge 30 s, route 10 s (log natif DRV_SAMPLE_MS) ;
-                        // la fenetre reste 600 s. Avant, le pan d'une session
-                        // route comptait le recul en 30 s (decalage x3).
-                        var rPitch = (root.replayMeta
-                                      && root.replayMeta.mode === "DRIVE") ? 10 : 30
+                        // v42.4 : pas MOYEN reel des echantillons (les vieux
+                        // logs route = 10 s, les nouveaux = 2 s depuis ce soir,
+                        // la charge = 30 s) — plus robuste qu'un pitch par mode
+                        var rPitch = 30
+                        if (rrs.length > 1)
+                            rPitch = Math.max(1, Math.round((rrs[rrs.length - 1][0]
+                                       - rrs[0][0]) / (rrs.length - 1)))
                         if (rrs.length <= root.replayViewPow) {
                             rTLeft = 0
                             rTRight = Math.max(rTMax, 60)
@@ -2483,10 +2516,13 @@ Item {
                                        / (rTRight - rTLeft) * rPlotW
                             }
                             var rY = function(iy) {
-                                // v42.2 : |kw| — la regen remonte, comme le
-                                // trace live hors charge (rien sous l'axe)
-                                return height - rBotH
-                                       - (Math.abs(rrs[iy][2]) / rTop) * rPlotH
+                                // v42.4 : SIGNE — la regen descend sous l'axe
+                                // zero (axe symetrique), comme le live hors
+                                // charge ; l'axe 0-based reste pour la charge
+                                if (rSigned)
+                                    return height - rBotH
+                                           - ((rrs[iy][2] + rTop) / (2 * rTop)) * rPlotH
+                                return height - rBotH - (rrs[iy][2] / rTop) * rPlotH
                             }
                             ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
                             for (var rk = 0; rk <= 4; rk++) {
@@ -2562,7 +2598,8 @@ Item {
                         ctx.fillText((val % 1 === 0 ? val : val.toFixed(1)) + "", 2, gy + 4)
                     }
                     // abscisses : age des echantillons de la fenetre visible
-                    var win = root.viewW
+                    // (v42.4 : kwViewW — la fenetre kw, distincte de viewW)
+                    var win = root.kwViewW
                     var end = Math.min(s.length, s.length - root.backOffset)
                     var start = Math.max(0, end - win)
                     if (s.length > 0) {
