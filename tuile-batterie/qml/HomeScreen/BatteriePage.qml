@@ -319,19 +319,17 @@ Item {
                + " " + p(d.getHours()) + ":" + p(d.getMinutes())
     }
     function replayChipText() {
-        if (!replayMeta) return "Historique"
-        // v39 : trajet rejoue — date, duree, distance
-        if (replayMeta.mode === "DRIVE") {
-            var t2 = "Historique \u00b7 trajet " + fmtSessionDate(replayMeta.start_epoch_ms)
-            if (replayMeta.duration_s > 0)
-                t2 += " (" + BattMon.fmtDur(replayMeta.duration_s / 60.0) + ")"
-            if (replayMeta.dist_km !== undefined && replayMeta.dist_km > 0)
-                t2 += " \u00b7 " + replayMeta.dist_km.toFixed(1) + " km"
-            return t2
-        }
-        var t = "Historique \u00b7 session " + fmtSessionDate(replayMeta.start_epoch_ms)
+        // v42b : racourcie — plus de prefixe « Historique · … » : le bouton
+        // Session route vit desormais en symetrie de Rejouer et la chip doit
+        // tenir entre les deux ; le « Stop rejeu » bleu a cote suffit de
+        // contexte. Date + duree (+ km sur un trajet).
+        if (!replayMeta) return ""
+        var t = fmtSessionDate(replayMeta.start_epoch_ms)
         if (replayMeta.duration_s > 0)
             t += " (" + BattMon.fmtDur(replayMeta.duration_s / 60.0) + ")"
+        if (replayMeta.mode === "DRIVE" && replayMeta.dist_km !== undefined
+                && replayMeta.dist_km > 0)
+            t += " \u00b7 " + replayMeta.dist_km.toFixed(1) + " km"
         return t
     }
     // v35 : SOC de depart -> fin d'une session (menu deroulant + box session)
@@ -1193,7 +1191,7 @@ Item {
                 id: chipText
                 anchors.centerIn: parent
                 text: root.replayChipText()
-                font.pixelSize: 16
+                font.pixelSize: 14
                 color: "#333C44"
             }
             // absorbe les clics : rien ne doit passer au travers du chip
@@ -1201,19 +1199,20 @@ Item {
         }
 
         // ---- v40 bouton session de route manuelle --------------------------
-        // a droite de la zone Historique/chip, a gauche du titre ; visible
-        // aussi pendant un rejeu (la chip ne peut pas l'atteindre). Une
-        // session manuelle ignore la fermeture sur P et le filtre
-        // manoeuvres : c'est le conducteur qui l'arrete.
+        // v42b : en SYMETRIE CENTRALE avec Rejouer — le centre du bouton est
+        // le miroir du centre de Rejouer dans la largeur de la page ; la
+        // chip Historique, raccourcie, tient entre les deux. Visible aussi
+        // pendant un rejeu. Une session manuelle ignore la fermeture sur P
+        // et le filtre manoeuvres : c'est le conducteur qui coupe.
         Rectangle {
             id: driveButton
             property bool pressActive: false
-            // v41 : le bouton est actif des que le service repond — un appui
-            // coupe la session en cours (auto ou manuelle) et en ouvre une
-            // neuve depuis zero
+            // v41 : actif des que le service repond — en roulant (D + ready)
+            // comme a l'arret. v42b : un seul metier — tuer le log en cours
+            // a l'instant t et en ouvrir un neuf ; /drive/start fait les deux
             readonly property bool buttonEnabled: root.serviceOk
-            anchors.right: title.left
-            anchors.rightMargin: 40
+            x: parent.width - rejouerButton.x - rejouerButton.width / 2
+               - width / 2
             y: 22
             width: 200
             height: 46
@@ -1234,12 +1233,10 @@ Item {
 
             QText {
                 anchors.centerIn: parent
-                // v41 : le bleu = session manuelle en cours ; l'etiquette
-                // decrit l'etat, l'action (couper + repartir de zero) ne
-                // change jamais
-                text: root.driveManual ? "Nouvelle route"
-                                       : (root.driveActive ? "Route en cours"
-                                                           : "Session route")
+                // v42b : une seule etiquette — l'action ne change jamais
+                // (couper le log en cours + repartir de zero) ; le fond bleu
+                // = session manuelle en cours
+                text: "Session route"
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
                 color: !driveButton.buttonEnabled ? "#5F747D"
