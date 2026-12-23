@@ -117,6 +117,11 @@ Item {
     property var secCustom: []              // 4 slots personnalisés {id,label,cmd}
     property bool secExecConfirm: false    // commande libre en attente de confirmation
     property string secInput: ""
+    // v1.4.6 : curseur positionnable + barre panoramique (retour de la v1.4.5
+    // bis, perdue lors du deploiement v9 — restauree depuis le backup
+    // WifiPage.qml.bak-ba93b329-20261223)
+    property int secCursorPos: 0
+    property real secViewOffset: 0
     property bool secHistoryOpen: false
     property int secNewLines: 0             // lignes arrivées pendant lecture plus haut
     property var secStatus: ({})
@@ -850,14 +855,42 @@ Item {
         if (k === "SYM") { kbSym = 1; return }
         if (k === "abc") { kbSym = 0; return }
         if (k === "MORE") { kbSym = kbSym === 1 ? 2 : 1; return }
-        if (k === "SPACE") { secInput += " "; return }
+        if (k === "SPACE") {
+            secInput = secInput.substring(0, secCursorPos) + " "
+                    + secInput.substring(secCursorPos)
+            secCursorPos++
+            secEnsureCursorVisible()
+            return
+        }
         if (k === "BKSP") {
-            secInput = secInput.substring(0, secInput.length - 1)
+            if (secCursorPos > 0) {
+                secInput = secInput.substring(0, secCursorPos - 1)
+                        + secInput.substring(secCursorPos)
+                secCursorPos--
+                secEnsureCursorVisible()
+            }
             return
         }
         var ch = k
         if (kbShift && k !== k.toUpperCase()) ch = k.toUpperCase()
-        secInput += ch
+        secInput = secInput.substring(0, secCursorPos) + ch
+                + secInput.substring(secCursorPos)
+        secCursorPos++
+        secEnsureCursorVisible()
+    }
+
+    // Garde le curseur dans la fenetre visible de la barre (auto-suivi).
+    // Mesure avec le MEME element que l'affichage (QText, police OEM) —
+    // lecon v1.4.5 bis : deux polices = decalage cumule.
+    function secEnsureCursorVisible() {
+        var vis = secInputBar.width - 70
+        if (vis <= 0) return
+        var cur = secCursorMetrics.width
+        var off = secViewOffset
+        if (cur - off > vis) off = cur - vis
+        if (cur - off < 0) off = cur
+        var maxOff = Math.max(0, secInputMetrics.width - vis)
+        secViewOffset = Math.max(0, Math.min(maxOff, off))
     }
 
     // ---- ping ----------------------------------------------------------
@@ -2099,7 +2132,10 @@ Item {
             }
 
             // ---- barre de saisie + Exécuter/STOP ----------------------------
+            // v1.4.6 : panoramique (glisser = revoir le debut d'une commande
+            // longue), curseur fin pose au caractere, tap = position au doigt.
             Rectangle {
+                id: secInputBar
                 x: 0
                 y: 334
                 width: parent.lw - 560
@@ -2108,34 +2144,82 @@ Item {
                 color: root.cFieldBg
                 border.color: root.cPillBorder
                 border.width: 1
+                clip: true
 
                 QText {
-                    x: 16
+                    x: 16 - root.secViewOffset
                     anchors.verticalCenter: parent.verticalCenter
                     text: ">"
                     font.pixelSize: 18
                     color: root.cAccent
                 }
                 QText {
-                    x: 40
+                    x: 40 - root.secViewOffset
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 56
+                    width: Math.max(parent.width - 56,
+                                    secInputMetrics.implicitWidth + 12)
                     text: root.secInput === "" ? " " : root.secInput
                     font.pixelSize: 18
                     color: root.cInk
                 }
-                Text {
+                QText {
                     id: secInputMetrics
                     visible: false
                     text: root.secInput
                     font.pixelSize: 18
                 }
+                QText {
+                    id: secCursorMetrics
+                    visible: false
+                    text: root.secInput.substring(0, root.secCursorPos)
+                    font.pixelSize: 18
+                }
+                QText {
+                    id: secProbe
+                    visible: false
+                    font.pixelSize: 18
+                    text: ""
+                }
                 Rectangle {
-                    x: 44 + secInputMetrics.width
-                    width: 10
-                    height: 20
+                    x: 44 + secCursorMetrics.width - root.secViewOffset
+                    width: 3
+                    height: 22
                     anchors.verticalCenter: parent.verticalCenter
                     color: root.cAccent
+                    visible: x >= 42 && x <= secInputBar.width - 5
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    property real dragStartOffset: 0
+                    property real dragStartX: 0
+                    property bool wasDrag: false
+                    onPressed: {
+                        dragStartOffset = root.secViewOffset
+                        dragStartX = mouse.x
+                        wasDrag = false
+                    }
+                    onPositionChanged: {
+                        var d = mouse.x - dragStartX
+                        if (Math.abs(d) > 6) wasDrag = true
+                        if (!wasDrag) return
+                        var vis = secInputBar.width - 70
+                        var maxOff = Math.max(0, secInputMetrics.width - vis)
+                        root.secViewOffset = Math.max(0, Math.min(maxOff,
+                                dragStartOffset - d))
+                    }
+                    onClicked: {
+                        if (wasDrag) return
+                        // tap : place le curseur au caractere vise (sonde lineaire)
+                        var target = mouse.x - 44 + root.secViewOffset
+                        if (target < 0) { root.secCursorPos = 0; return }
+                        var n = root.secInput.length, i = 0
+                        while (i < n) {
+                            secProbe.text = root.secInput.substring(0, i + 1)
+                            if (secProbe.width >= target) { i++; break }
+                            i++
+                        }
+                        root.secCursorPos = i
+                    }
                 }
             }
 
@@ -2181,6 +2265,8 @@ Item {
                 onClicked: {
                     QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
                     root.secInput = ""
+                    root.secCursorPos = 0
+                    root.secViewOffset = 0
                 }
             }
 
@@ -2326,6 +2412,8 @@ Item {
                             onClicked: {
                                 QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
                                 root.secInput = cmd
+                                root.secCursorPos = cmd.length
+                                root.secViewOffset = 0
                                 root.secHistoryOpen = false
                             }
                         }
