@@ -427,11 +427,13 @@ Item {
     }
     // v40 : session de route manuelle (bouton de la barre de titre) —
     // la reponse reelle arrive par le poll /status (2 s), pas d'etat optimiste
+    // v41 : spec proprietaire — UN appui tue la session route en cours a
+    // l'instant t et repart de zero (le daemon /drive/start fait les deux) ;
+    // plus d'alternance stop/start, plus d'etiquette "Arreter route"
     function driveManualToggle() {
         var xhr = new XMLHttpRequest()
         xhr.onreadystatechange = function() {}
-        xhr.open("POST", "http://127.0.0.1:8088/drive/" +
-                 (root.driveManual ? "stop" : "start"))
+        xhr.open("POST", "http://127.0.0.1:8088/drive/start")
         xhr.send()
     }
     function stopReplay() {
@@ -1186,11 +1188,12 @@ Item {
         Rectangle {
             id: driveButton
             property bool pressActive: false
+            // v41 : le bouton est actif des que le service repond — un appui
+            // coupe la session en cours (auto ou manuelle) et en ouvre une
+            // neuve depuis zero
             readonly property bool buttonEnabled: root.serviceOk
-                                                  && (!root.driveActive
-                                                      || root.driveManual)
-            anchors.right: parent.right
-            anchors.rightMargin: 210
+            anchors.right: title.left
+            anchors.rightMargin: 40
             y: 22
             width: 200
             height: 46
@@ -1211,7 +1214,10 @@ Item {
 
             QText {
                 anchors.centerIn: parent
-                text: root.driveManual ? "Arr\u00eater route"
+                // v41 : le bleu = session manuelle en cours ; l'etiquette
+                // decrit l'etat, l'action (couper + repartir de zero) ne
+                // change jamais
+                text: root.driveManual ? "Nouvelle route"
                                        : (root.driveActive ? "Route en cours"
                                                            : "Session route")
                 font.pixelSize: ConstantModel.FONT_SIZE_24

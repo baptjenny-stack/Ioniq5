@@ -4617,16 +4617,16 @@ static void http_handle(int fd)
     } else if (!strcmp(method, "POST") && !strcmp(path, "/drive/start")) {
         /* v40 : session de route manuelle (bouton de la page) — ouvre tout
          * de suite ; close rules assouplies : ni le P ni le filtre
-         * manoeuvres ne la ferment, c'est le conducteur qui decide */
-        if (g_drv_active) {
-            snprintf(body, sizeof(body),
-                     "{\"ok\":false,\"error\":\"already active\"}\n");
-        } else {
-            drv_new_session(now_ms(), true);
-            snprintf(body, sizeof(body),
-                     "{\"ok\":true,\"manual\":true,\"file\":\"%s\"}\n",
-                     g_drv_file);
-        }
+         * manoeuvres ne la ferment, c'est le conducteur qui decide.
+         * v41 : spec du proprietaire — un appui TUE la session en cours a
+         * l'instant t et repart de zero (pas de refus "already active") ;
+         * le fichier clos reste historise, un neuf s'ouvre aussitot. */
+        if (g_drv_active)
+            drv_end_session("restarted by user");
+        drv_new_session(now_ms(), true);
+        snprintf(body, sizeof(body),
+                 "{\"ok\":true,\"manual\":true,\"file\":\"%s\"}\n",
+                 g_drv_file);
     } else if (!strcmp(method, "POST") && !strcmp(path, "/drive/stop")) {
         if (!g_drv_active) {
             snprintf(body, sizeof(body),
