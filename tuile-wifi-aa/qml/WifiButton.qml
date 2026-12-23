@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // v2 design natif : pilule claire (jour) / grise B4B4B4 (nuit, anti-eblouissement),
 // variante primaire cyan. Utilise uniquement par WifiPage.
-// v3 : + busy — ruban hachuré animé pendant les transitions.
-// v4 : hachurage PLEINE SURFACE (plus un ruban central) + SENS LISIBLE :
-//      busyOn=true -> rayures claires qui défilent (l'état S'ALLUME),
-//      busyOn=false -> rayures sombres (l'état S'ÉTEINT). Le fond de la
-//      zone s'assombrit/éclaircit dans le même sens.
+// v3 : + busy — hachurage animé pendant les transitions.
+// v4 : + busyOn — sens lisible (clair = ça s'allume, sombre = ça s'éteint).
+// v5 : le hachurage couvre TOUTE la pilule, coques arrondies comprises —
+//      dessiné dans un Canvas dont le clip suit exactement le contour stadium
+//      (plus de zone centrale épargnée, plus de coques pleines).
 import QtQuick 2.0
 import "common"
 
@@ -27,7 +27,7 @@ Item {
     // le hachurage doit rester visible même si les clics sont bloqués
     opacity: (buttonEnabled || root.busy) ? 1.0 : 0.35
 
-    // effet appuye-relance : leger retrait anime (retour auto au relachement)
+    // effet appuye-relache : leger retrait anime (retour auto au relachement)
     scale: mouse.pressed ? 0.94 : 1.0
     Behavior on scale {
         NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
@@ -44,49 +44,65 @@ Item {
         border.width: 1
     }
 
-    // hachurage pleine surface : zone verticale complete, leger retrait
-    // horizontal pour rester dans les coques arrondies de la pilule
-    Rectangle {
-        id: hatchZone
+    // hachurage pleine pilule : le Canvas découpe son propre contour
+    // stadium (deux arcs + deux lignes), puis peint le fond teinté (le sens)
+    // et les rayures diagonales qui défilent — le defilement est un cycle
+    // sans couture (période 12 px, la phase boucle de 0 à 12).
+    Canvas {
+        id: hatch
         visible: root.busy
-        x: 26
-        y: 0
-        width: parent.width - 52
-        height: parent.height
-        color: root.busyOn ? (root.primary ? "#00B8DE" : "#DDEEF4")
-                           : (root.primary ? "#0080A0" : "#D8DCE0")
-        clip: true
+        anchors.fill: parent
+        property real phase: 0
+        onPhaseChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
 
-        Item {
-            id: hatchStripes
-            y: 0
-            width: hatchZone.width + 24
-            height: hatchZone.height
+        NumberAnimation on phase {
+            running: root.busy
+            from: 0
+            to: 12
+            duration: 320
+            loops: Animation.Infinite
+        }
 
-            Row {
-                anchors.fill: parent
-                spacing: 6
-                Repeater {
-                    model: Math.ceil((hatchZone.width + 48) / 12)
-                    Rectangle {
-                        width: 6
-                        height: hatchStripes.height * 1.5
-                        anchors.verticalCenter: parent.verticalCenter
-                        rotation: 24
-                        // le sens : clair = ca s'allume, sombre = ca s'eteint
-                        color: root.busyOn
-                               ? (root.primary ? "rgba(255,255,255,0.5)" : "#00A9CE")
-                               : (root.primary ? "rgba(0,50,65,0.45)" : "#5A6570")
-                    }
-                }
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.reset()
+            var w = width
+            var h = height
+            var r = h / 2
+
+            // clip : le contour exact de la pilule (stadium)
+            ctx.beginPath()
+            ctx.moveTo(r, 0)
+            ctx.lineTo(w - r, 0)
+            ctx.arc(w - r, r, r, -Math.PI / 2, Math.PI / 2, false)
+            ctx.lineTo(r, h)
+            ctx.arc(r, r, r, Math.PI / 2, Math.PI * 1.5, false)
+            ctx.closePath()
+            ctx.clip()
+
+            // fond teinté : le sens de la transition
+            ctx.fillStyle = root.busyOn
+                  ? (root.primary ? "#00B8DE" : (root.night ? "#AEB4B8" : "#DDEEF4"))
+                  : (root.primary ? "#0080A0" : (root.night ? "#989C9E" : "#D8DCE0"))
+            ctx.fillRect(0, 0, w, h)
+
+            // rayures diagonales (45°), défilement horizontal sans couture
+            ctx.strokeStyle = root.busyOn
+                  ? (root.primary ? "rgba(255,255,255,0.55)" : "#00A9CE")
+                  : (root.primary ? "rgba(0,48,62,0.5)" : "#5A6570")
+            ctx.lineWidth = 6
+            var step = 12
+            var off = phase % step
+            ctx.beginPath()
+            var x = -h - step + off
+            while (x < w + h) {
+                ctx.moveTo(x, h + 4)
+                ctx.lineTo(x + h + 8, -4)
+                x += step
             }
-            NumberAnimation on x {
-                running: root.busy
-                from: 0
-                to: -12
-                duration: 320
-                loops: Animation.Infinite
-            }
+            ctx.stroke()
         }
     }
 
