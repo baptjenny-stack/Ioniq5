@@ -1,0 +1,260 @@
+// TWEAKS_PAYLOAD_260128
+// SPDX-License-Identifier: AGPL-3.0-only
+import QtQuick 2.0
+import "common"
+import HMIEVENTS 1.0
+import AppHome_Enum 1.0
+
+Item {
+    id: root
+    width: 306
+    height: 249
+    signal clicked()
+
+    // ---- etat daemon battery (HTTP 127.0.0.1:8088) ----------------------
+    property bool serviceOk: false
+    property bool battValid: false
+    property int battMinC: 0
+    property bool chargeValid: false
+    property real chargeKw: 0.0
+    property bool socValid: false
+    property real socPct: 0
+
+    // ---- modele usine : charge AC (std) / DC (fast) ----------------------
+    readonly property bool chgSts: typeof AppPHEVModel !== "undefined"
+                                   && AppPHEVModel.batChgSts === true
+    readonly property bool chgAC: chgSts && AppPHEVModel.stdChgSts === true
+    readonly property bool chgDC: chgSts && AppPHEVModel.fastChgSts === true
+                                  && AppPHEVModel.stdChgSts !== true
+    readonly property bool charging: chgAC || chgDC
+    readonly property string chgMode: chgDC ? "DC" : (chgAC ? "AC" : "")
+
+    readonly property real modelKw: {
+        if (typeof AppPHEVModel === "undefined") return -1
+        var v = AppPHEVModel.pwrInstantBattery
+        if (typeof v !== "number") return -1
+        return Math.abs(v) / 1000.0
+    }
+
+    // estimation AC : pente du SoC (le daemon ignore les sessions AC)
+    property var socHist: []
+    property real estKw: -1
+    // capacite utile batterie (proprietaire) : 72.5 kWh
+    readonly property real capacityKwh: {
+        if (typeof AppPHEVModel === "undefined") return 72.5
+        var c = AppPHEVModel.batCapacity
+        if (typeof c !== "number" || c <= 0) return 72.5
+        if (c > 1000) c = c / 1000.0
+        return (c >= 60 && c <= 80) ? c : 72.5
+    }
+
+    function estimateKw() {
+        var a = socHist
+        if (a.length < 2) return -1
+        var newest = a[a.length - 1]
+        var ref = null
+        for (var i = a.length - 2; i >= 0; i--) {
+            if (newest[0] - a[i][0] >= 240000) { ref = a[i]; break }
+        }
+        if (ref === null) ref = a[0]
+        var dt = (newest[0] - ref[0]) / 1000
+        if (dt < 60) return -1
+        var dsoc = newest[1] - ref[1]
+        if (Math.abs(dsoc) < 0.05) return -1
+        var kw = (dsoc / dt) * 36.0 * capacityKwh
+        if (kw <= 0 || kw > 250) return -1
+        return kw
+    }
+
+    function pruneSoc() {
+        var cut = Date.now() - 1200000
+        while (socHist.length > 0 && socHist[0][0] < cut) socHist.shift()
+    }
+
+    // estimation instantanee AC : (cible - SoC) x capacite / temps restant
+    readonly property real remKw: {
+        if (typeof AppPHEVModel === "undefined") return -1
+        if (!socValid) return -1
+        var tgt = AppPHEVModel.batChgLvlNormal
+        var rem = AppPHEVModel.stdChgRemTime
+        if (typeof rem !== "number" || rem <= 0 || rem === 65535)
+            rem = AppPHEVModel.portChgRemTime
+        if (typeof tgt !== "number" || tgt <= 0 || tgt === 65535) return -1
+        if (typeof rem !== "number" || rem <= 0 || rem === 65535) return -1
+        var kwh = (tgt - socPct) / 100 * capacityKwh
+        if (kwh <= 0) return -1
+        var kw = kwh * 60 / rem
+        return (kw > 0 && kw <= 250) ? kw : -1
+    }
+
+    readonly property real kwShown: {
+        if (!charging) return 0
+        if (chgDC) {
+            if (modelKw > 0.05) return modelKw
+            if (chargeValid && chargeKw > 0) return chargeKw
+            if (estKw > 0) return estKw
+        return remKw > 0 ? remKw : 0
+        }
+        // AC : mesure reelle (pente SoC) uniquement ; "--" tant qu'elle n'est pas prete
+        return estKw > 0 ? estKw : 0
+    }
+    readonly property string tempText: battValid ? battMinC + "\u00b0C" : "--"
+    // 1 decimale < 99.9 kW, arrondi au-dessus ; 0 kW hors charge
+    function fmtKw(v) {
+        return v < 99.9 ? v.toFixed(1) : Math.round(v)
+    }
+    readonly property string kwText: (charging && kwShown > 0)
+                                     ? fmtKw(kwShown) + " kW"
+                                     : (charging ? "--" : "0 kW")
+
+    function refresh() {
+        var x = new XMLHttpRequest()
+        x.open("GET", "http://127.0.0.1:8088/status", true)
+        x.onreadystatechange = function() {
+            if (x.readyState !== 4) return
+            if (x.status !== 200) { root.serviceOk = false; return }
+            try {
+                var d = JSON.parse(x.responseText)
+                root.serviceOk = d.ok === true
+                root.battValid = d.batt_valid === true
+                root.battMinC = (typeof d.batt_min_c === "number") ? d.batt_min_c : 0
+                root.socValid = d.soc_valid === true
+                root.socPct = (typeof d.soc_pct === "number") ? d.soc_pct : 0
+                var st = d.stats
+                root.chargeValid = (st && st.charge_kw_valid === true)
+                root.chargeKw = (st && typeof st.charge_kw === "number") ? st.charge_kw : 0.0
+                if (root.charging && root.socValid) {
+                    socHist.push([Date.now(), root.socPct])
+                    pruneSoc()
+                    estKw = estimateKw()
+                } else if (!root.charging) {
+                    socHist = []
+                    estKw = -1
+                }
+            } catch (e) { root.serviceOk = false }
+        }
+        x.send()
+    }
+
+    Timer {
+        interval: 2000
+        running: root.visible
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+
+    Q_ThemeImage {
+        id: bg
+        anchors.centerIn: parent
+        themeSource: mouseArea.pressed ? defineModel.home_bg_icon_p : defineModel.home_bg_icon_n
+    }
+
+    // ---- texte a degrade vertical (vert-teal -> cyan -> bleu) ----------
+    // tranches clippees : chaque bande recoit la couleur du gradient
+    // geometrie usine : les 2 valeurs DANS le carre blanc, 30 px + tag sous le carre
+    readonly property int valFs: 30
+
+    function gcol(t) {
+        var top = [0x1F, 0xB3, 0xA0]
+        var mid = [0x1E, 0xC1, 0xD1]
+        var bot = [0x13, 0xB1, 0xE1]
+        var a = t < 0.5 ? top : mid
+        var b = t < 0.5 ? mid : bot
+        var u = t < 0.5 ? t * 2 : (t - 0.5) * 2
+        return Qt.rgba(a[0]/255 + (b[0]-a[0])/255*u,
+                       a[1]/255 + (b[1]-a[1])/255*u,
+                       a[2]/255 + (b[2]-a[2])/255*u, 1)
+    }
+
+    Text {
+        id: tempRef
+        visible: false
+        text: root.tempText
+        font.pixelSize: root.valFs
+        font.bold: true
+    }
+
+    Text {
+        id: kwRef
+        visible: false
+        text: root.kwText
+        font.pixelSize: root.valFs
+        font.bold: true
+    }
+
+    // temperature + puissance : les deux DANS le carre blanc (centre y=100)
+    Item {
+        id: boxGrad
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 100 - height / 2
+        width: Math.max(tempRef.width, kwRef.width)
+        height: tempRef.height + kwRef.height + 6
+        scale: boxFit
+        transformOrigin: Item.Center
+        // securite : tient dans ~124 px moins la marge, quelle que soit la valeur
+        readonly property real boxFit: Math.min(
+            1,
+            108 / Math.max(1, width),
+            104 / Math.max(1, height))
+
+        Repeater {
+            model: 12
+            Item {
+                x: (boxGrad.width - tempRef.width) / 2
+                y: index * tempRef.height / 12
+                width: tempRef.width
+                height: tempRef.height / 12 + 1
+                clip: true
+                Text {
+                    y: -index * tempRef.height / 12
+                    text: root.tempText
+                    font.pixelSize: root.valFs
+                    font.bold: true
+                    color: root.gcol(index / 11.0)
+                }
+            }
+        }
+
+        Item {
+            x: (boxGrad.width - kwRef.width) / 2
+            y: tempRef.height + 6
+            width: kwRef.width
+            height: kwRef.height
+            Repeater {
+                model: 12
+                Item {
+                    x: 0
+                    y: index * kwRef.height / 12
+                    width: kwRef.width
+                    height: kwRef.height / 12 + 1
+                    clip: true
+                    Text {
+                        y: -index * kwRef.height / 12
+                        text: root.kwText === "--" ? "--" : root.kwText
+                        font.pixelSize: root.valFs
+                        font.bold: true
+                        color: root.gcol(index / 11.0)
+                    }
+                }
+            }
+        }
+
+        // tag AC/DC : interieur du carre, a droite de la ligne temperature
+        Text {
+            x: (boxGrad.width - tempRef.width) / 2 + tempRef.width + 4
+            y: tempRef.height - height - 2
+            text: root.chgMode
+            font.pixelSize: 13
+            font.bold: true
+            color: "#9A9A9A"
+            visible: root.kwText !== "--" && root.chgMode !== ""
+        }
+    }
+
+    MouseArea {
+        id: mouseArea
+        anchors.fill: parent
+        onClicked: root.clicked()
+    }
+}

@@ -1,0 +1,44 @@
+=================================================
+ RESCUE USB IONIQ5 - 2026. 12. 23. (수) 04:49:44 UTC
+ clé : /media/usb/1/0EA4-194E
+=================================================
+
+--- ETAT AVANT ---
+interfaces :
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+daemon wifi : 2393
+active
+active
+
+--- REMEDE 1 : bits exec ---
+wifi_daemon : bit exec OK
+dropbear : bit exec OK
+
+--- REMEDE 2 : vitrine configs ---
+identique : config.conf (rien à faire)
+identique : wpa_supplicant.conf (rien à faire)
+identique : ap.conf (rien à faire)
+identique : udhcpd.conf (rien à faire)
+0 fichier(s) restauré(s)
+
+--- REMEDE 3 : redemarrage stack (dé monte la clé : normal) ---
+attente 8 s du daemon…
+
+--- ETAT APRES ---
+interfaces :
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+daemon wifi : 3178
+réponse daemon (8090) :
+
+
+--- REMEDE 4 : diagnostic (ecrit dans /rw_data/wifi/rescue-rapports) ---
+daemon-tail.txt
+rescue-tail.txt
+dmesg-tail.txt
+services.txt
+
+=================================================
+ FIN RESCUE - 2026. 12. 23. (수) 04:49:58 UTC
+ Rapport indestructible : /rw_data/wifi/rescue-rapports/rescue-20261223-044944.txt
+=================================================
+(6 fichier(s) du rapport copiés sur la clé)

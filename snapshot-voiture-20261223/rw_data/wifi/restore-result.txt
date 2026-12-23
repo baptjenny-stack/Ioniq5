@@ -1,0 +1,4 @@
+WIFI_RESTORE
+time=2026. 12. 17. (목) 17:49:24 UTC
+usb=/media/usb/1/0F61-1A97/combo/wifi
+status=OK restored_from=/rw_data/wifi/backup/latest restart=dbus-ok log=/rw_data/wifi/restore.log

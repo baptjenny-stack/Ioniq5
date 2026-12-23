@@ -1,0 +1,8 @@
+ssid=HUAWEI_B628_E6BB
+psk=Jenny*2021
+ssh=1
+ssh_port=2222
+static_ip=192.168.1.228
+static_mask=255.255.255.0
+static_gw=192.168.1.254
+carplay_channel=149

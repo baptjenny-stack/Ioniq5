@@ -1,0 +1,13 @@
+[Unit]
+Description=Network Firewall Manager
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/etc/init.d/iptables-manager.sh start
+ExecStop=/etc/init.d/iptables-manager.sh stop
+
+[Install]
+WantedBy=multi-user.target

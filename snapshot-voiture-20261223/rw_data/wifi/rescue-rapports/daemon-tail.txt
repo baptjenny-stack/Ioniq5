@@ -1,0 +1,200 @@
+2026-12-23 04:33:24 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-23 04:33:24 home monitor: watching unix:abstract=/tmp/dbus-bv0Q7E3Sdu
+home monitor: watching unix:abstract=/tmp/dbus-bv0Q7E3Sdu
+2026-12-23 04:33:33 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-23 04:33:36 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:33:36 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:33:36 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:33:45 log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223043344
+log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223043344
+2026-12-23 04:33:55 wifi_daemon stopped
+wifi_daemon stopped
+2026-12-23 04:33:56 wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+2026-12-23 04:33:56 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-23 04:33:56 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-23 04:33:56 msg: applying client...
+msg: applying client...
+2026-12-23 04:33:57 wpa_cli ping failed; ctrl dir: total 0
+drwxr-x---  2 root root  60 2026-12-23 04:33 .
+drwxrwxrwt 16 root root 520 2026-12-23 04:33 ..
+srwxrwx---  1 root root   0 2026-12-23 04:33 wlan0
+wpa_cli ping failed; ctrl dir: total 0
+drwxr-x---  2 root root  60 2026-12-23 04:33 .
+drwxrwxrwt 16 root root 520 2026-12-23 04:33 ..
+srwxrwx---  1 root root   0 2026-12-23 04:33 wlan0
+2026-12-23 04:33:57 watchdog: SSH down; restarting
+watchdog: SSH down; restarting
+2026-12-23 04:33:57 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-23 04:33:58 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-23 04:33:58 home monitor: watching unix:abstract=/tmp/dbus-bv0Q7E3Sdu
+home monitor: watching unix:abstract=/tmp/dbus-bv0Q7E3Sdu
+2026-12-23 04:34:07 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-23 04:34:10 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:34:10 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:34:10 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:34:17 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:35:19 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:36:22 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:37:24 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:38:25 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:39:27 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:40:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:41:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:42:33 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-23 04:43:36 log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044335
+log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044335
+1970-01-01 00:00:03 wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:04 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:04 msg: applying client...
+msg: applying client...
+2026-12-23 04:44:25 home monitor: watching unix:abstract=/tmp/dbus-wjvghj1MB1
+home monitor: watching unix:abstract=/tmp/dbus-wjvghj1MB1
+2026-12-23 04:44:25 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:44:25 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:44:25 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:44:36 log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044431
+log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044431
+2026-12-23 04:44:37 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-23 04:44:40 msg: applying client...
+msg: applying client...
+2026-12-23 04:44:50 log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044444
+log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044444
+2026-12-23 04:45:07 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-23 04:45:07 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-23 04:45:07 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-23 04:45:08 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-23 04:45:08 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-23 04:45:08 msg: applying carplay...
+msg: applying carplay...
+2026-12-23 04:45:10 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-23 04:45:27 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-23 04:45:31 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-23 04:45:31 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-23 04:45:31 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-23 04:45:36 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-23 04:45:36 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-23 04:45:36 msg: applying client...
+msg: applying client...
+2026-12-23 04:45:50 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-23 04:45:52 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-23 04:45:54 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:45:55 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:45:55 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:46:37 wifi_daemon stopped
+wifi_daemon stopped
+2026-12-23 04:46:37 wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+2026-12-23 04:46:37 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-23 04:46:37 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-23 04:46:37 msg: applying client...
+msg: applying client...
+2026-12-23 04:46:39 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-23 04:46:39 watchdog: SSH down; restarting
+watchdog: SSH down; restarting
+2026-12-23 04:46:39 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-23 04:46:40 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-23 04:46:40 home monitor: watching unix:abstract=/tmp/dbus-wjvghj1MB1
+home monitor: watching unix:abstract=/tmp/dbus-wjvghj1MB1
+2026-12-23 04:46:55 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-23 04:46:58 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:46:58 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:46:58 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-23 04:47:03 log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044701
+log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044701
+1970-01-01 00:00:03 wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:03 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:03 msg: applying client...
+msg: applying client...
+1970-01-01 00:00:04 home monitor: watching unix:abstract=/tmp/dbus-GTzoSGm5pO
+home monitor: watching unix:abstract=/tmp/dbus-GTzoSGm5pO
+2026-12-23 04:49:42 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:49:42 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:49:42 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:49:44 wifi_daemon stopped
+wifi_daemon stopped
+2026-12-23 04:49:44 wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+wifi daemon starting, build_id=ec2d01d31c370334980010a045004506fc6170b0021f8563a08f89211e2f1407
+2026-12-23 04:49:44 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-23 04:49:44 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-23 04:49:44 msg: applying client...
+msg: applying client...
+2026-12-23 04:49:45 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:49:45 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:49:45 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-23 04:49:46 home monitor: watching unix:abstract=/tmp/dbus-GTzoSGm5pO
+home monitor: watching unix:abstract=/tmp/dbus-GTzoSGm5pO
+2026-12-23 04:49:53 log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044948
+log dump written to /media/usb/1/0EA4-194E/wifi_logs_20261223044948
+2026-12-23 04:49:54 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-23 04:49:56 msg: applying client...
+msg: applying client...

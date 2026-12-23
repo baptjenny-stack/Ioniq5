@@ -1,0 +1,6 @@
+WIFI_PAYLOAD
+time=2026. 12. 18. (금) 13:56:47 UTC
+usb=/media/usb/1/4EE7-7E43/combo/wifi
+qml_dir=/app/share/AppHomeScreen/qml_eco3.0
+uid=0
+status=OK variant=battery_tile_wifi/wifi/wifi/wifi/wifi backup=/rw_data/wifi/backup/20261218T135619Z daemon=systemd-ok oem_mask=ok wifi_import=OK restart=dbus-ok verified=1 build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59 mdnsd_patch=not-attempted asset_warnings=0 log=/rw_data/wifi/install.log

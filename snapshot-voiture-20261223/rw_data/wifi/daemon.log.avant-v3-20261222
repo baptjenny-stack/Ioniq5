@@ -1,0 +1,1172 @@
+2026-12-22 11:14:49 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+2026-12-22 11:14:49 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:14:49 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-22 11:14:49 msg: applying client...
+msg: applying client...
+2026-12-22 11:14:50 home monitor: watching unix:abstract=/tmp/dbus-RhdxSciGhY
+home monitor: watching unix:abstract=/tmp/dbus-RhdxSciGhY
+2026-12-22 11:14:56 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:14:57 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:15:03 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:15:03 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:15:03 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:15:11 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:16:13 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:16:44 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:16:44 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 11:16:45 msg: applying client...
+msg: applying client...
+2026-12-22 11:16:55 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:16:56 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:16:56 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:16:56 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:17:14 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:18:16 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:19:18 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:20:20 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:21:22 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:22:24 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:23:27 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:24:29 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:25:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:26:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:27:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:28:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:29:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:30:34 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:31:35 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:32:36 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:33:38 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:34:40 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:35:41 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:36:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:37:44 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:38:45 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:39:46 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:40:48 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:41:28 wifi_daemon stopped
+wifi_daemon stopped
+2026-12-22 11:41:49 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+2026-12-22 11:41:50 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:41:50 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-22 11:41:50 msg: applying client...
+msg: applying client...
+2026-12-22 11:41:51 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:41:51 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:41:51 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:41:51 home monitor: watching unix:abstract=/tmp/dbus-ET03xKH4RN
+home monitor: watching unix:abstract=/tmp/dbus-ET03xKH4RN
+2026-12-22 11:42:08 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+2026-12-22 11:42:08 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:42:08 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-22 11:42:08 msg: applying client...
+msg: applying client...
+2026-12-22 11:42:11 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:42:14 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:42:14 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:42:15 home monitor: watching unix:abstract=/tmp/dbus-uRLVLPGHMm
+home monitor: watching unix:abstract=/tmp/dbus-uRLVLPGHMm
+2026-12-22 11:42:21 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:42:21 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 11:42:23 msg: applying client...
+msg: applying client...
+2026-12-22 11:42:33 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:42:48 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:43:08 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:43:08 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:43:09 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 11:43:09 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:43:10 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:43:10 apply failed: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+apply failed: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:43:17 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:43:18 watchdog: client not associated; re-applying
+watchdog: client not associated; re-applying
+2026-12-22 11:43:18 msg: applying client...
+msg: applying client...
+2026-12-22 11:43:29 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:43:29 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:43:33 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:43:33 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:43:33 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:43:38 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:43:42 wifi_daemon stopped
+wifi_daemon stopped
+2026-12-22 11:44:03 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+2026-12-22 11:44:04 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:44:04 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-22 11:44:04 msg: applying client...
+msg: applying client...
+2026-12-22 11:44:05 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:44:05 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:44:05 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:44:05 home monitor: watching unix:abstract=/tmp/dbus-zSfxCnlfEr
+home monitor: watching unix:abstract=/tmp/dbus-zSfxCnlfEr
+2026-12-22 11:44:21 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+2026-12-22 11:44:22 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:44:22 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+2026-12-22 11:44:22 msg: applying client...
+msg: applying client...
+2026-12-22 11:44:26 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:44:28 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:44:28 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 11:44:29 home monitor: watching unix:abstract=/tmp/dbus-qv9VuMQdiH
+home monitor: watching unix:abstract=/tmp/dbus-qv9VuMQdiH
+2026-12-22 11:44:34 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:44:35 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 11:44:37 msg: applying client...
+msg: applying client...
+2026-12-22 11:44:46 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:45:02 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:45:23 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:45:23 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 11:45:24 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 11:45:24 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:45:25 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:45:25 apply failed: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+apply failed: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 11:45:29 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:45:30 watchdog: client not associated; re-applying
+watchdog: client not associated; re-applying
+2026-12-22 11:45:30 msg: applying client...
+msg: applying client...
+2026-12-22 11:45:41 msg: Scanning...
+msg: Scanning...
+2026-12-22 11:45:42 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:45:47 msg: scan: 1 network(s) found
+msg: scan: 1 network(s) found
+2026-12-22 11:45:48 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:45:48 watchdog: client not associated; re-applying
+watchdog: client not associated; re-applying
+2026-12-22 11:45:48 msg: applying client...
+msg: applying client...
+2026-12-22 11:46:08 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:46:17 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:46:30 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:46:30 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:46:32 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 11:46:33 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 11:46:41 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 11:46:42 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 11:46:52 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:46:55 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 11:46:58 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 11:46:58 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 11:46:58 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 11:47:09 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 11:47:09 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 11:47:09 msg: applying client...
+msg: applying client...
+2026-12-22 11:47:22 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:47:23 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:47:26 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:47:26 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:47:26 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:47:30 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 11:47:30 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 11:47:30 msg: applying client...
+msg: applying client...
+2026-12-22 11:47:43 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 11:47:45 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 11:47:48 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:47:48 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:47:48 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 11:47:56 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:48:59 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:50:02 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:51:05 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:52:07 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:53:10 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:54:12 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:55:14 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:56:17 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:57:19 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:58:22 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 11:59:24 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:00:26 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:01:28 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:02:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:03:33 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:04:36 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:05:39 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:06:43 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:07:46 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:08:50 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:09:54 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:10:57 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:11:59 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:13:02 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:14:04 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:15:06 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:16:08 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:17:10 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:18:11 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:19:15 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:20:17 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:21:20 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:22:21 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:23:25 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:24:27 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:25:29 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:26:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:27:36 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:28:38 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:29:40 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:30:43 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:31:45 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:32:47 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:33:49 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:34:51 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:35:56 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:36:59 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:38:01 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:39:05 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:40:08 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:41:10 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:42:12 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:43:14 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:44:16 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:45:18 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:46:20 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:47:23 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:48:27 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:49:29 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:50:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:51:34 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:52:37 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:53:39 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:54:43 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:55:46 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:56:29 wifi_daemon stopped
+wifi_daemon stopped
+1970-01-01 00:00:05 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+1970-01-01 00:00:05 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:05 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:05 msg: applying client...
+msg: applying client...
+2026-12-22 12:56:46 home monitor: watching unix:abstract=/tmp/dbus-hxCPaD8cEj
+home monitor: watching unix:abstract=/tmp/dbus-hxCPaD8cEj
+2026-12-22 12:56:46 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 12:56:47 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 12:56:47 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 12:56:49 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:56:50 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 12:56:50 msg: applying client...
+msg: applying client...
+2026-12-22 12:56:54 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+1970-01-01 00:00:03 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:03 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:03 msg: applying client...
+msg: applying client...
+2026-12-22 12:57:02 home monitor: watching unix:abstract=/tmp/dbus-uiH486Fguu
+home monitor: watching unix:abstract=/tmp/dbus-uiH486Fguu
+2026-12-22 12:57:02 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 12:57:03 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 12:57:03 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 12:57:08 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:57:09 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 12:57:10 msg: applying client...
+msg: applying client...
+2026-12-22 12:57:19 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:57:38 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 12:57:40 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 12:57:41 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 12:57:41 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 12:57:41 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 12:57:42 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 12:57:57 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 12:57:59 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 12:57:59 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 12:57:59 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 12:58:25 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:58:47 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 12:58:47 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 12:58:47 msg: applying client...
+msg: applying client...
+2026-12-22 12:58:58 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 12:59:00 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 12:59:03 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 12:59:03 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 12:59:03 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 12:59:19 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 12:59:20 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 12:59:27 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 12:59:28 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 12:59:29 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 12:59:29 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 12:59:29 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:00:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:01:21 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 13:01:21 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 13:01:21 msg: applying client...
+msg: applying client...
+2026-12-22 13:01:29 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 13:01:30 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 13:01:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:01:33 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:01:33 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:01:33 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:02:33 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:03:35 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:04:37 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:05:39 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:06:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:07:44 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:08:45 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:09:46 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:10:48 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:11:49 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:12:52 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:13:53 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:14:55 log dump: no USB mount found
+log dump: no USB mount found
+1970-01-01 00:00:03 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:03 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:03 msg: applying client...
+msg: applying client...
+2026-12-22 13:16:13 home monitor: watching unix:abstract=/tmp/dbus-MQUsVJjkPV
+home monitor: watching unix:abstract=/tmp/dbus-MQUsVJjkPV
+2026-12-22 13:16:13 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:16:13 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:16:13 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:16:19 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:16:20 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 13:16:22 msg: applying client...
+msg: applying client...
+2026-12-22 13:16:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:16:46 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 13:16:51 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 13:16:51 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 13:16:51 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 13:16:51 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 13:16:51 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 13:16:53 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 13:17:07 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:17:09 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:17:09 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:17:09 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:17:15 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 13:17:15 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 13:17:15 msg: applying client...
+msg: applying client...
+2026-12-22 13:17:26 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 13:17:27 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 13:17:30 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:17:31 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:17:31 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:17:36 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:18:37 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:19:19 msg: Scanning...
+msg: Scanning...
+2026-12-22 13:19:23 msg: scan: 13 network(s) found
+msg: scan: 13 network(s) found
+2026-12-22 13:19:39 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:20:41 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:21:43 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:22:45 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:23:47 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:24:48 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:25:50 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:26:51 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:27:53 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:28:55 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:29:57 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:30:58 log dump: no USB mount found
+log dump: no USB mount found
+1970-01-01 00:00:03 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:03 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:03 msg: applying client...
+msg: applying client...
+1970-01-01 00:00:04 home monitor: watching unix:abstract=/tmp/dbus-HivqRW4bV4
+home monitor: watching unix:abstract=/tmp/dbus-HivqRW4bV4
+2026-12-22 13:32:06 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:32:06 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:32:06 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:32:11 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:32:12 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 13:32:14 msg: applying client...
+msg: applying client...
+2026-12-22 13:32:21 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:32:41 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 13:32:42 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 13:32:42 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 13:32:43 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 13:32:43 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 13:32:43 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 13:32:43 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 13:32:58 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:33:01 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:33:01 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:33:01 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:33:09 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 13:33:09 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 13:33:09 msg: applying client...
+msg: applying client...
+2026-12-22 13:33:17 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 13:33:18 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 13:33:21 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:33:21 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:33:21 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:33:26 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:34:28 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:35:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:36:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:37:33 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:38:35 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:39:37 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:40:38 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:41:40 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:42:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:43:43 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:44:45 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:45:47 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:46:48 log dump: no USB mount found
+log dump: no USB mount found
+1970-01-01 00:00:03 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:04 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:04 msg: applying client...
+msg: applying client...
+2026-12-22 13:47:25 home monitor: watching unix:abstract=/tmp/dbus-SdEqbIuiey
+home monitor: watching unix:abstract=/tmp/dbus-SdEqbIuiey
+2026-12-22 13:47:25 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:47:25 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:47:25 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 13:47:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:47:31 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 13:47:33 msg: applying client...
+msg: applying client...
+2026-12-22 13:47:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:48:01 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 13:48:21 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 13:48:21 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 13:48:22 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 13:48:22 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 13:48:22 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 13:48:24 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 13:48:32 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:48:34 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:48:34 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:48:34 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 13:48:47 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:49:14 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 13:49:14 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 13:49:14 msg: applying client...
+msg: applying client...
+2026-12-22 13:49:23 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 13:49:24 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 13:49:26 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:49:27 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:49:27 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 13:49:50 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:50:51 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:51:54 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:52:56 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:53:58 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:55:00 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:56:02 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:57:04 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:58:05 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 13:59:06 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:00:09 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:01:11 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:02:12 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:03:15 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:04:17 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:05:19 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:06:21 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:07:23 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:08:24 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:09:26 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:10:28 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:11:30 log dump: no USB mount found
+log dump: no USB mount found
+1970-01-01 00:00:03 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:03 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:03 msg: applying client...
+msg: applying client...
+2012-01-31 11:41:00 home monitor: watching unix:abstract=/tmp/dbus-8QgdoAzp3e
+home monitor: watching unix:abstract=/tmp/dbus-8QgdoAzp3e
+2012-01-31 11:41:00 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2012-01-31 11:41:01 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2012-01-31 11:41:01 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2012-01-31 11:41:05 log dump: no USB mount found
+log dump: no USB mount found
+2012-01-31 11:41:05 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2012-01-31 11:41:07 msg: applying client...
+msg: applying client...
+2012-01-31 11:41:16 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:12:15 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 14:12:21 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 14:12:21 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 14:12:21 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 14:12:21 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 14:12:22 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 14:12:23 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 14:12:40 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:12:44 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:12:44 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:12:44 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:13:01 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:13:11 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 14:13:11 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 14:13:11 msg: applying client...
+msg: applying client...
+2026-12-22 14:13:22 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 14:13:24 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 14:13:27 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 14:13:27 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 14:13:27 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 14:14:03 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:15:05 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:16:06 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:17:09 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:18:11 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:19:15 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:20:18 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:21:20 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:22:22 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:23:24 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:24:26 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:25:29 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:26:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:27:32 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:28:35 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:29:37 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:30:39 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:31:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:32:44 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:33:46 log dump: no USB mount found
+log dump: no USB mount found
+1970-01-01 00:00:03 wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+wifi daemon starting, build_id=47269a263d7c667eceafe9ce16e6b2b1766471e1283e185222258f657f340d59
+1970-01-01 00:00:03 ensure_car_user: car user present
+ensure_car_user: car user present
+1970-01-01 00:00:03 wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+wifi_daemon started: mode=client wlan_on=1 http=127.0.0.1:8090
+1970-01-01 00:00:03 msg: applying client...
+msg: applying client...
+1970-01-01 00:00:04 home monitor: watching unix:abstract=/tmp/dbus-v44d20O4Rl
+home monitor: watching unix:abstract=/tmp/dbus-v44d20O4Rl
+2026-12-22 14:33:58 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 14:33:58 msg: client: waiting for the OEM supplicant (boot grace)
+msg: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 14:33:58 apply failed: client: waiting for the OEM supplicant (boot grace)
+apply failed: client: waiting for the OEM supplicant (boot grace)
+2026-12-22 14:34:03 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:34:04 watchdog: our supplicant is gone; restarting
+watchdog: our supplicant is gone; restarting
+2026-12-22 14:34:05 msg: applying client...
+msg: applying client...
+2026-12-22 14:34:14 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:34:33 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 14:34:36 msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 14:34:36 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 14:34:37 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 14:34:37 msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+msg: client mode failed: client: supplicant rejected the network 'HUAWEI_B628_E6BB'
+2026-12-22 14:34:37 msg: applying carplay...
+msg: applying carplay...
+2026-12-22 14:34:38 AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+AP: starting wpa_supplicant AP mode (5745 MHz, no ConnMan)
+2026-12-22 14:34:57 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:35:00 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:35:00 msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+msg: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:35:00 apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+apply ok: AP running (SSID=Ioniq5Kme, 5745 MHz)
+2026-12-22 14:35:09 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 14:35:09 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 14:35:09 msg: applying client...
+msg: applying client...
+2026-12-22 14:35:19 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:35:23 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 14:35:25 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 14:35:27 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 14:35:28 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 14:35:28 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 14:36:22 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:36:34 msg: Scanning...
+msg: Scanning...
+2026-12-22 14:36:38 msg: scan: 9 network(s) found
+msg: scan: 9 network(s) found
+2026-12-22 14:37:23 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:38:25 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:39:26 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:40:28 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:41:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:42:31 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:43:33 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:44:35 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:45:37 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:46:40 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:47:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:48:45 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:49:47 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:50:49 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:51:51 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:52:53 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:53:55 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:54:58 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:56:01 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:57:02 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:58:05 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 14:59:07 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:00:09 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:01:11 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:02:14 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:03:15 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:04:16 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:05:07 msg: Pairing stopped
+msg: Pairing stopped
+2026-12-22 15:05:07 msg: CarPlay pairing stopped
+msg: CarPlay pairing stopped
+2026-12-22 15:05:07 msg: applying off...
+msg: applying off...
+2026-12-22 15:05:17 msg: WLAN off
+msg: WLAN off
+2026-12-22 15:05:17 msg: WLAN off
+msg: WLAN off
+2026-12-22 15:05:17 apply ok: WLAN off
+apply ok: WLAN off
+2026-12-22 15:05:19 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:06:20 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:06:26 msg: applying client...
+msg: applying client...
+2026-12-22 15:06:27 wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+wpa_cli ping failed; ctrl dir: ls: cannot access /var/run/wpa_supplicant: No such file or directory
+2026-12-22 15:06:36 wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+wpa_cli network 0 for 'HUAWEI_B628_E6BB'
+2026-12-22 15:06:39 ensure_car_user: car user present
+ensure_car_user: car user present
+2026-12-22 15:06:40 msg: SSH started on port 2222 (user car)
+msg: SSH started on port 2222 (user car)
+2026-12-22 15:06:40 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 15:06:40 msg: client mode: HUAWEI_B628_E6BB
+msg: client mode: HUAWEI_B628_E6BB
+2026-12-22 15:06:40 apply ok: client mode: HUAWEI_B628_E6BB
+apply ok: client mode: HUAWEI_B628_E6BB
+2026-12-22 15:07:21 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:08:24 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:09:25 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:10:27 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:11:29 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:12:30 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:13:33 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:14:34 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:15:36 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:16:39 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:17:41 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:18:42 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:19:44 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:20:47 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:21:49 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:22:51 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:23:53 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:24:55 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:25:56 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:26:58 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:27:59 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:29:02 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:30:04 log dump: no USB mount found
+log dump: no USB mount found
+2026-12-22 15:31:06 log dump: no USB mount found
+log dump: no USB mount found

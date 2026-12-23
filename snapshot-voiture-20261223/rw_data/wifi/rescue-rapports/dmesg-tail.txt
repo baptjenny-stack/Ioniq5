@@ -1,0 +1,100 @@
+[   10.754417] [04:49:47.634] Surface id(1002), Weston surface W(0), H(0)
+[   10.900722] cfg80211: Calling CRDA to update world regulatory domain
+[   10.990695] EXT4-fs (mmcblk0p16): warning: mounting unchecked fs, running e2fsck is recommended
+[   10.991574] EXT4-fs (mmcblk0p16): mounted filesystem without journal. Opts: (null)
+[   11.028697] usb 1-2: new high-speed USB device number 3 using xhci_hcd
+[   11.166901] [04:49:48.046] Buffer Sharing Request bind: version(1)
+[   11.166943] [04:49:48.046] Buffer Sharing Request bind: version(1)
+[   11.166975] [04:49:48.046] Buffer Sharing Request bind: version(1)
+[   11.167006] [04:49:48.046] Buffer Sharing Request bind: version(1)
+[   11.167037] [04:49:48.046] Buffer Sharing Request bind: version(1)
+[   11.167068] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167099] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167129] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167159] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167190] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167221] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167252] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167283] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167385] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.167422] [04:49:48.047] Buffer Sharing Request bind: version(1)
+[   11.209416] usb 1-2: New USB device found, idVendor=05c6, idProduct=90a1
+[   11.209425] usb 1-2: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+[   11.209430] usb 1-2: Product: MDM9628-MTP _SN:FD401129
+[   11.209434] usb 1-2: Manufacturer: Android
+[   11.209437] usb 1-2: SerialNumber: fd401129
+[   11.211831] lgivi_usbser 1-2:1.0: lgivi_usbser converter detected
+[   11.212804] usb 1-2: lgivi_usbser converter now attached to ttyUSB0
+[   11.215596] creating lgqmi0
+[   11.215911] USB_IO_UL_CONNECTED
+[   11.215915] USB_IO_UL_CONNECTED
+[   11.215918] USB_IO_UL_CONNECTED
+[   11.215921] USB_IO_UL_CONNECTED
+[   11.215923] USB_IO_UL_CONNECTED
+[   11.215925] USB_IO_UL_CONNECTED
+[   11.215928] USB_IO_UL_CONNECTED
+[   11.215930] USB_IO_UL_CONNECTED
+[   11.960401] systemd[1]: carplay_mdnsd.service: Service hold-off time over, scheduling restart.
+[   11.961550] systemd[1]: Stopped AVN2.1 - CarPlay mdnsd Launcher.
+[   11.963335] systemd[1]: Started AVN2.1 - CarPlay mdnsd Launcher.
+[   12.162491] [04:49:49.042] Surface id(1030), Weston surface W(1920), H(720)
+[   12.164819] [04:49:49.044] Surface id(1030), Weston surface W(0), H(0)
+[   12.243750] snd_soc_skl 0000:00:0e.0: skl_pcm_open: PID:3501, Comm: AppProjection
+[   12.468341] VaultQMI::GetClientID GetClientID 0x0000 ++
+[   12.468368] VaultQMI::GetClientID GetClientID 0x0000 --
+[   12.634895] systemd[1]: vbtd.service: Service hold-off time over, scheduling restart.
+[   12.636278] systemd[1]: Stopped HKMC Bluetooth Daemon.
+[   12.638193] systemd[1]: Started HKMC Bluetooth Daemon.
+[   12.729081] snd_soc_skl 0000:00:0e.0: skl_pcm_open: PID:3501, Comm: AppProjection
+[   12.964995] snd_soc_skl 0000:00:0e.0: skl_pcm_open: PID:3501, Comm: AppProjection
+[   13.005419] ttyS3 - failed to request DMA
+[   13.905279] [04:49:50.785] Surface id(2110), Weston surface W(1920), H(720)
+[   13.942365] [04:49:50.822] Surface id(2110), Weston surface W(0), H(0)
+[   13.975678] EXT4-fs (mmcblk0p16): warning: mounting unchecked fs, running e2fsck is recommended
+[   13.977180] EXT4-fs (mmcblk0p16): mounted filesystem without journal. Opts: (null)
+[   14.052924] cfg80211: Calling CRDA to update world regulatory domain
+[   14.186738] [EarlyCamera] Run: socket connection success (connection fd: 23)
+[   14.228927] systemd[1]: carplay_mdnsd.service: Service hold-off time over, scheduling restart.
+[   14.260022] systemd[1]: Stopped AVN2.1 - CarPlay mdnsd Launcher.
+[   14.268194] systemd[1]: Started AVN2.1 - CarPlay mdnsd Launcher.
+[   16.491113] systemd[1]: carplay_mdnsd.service: Service hold-off time over, scheduling restart.
+[   16.508931] systemd[1]: Stopped AVN2.1 - CarPlay mdnsd Launcher.
+[   16.511340] systemd[1]: Started AVN2.1 - CarPlay mdnsd Launcher.
+[   16.612944] [04:49:53.492] Surface id(1005), Weston surface W(1920), H(720)
+[   16.668833] [04:49:53.548] Surface id(1005), Weston surface W(0), H(0)
+[   17.204705] cfg80211: Calling CRDA to update world regulatory domain
+[   17.490603] systemd[1]: Stopped supplicantmanager.path.
+[   17.765075] systemd[1]: Stopped supplicantmanager.service.
+[   18.084177] EXT4-fs (mmcblk0p16): warning: mounting unchecked fs, running e2fsck is recommended
+[   18.085529] EXT4-fs (mmcblk0p16): mounted filesystem without journal. Opts: (null)
+[   18.570601] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570645] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570764] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570795] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570825] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570856] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570887] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570918] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570948] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.570978] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.571008] [04:49:55.450] Buffer Sharing Request bind: version(1)
+[   18.571039] [04:49:55.451] Buffer Sharing Request bind: version(1)
+[   18.571073] [04:49:55.451] Buffer Sharing Request bind: version(1)
+[   18.571104] [04:49:55.451] Buffer Sharing Request bind: version(1)
+[   18.571134] [04:49:55.451] Buffer Sharing Request bind: version(1)
+[   18.576151] systemd[1]: carplay_mdnsd.service: Service hold-off time over, scheduling restart.
+[   18.577278] systemd[1]: Stopped AVN2.1 - CarPlay mdnsd Launcher.
+[   18.579262] systemd[1]: Started AVN2.1 - CarPlay mdnsd Launcher.
+[   18.670528] EXT4-fs (mmcblk0p16): warning: mounting unchecked fs, running e2fsck is recommended
+[   18.671790] EXT4-fs (mmcblk0p16): mounted filesystem without journal. Opts: (null)
+[   19.452577] NET: Registered protocol family 17
+[   19.492089] CFGP2P-ERROR) wl_cfgp2p_add_p2p_disc_if : P2P interface registered
+[   19.636121] WLC_E_IF: NO_IF set, event Ignored
+[   19.958067] EXT4-fs (mmcblk0p16): warning: mounting unchecked fs, running e2fsck is recommended
+[   19.959391] EXT4-fs (mmcblk0p16): mounted filesystem without journal. Opts: (null)
+[   20.356701] cfg80211: Calling CRDA to update world regulatory domain
+[   20.467364] EXT4-fs (mmcblk0p16): warning: mounting unchecked fs, running e2fsck is recommended
+[   20.468718] EXT4-fs (mmcblk0p16): mounted filesystem without journal. Opts: (null)
+[   20.688053] systemd[1]: carplay_mdnsd.service: Service hold-off time over, scheduling restart.
+[   20.696451] systemd[1]: Stopped AVN2.1 - CarPlay mdnsd Launcher.
+[   20.745987] systemd[1]: Started AVN2.1 - CarPlay mdnsd Launcher.

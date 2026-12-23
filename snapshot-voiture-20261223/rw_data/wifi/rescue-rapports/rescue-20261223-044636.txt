@@ -1,0 +1,50 @@
+=================================================
+ RESCUE USB IONIQ5 - 2026. 12. 23. (수) 04:46:36 UTC
+ clé : /media/usb/1/0EA4-194E
+=================================================
+
+--- ETAT AVANT ---
+interfaces :
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+5: rmnet_usb0    inet 10.77.56.213/30 brd 10.77.56.215 scope global rmnet_usb0\       valid_lft forever preferred_lft forever
+6: rmnet_usb1    inet 10.198.185.195/29 brd 10.198.185.199 scope global rmnet_usb1\       valid_lft forever preferred_lft forever
+13: wlan0    inet 192.168.1.228/24 brd 192.168.1.255 scope global wlan0\       valid_lft forever preferred_lft forever
+daemon wifi : 2443
+active
+active
+
+--- REMEDE 1 : bits exec ---
+wifi_daemon : bit exec OK
+dropbear : bit exec OK
+
+--- REMEDE 2 : vitrine configs ---
+identique : config.conf (rien à faire)
+identique : wpa_supplicant.conf (rien à faire)
+identique : ap.conf (rien à faire)
+identique : udhcpd.conf (rien à faire)
+0 fichier(s) restauré(s)
+
+--- REMEDE 3 : redemarrage stack (dé monte la clé : normal) ---
+attente 8 s du daemon…
+
+--- ETAT APRES ---
+interfaces :
+1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
+5: rmnet_usb0    inet 10.77.56.213/30 brd 10.77.56.215 scope global rmnet_usb0\       valid_lft forever preferred_lft forever
+6: rmnet_usb1    inet 10.198.185.195/29 brd 10.198.185.199 scope global rmnet_usb1\       valid_lft forever preferred_lft forever
+13: wlan0    inet 192.168.1.228/24 brd 192.168.1.255 scope global wlan0\       valid_lft forever preferred_lft forever
+daemon wifi : 14181 14111
+réponse daemon (8090) :
+
+
+--- REMEDE 4 : diagnostic (ecrit dans /rw_data/wifi/rescue-rapports) ---
+daemon-tail.txt
+rescue-tail.txt
+dmesg-tail.txt
+services.txt
+
+=================================================
+ FIN RESCUE - 2026. 12. 23. (수) 04:46:50 UTC
+ Rapport indestructible : /rw_data/wifi/rescue-rapports/rescue-20261223-044636.txt
+=================================================
+(5 fichier(s) du rapport copiés sur la clé)

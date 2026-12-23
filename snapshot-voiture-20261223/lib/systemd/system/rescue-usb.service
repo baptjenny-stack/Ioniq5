@@ -1,0 +1,18 @@
+[Unit]
+Description=Rescue USB hook (exécute la clé de secours si marquée IONIQ5-RESCUE)
+# CRITICAL (leçon aa-boot, 21/12 — revécue le 23/12) : wifi-daemon.service porte
+# After=multi-user.target. Sans After=multi-user.target ici, WantedBy=multi-user.target
+# crée un cycle d'ordonnancement (multi-user -> [wants] rescue-usb -> [after]
+# wifi-daemon -> [after] multi-user) que systemd 225 casse en SUPPRIMANT
+# silencieusement le job au boot. D'où l'After=multi-user.target explicite.
+After=multi-user.target wifi-daemon.service rescue-http.service systemd-udevd.service
+Wants=usb-automount.service
+RequiresMountsFor=/rw_data
+
+[Service]
+Type=oneshot
+ExecStart=/rw_data/wifi/rescue/rescue-usb-check.sh
+TimeoutStartSec=150
+
+[Install]
+WantedBy=multi-user.target

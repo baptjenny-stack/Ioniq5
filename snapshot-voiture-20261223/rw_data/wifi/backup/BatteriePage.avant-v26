@@ -1,0 +1,1818 @@
+// TWEAKS_PAYLOAD_260128
+// SPDX-License-Identifier: AGPL-3.0-only
+import QtQuick 2.0
+import "../component"
+import "../component/common"
+import "../component/battmon"
+import HMIEVENTS 1.0
+import AppHome_Enum 1.0
+
+Item {
+    id: root
+    width: AppHomeModel.isWideScr ? DEVICE_WIDTH : ConstantModel.SCREEN_WIDTH
+    height: DEVICE_HEIGHT - ConstantModel.MENU_BAR_Y
+
+    signal goHome()
+
+    property bool requested: false
+    property bool atOtherApp: typeof AppHomeModel !== "undefined"
+                               ? AppHomeModel.isAtOtherApp : false
+    property int homeSeq: 0
+
+    visible: requested && !atOtherApp
+    focus: visible
+    enabled: !(typeof AppHomeModel !== "undefined"
+               && AppHomeModel.sysPopupShowing)
+
+    function open() {
+        requested = true
+    }
+    function close() {
+        requested = false
+    }
+
+    Connections {
+        target: (typeof AppHomeModel !== "undefined") ? AppHomeModel : null
+        onButtonBackClicked: root.close()
+        onIsAtOtherAppChanged: if (AppHomeModel.isAtOtherApp) root.close()
+        onCurrentScreenChanged: root.close()
+        onCurrentHomeAdvancedPageIdxChanged: root.close()
+    }
+    onHomeSeqChanged: if (homeSeq > 0) close()
+
+    // ---- etat batterie : collecte centralisee dans BattMon (singleton) ---
+    // le singleton survit au dechargement de la grille : l'historique aussi
+    readonly property bool serviceOk: BattMon.serviceOk
+    readonly property bool battValid: BattMon.battValid
+    readonly property int battMinC: BattMon.battMinC
+    readonly property bool chargeValid: BattMon.chargeValid
+    readonly property real chargeKw: BattMon.chargeKw
+    readonly property bool socValid: BattMon.socValid
+    readonly property real socPct: BattMon.socPct
+
+    readonly property bool chgSts: BattMon.chgSts
+    readonly property bool chgAC: BattMon.chgAC
+    readonly property bool chgDC: BattMon.chgDC
+    readonly property bool charging: BattMon.charging
+    readonly property string chgMode: BattMon.chgMode
+
+    // v18 : detection theme jour/nuit (meme logique que la page battery
+    // SCOURGE) — la nuit, le fond photo est masque et les boxes repassent
+    // en blanc opaque (aspect v17 exact)
+    readonly property bool pageNight: {
+        if (typeof AppHomeModel === "undefined") return false
+        if (AppHomeModel.dayLightSuffix === undefined) return false
+        return AppHomeModel.dayLightSuffix !== "#GUI_DAY"
+    }
+    readonly property color boxColor: pageNight ? "#FFFFFF" : "#CCFFFFFF"
+
+    readonly property real estKw: BattMon.estKw
+    readonly property real capacityKwh: BattMon.capacityKwh
+    readonly property real kwShown: BattMon.kwShown
+
+    // ---- historique : puissance/soc 600 pts a 4 s = 40 min (par session) --
+    // temperature : horodatee, 2 h glissantes, collectee en permanence
+    // fenetre visible : 150 pts (defile en live) ; glisser = reculer dans
+    // l'historique, "Direct" = live
+    readonly property int maxSamples: BattMon.maxSamples
+    readonly property var tempHist: BattMon.tempHist
+    readonly property var tempHistT: BattMon.tempHistT
+    readonly property var kwHist: BattMon.kwHist
+    readonly property var chgModeHist: BattMon.chgModeHist
+    readonly property var socHist: BattMon.socHist
+    readonly property var socHistT: BattMon.socHistT
+    readonly property int viewW: 150
+    property bool followLive: true
+    property int backOffset: 0
+
+    // pan independant du graphe temperature (historique 2 h, plus profond que
+    // celui de la puissance) ; le graphe puissance garde son propre recul
+    property bool tempFollowLive: true
+    property int tempBackOffset: 0
+
+    function panTempBy(dSamples) {
+        var maxBack = Math.max(0, tempHist.length - viewW)
+        var v = Math.round(tempBackOffset + dSamples)
+        if (v < 0) v = 0
+        if (v > maxBack) v = maxBack
+        tempBackOffset = v
+        tempFollowLive = (v === 0)
+        tempCanvas.requestPaint()
+    }
+
+    function tempGoLive() {
+        tempBackOffset = 0
+        tempFollowLive = true
+        tempCanvas.requestPaint()
+    }
+
+    // pan independant du mini-graphe SOC (v22 : historique 2 h horodate,
+    // fenetre etiree sur les points visibles)
+    property bool socFollowLive: true
+    property int socBackOffset: 0
+
+    function panSocBy(dSamples) {
+        var maxBack = Math.max(0, socHist.length - 20)   // garde ~20 pts visibles
+        var v = Math.round(socBackOffset + dSamples)
+        if (v < 0) v = 0
+        if (v > maxBack) v = maxBack
+        socBackOffset = v
+        socFollowLive = (v === 0)
+        socCanvas.requestPaint()
+    }
+
+    function socGoLive() {
+        socBackOffset = 0
+        socFollowLive = true
+        socCanvas.requestPaint()
+    }
+
+    // age lisible sur l'axe temperature : "maintenant", "-45 min", "-1 h 30"
+    function fmtAgeMin(ageMin) {
+        var m = Math.round(ageMin)
+        if (m <= 0) return "maintenant"
+        if (m < 60) return "-" + m + " min"
+        var h = Math.floor(m / 60)
+        var mm = m % 60
+        return "-" + h + " h" + (mm > 0 ? (mm < 10 ? " 0" : " ") + mm : "")
+    }
+
+    function panBy(dSamples) {
+        var maxBack = Math.max(0, kwHist.length - viewW)
+        // la courbe suit le doigt : doigt vers la droite = recul dans l'historique
+        var v = Math.round(backOffset + dSamples)
+        if (v < 0) v = 0
+        if (v > maxBack) v = maxBack
+        backOffset = v
+        followLive = (v === 0)
+        tempCanvas.requestPaint()
+        chargeCanvas.requestPaint()
+    }
+
+    function goLive() {
+        backOffset = 0
+        followLive = true
+        tempBackOffset = 0
+        tempFollowLive = true
+        tempCanvas.requestPaint()
+        chargeCanvas.requestPaint()
+    }
+
+    // valeur SOC affichee : live en direct, point survole en balayage (v22)
+    function socShownText() {
+        if (root.socFollowLive) return root.socValid ? root.socPct.toFixed(1) + " %" : "--"
+        var s = root.socHist
+        if (s.length === 0) return "--"
+        var idx = s.length - 1 - root.socBackOffset
+        if (idx < 0) idx = 0
+        return s[idx].toFixed(1) + " %"
+    }
+
+    // rafraichissement des canevas pendant l'affichage (collecte dans BattMon)
+    Timer {
+        interval: 1000
+        running: root.visible
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            root.etaTick++
+            tempCanvas.requestPaint()
+            chargeCanvas.requestPaint()
+            socCanvas.requestPaint()
+        }
+    }
+
+    // ---- preheat batterie : bouton SCOURGE, daemon http 127.0.0.1:8088 ----
+    property bool phServiceOk: false
+    property string phHeaterState: "idle"
+    property bool phPending: false
+    property bool phRequested: false
+    property double phRequestedAt: 0
+    property string phBlockReason: ""
+    property bool phDaemonReady: false
+    property bool phBattValid: false
+    property real phBattMin: 0
+    property bool phStopUnconfirmed: false
+
+    // ---- trappe de charge : daemon guardrail uniquement (comme SCOURGE) ----
+    property int doorState: 0
+    property bool doorKnown: false
+    property string doorSource: "unknown"
+    property bool doorBusy: false
+    property string doorMessage: ""
+    property bool doorAllowedDaemon: true
+    property string doorBlockReason: ""
+
+    readonly property bool doorOpen: doorKnown && doorState === 1
+
+    readonly property bool phReady: (typeof AppPHEVModel !== "undefined"
+                && typeof AppPHEVModel.vcuEvReady !== "undefined")
+                ? (AppPHEVModel.vcuEvReady === true || AppPHEVModel.vcuEvReady === 1)
+                : phDaemonReady
+    readonly property bool phTempHigh: phBattValid && phBattMin >= 21
+    readonly property bool phOn: phPending || phRequested
+                || phHeaterState === "preparing" || phHeaterState === "active"
+                || phHeaterState === "starting" || phHeaterState === "stopping"
+                || phHeaterState === "timeout" || phStopUnconfirmed
+
+    function phButtonText() {
+        if (phPending) return "Sending\u2026"
+        if (phHeaterState === "stopping") return "Stopping\u2026"
+        if (phOn) return "Stop preheat"
+        if (!phReady || phTempHigh || phBlockReason !== "") return "Start blocked"
+        return "Start preheat"
+    }
+    function phButtonEnabled() {
+        return phServiceOk && !phPending && phHeaterState !== "stopping"
+               && phBlockReason === ""
+               && (phOn || (phReady && !phTempHigh))
+    }
+    // statut preheat (v13) : machine d'etats complete de la page battery
+    // SCOURGE (heaterText + heaterChipTone), traduite en francais ; la
+    // priorite des tests suit heaterText() a l'identique
+    function phStatusText() {
+        if (!phServiceOk) return "service indisponible"
+        if (phPending) return "envoi\u2026"
+        if (phStopUnconfirmed) return "arr\u00eat non confirm\u00e9"
+        if (phHeaterState === "preparing") return "pr\u00e9paration"
+        if (phHeaterState === "active") return "actif"
+        if (phHeaterState === "timeout") return "non confirm\u00e9"
+        if (phRequested) return "demand\u00e9e"
+        if (phHeaterState === "starting") return "d\u00e9marrage"
+        if (phHeaterState === "stopping") return "arr\u00eat\u2026"
+        return "arr\u00eat\u00e9"
+    }
+    // v22 : une couleur propre par etat (pastille + texte, jour et nuit),
+    // progression froide->chaude vers l'actif : bleu (demandee) -> teal
+    // (demarrage) -> jaune (preparation) -> vert (actif) ; transients et
+    // anomalies : cyan (envoi), orange (non confirme), ardoise (arret...),
+    // gris (arrete), rouge (service indisponible)
+    function phStatusDot() {
+        if (!phServiceOk) return "#E05252"          // service indisponible
+        if (phPending) return "#1EC1D1"             // envoi...
+        if (phStopUnconfirmed) return "#E8A13D"     // arret non confirme
+        if (phHeaterState === "preparing") return "#E3C93E"   // preparation
+        if (phHeaterState === "active") return "#34C47C"      // actif
+        if (phHeaterState === "timeout") return "#E8A13D"     // non confirme
+        if (phRequested) return "#4FA8E8"           // demandee
+        if (phHeaterState === "starting") return "#1FB3A0"    // demarrage
+        if (phHeaterState === "stopping") return "#7E8E97"    // arret...
+        return "#9AA7AE"                            // arrete
+    }
+    function phStatusInk() {
+        if (!phServiceOk) return "#B3261E"
+        if (phPending) return "#0E7C8A"
+        if (phStopUnconfirmed) return "#A8721F"
+        if (phHeaterState === "preparing") return "#8F7A18"
+        if (phHeaterState === "active") return "#1E7A52"
+        if (phHeaterState === "timeout") return "#A8721F"
+        if (phRequested) return "#1C6FA8"
+        if (phHeaterState === "starting") return "#12746B"
+        if (phHeaterState === "stopping") return "#46585F"
+        return "#5F747D"
+    }
+
+    // ---- v15 : ETA consigne preheat (graphe temperature) ----------------
+    // Source : /model du daemon SCOURGE (champ eta_21c_s, comme la page
+    // battery du depot). Repli local : pente des 10 dernieres minutes de
+    // tempHist (equivalent du repli "2c" du daemon). Affiche seulement si
+    // le preheat est effectivement actif (preparing/active = heaterActive
+    // SCOURGE).
+    property real phEta21S: -1
+    property real phEtaLowS: -1
+    property real phEtaHighS: -1
+    property string phEtaSource: "none"
+    property int etaTick: 0                   // 1 s : rafraichit le texte ETA
+    readonly property bool preheatEtaActive: phServiceOk
+                && (phHeaterState === "preparing" || phHeaterState === "active")
+    function phModelRefresh() {
+        if (!phServiceOk) return
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) return
+            try {
+                var d = JSON.parse(xhr.responseText)
+                if (typeof d.eta_21c_s === "number") phEta21S = d.eta_21c_s
+                if (typeof d.eta_low_s === "number") phEtaLowS = d.eta_low_s
+                if (typeof d.eta_high_s === "number") phEtaHighS = d.eta_high_s
+                if (d.eta_source) phEtaSource = d.eta_source
+            } catch (e) {}
+        }
+        xhr.open("GET", "http://127.0.0.1:8088/model")
+        xhr.send()
+    }
+    function fmtEta(sec) {
+        var s = Math.max(0, Math.round(sec))
+        if (s < 60) return s + " s"
+        var m = Math.round(s / 60)
+        if (m < 60) return m + " min"
+        return Math.floor(m / 60) + " h " + ((m % 60) < 10 ? "0" : "") + (m % 60)
+    }
+    function etaSlopeCPerMin() {
+        var s = root.tempHist, t = root.tempHistT
+        var n = s.length
+        if (n < 3) return -1
+        var cutoff = Date.now() - 600000
+        var i0 = 0
+        for (var i = n - 1; i >= 0; i--) { if (t[i] < cutoff) { i0 = i; break } }
+        var dtMin = (t[n - 1] - t[i0]) / 60000.0
+        if (dtMin < 2) return -1
+        return (s[n - 1] - s[i0]) / dtMin
+    }
+    function preheatEtaText() {
+        if (!preheatEtaActive) return ""
+        if (phEta21S >= 0) {
+            if (phEta21S === 0) return "consigne 21 \u00b0C atteinte"
+            return "consigne 21 \u00b0C dans " + fmtEta(phEta21S)
+        }
+        var slope = etaSlopeCPerMin()
+        if (slope > 0 && phBattMin < 21)
+            return "consigne 21 \u00b0C dans \u2248 " + fmtEta((21 - phBattMin) / slope * 3600)
+        return ""
+    }
+    function phApplyStatus(d) {
+        phHeaterState = (typeof d.state === "string") ? d.state : "idle"
+        phDaemonReady = d.ready === true
+        phBattValid = d.batt_valid === true
+        phBattMin = (typeof d.batt_min_c === "number") ? d.batt_min_c : 0
+        phStopUnconfirmed = d.message === "stop_failed"
+        doorState = (typeof d.door_state === "number") ? d.door_state : 0
+        doorKnown = d.door_known === true
+        doorSource = d.door_source || "unknown"
+        doorBusy = d.door_busy === true
+        doorMessage = d.door_message || ""
+        doorAllowedDaemon = d.door_allowed !== false
+        doorBlockReason = d.door_block_reason || ""
+        if ((phHeaterState === "idle" || phHeaterState === "stopped")
+                && phRequested && Date.now() - phRequestedAt > 2000)
+            phRequested = false
+        if (d.blocked !== true && !phPending)
+            phBlockReason = ""
+        else if (d.block_reason)
+            phBlockReason = d.block_reason
+    }
+    function phRefresh() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status === 200) {
+                try {
+                    root.phApplyStatus(JSON.parse(xhr.responseText))
+                    phServiceOk = true
+                    return
+                } catch (e) {}
+            }
+            // repli : miroir fichier ecrit par le daemon
+            var xf = new XMLHttpRequest()
+            xf.onreadystatechange = function() {
+                if (xf.readyState !== XMLHttpRequest.DONE) return
+                if (xf.status === 200 || xf.status === 0) {
+                    try {
+                        root.phApplyStatus(JSON.parse(xf.responseText))
+                        phServiceOk = true
+                    } catch (e) { phServiceOk = false }
+                } else {
+                    phServiceOk = false
+                }
+            }
+            xf.open("GET", "file:///rw_data/battery/status.json")
+            xf.send()
+        }
+        xhr.open("GET", "http://127.0.0.1:8088/status")
+        xhr.send()
+    }
+    function phPost(path, isStart) {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) {
+                try {
+                    var r = JSON.parse(xhr.responseText)
+                    phBlockReason = r.reason || r.error || ("http " + xhr.status)
+                } catch (e) {
+                    phBlockReason = "http " + xhr.status
+                }
+                phPending = false
+                if (isStart) phRequested = false
+            } else {
+                phPending = false
+                phBlockReason = ""
+            }
+        }
+        xhr.open("POST", "http://127.0.0.1:8088" + path)
+        xhr.send()
+    }
+    function phToggle() {
+        if (!phServiceOk || phPending || phHeaterState === "stopping") return
+        var wantOn = !phOn
+        if (wantOn && (!phReady || phTempHigh)) return
+        phPending = true
+        phBlockReason = ""
+        if (wantOn) {
+            phRequested = true
+            phRequestedAt = Date.now()
+            phPost("/start", true)
+        } else {
+            phRequested = false
+            phPost("/stop", false)
+        }
+        phPendingTimer.restart()
+    }
+
+    function doorButtonText() {
+        if (!phServiceOk) return "Charge port"
+        if (doorBusy) return doorMessage === "closing" ? "Closing\u2026" : "Opening\u2026"
+        if (!doorAllowedDaemon || doorBlockReason !== "") return "Port blocked"
+        return doorOpen ? "Close port" : "Open port"
+    }
+    function doorButtonEnabled() {
+        return phServiceOk && doorAllowedDaemon && !doorBusy && doorBlockReason === ""
+    }
+    function postDoor(path) {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) {
+                try {
+                    var r = JSON.parse(xhr.responseText)
+                    doorBlockReason = r.reason || r.error || ("http " + xhr.status)
+                } catch (e) {
+                    doorBlockReason = "http " + xhr.status
+                }
+            } else {
+                doorBlockReason = ""
+            }
+        }
+        xhr.open("POST", "http://127.0.0.1:8088" + path)
+        xhr.send()
+    }
+    function doorToggle() {
+        if (!doorButtonEnabled()) return
+        postDoor(doorOpen ? "/chargedoor/close" : "/chargedoor/open")
+    }
+
+    Timer {
+        id: phPendingTimer
+        interval: 3000
+        onTriggered: root.phPending = false
+    }
+    Timer {
+        id: phPoll
+        interval: 3000
+        repeat: true
+        running: root.visible
+        triggeredOnStart: true
+        onTriggered: {
+            root.phRefresh()
+            if (root.preheatEtaActive) root.phModelRefresh()
+        }
+    }
+
+    function fmtKw(v) {
+        return v < 99.9 ? v.toFixed(1) : Math.round(v)
+    }
+
+    // couleur temperature : bleu fonce (-10) -> bleu clair (20) -> vert (21)
+    // -> jaune (~30) -> rouge (40, et au-dela) ; plafonne hors bornes
+    function mixc(a, b, u) {
+        return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]
+    }
+    function tempColor(t) {
+        var c
+        if (t <= -10) c = [23, 84, 166]
+        else if (t <= 20) c = mixc([23, 84, 166], [86, 180, 233], (t + 10) / 30)
+        else if (t <= 21) c = mixc([86, 180, 233], [34, 180, 84], t - 20)
+        else if (t <= 40) {
+            var u = (t - 21) / 19
+            c = u < 0.5 ? mixc([34, 180, 84], [234, 179, 8], u * 2)
+                        : mixc([234, 179, 8], [214, 40, 40], (u - 0.5) * 2)
+        } else c = [214, 40, 40]
+        return Qt.rgba(c[0] / 255, c[1] / 255, c[2] / 255, 1)
+    }
+
+    // echelle puissance "propre" : multiple de pas 1/2/5/10/20/25/50/100
+    function niceKwScale() {
+        var peak = 5
+        var s = kwHist
+        for (var i = 0; i < s.length; i++) if (s[i] > peak) peak = s[i]
+        peak = peak * 1.05
+        var steps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 250]
+        for (var j = 0; j < steps.length; j++) {
+            if (peak <= steps[j] * 4) return { step: steps[j], top: steps[j] * 4 }
+        }
+        return { step: 250, top: 1000 }
+    }
+
+    // ---- fond ------------------------------------------------------------
+    Q_ThemeImage {
+        anchors.fill: parent
+        themeSource: AppHomeModel.isWideScr
+                      ? defineModel.home_main_bg_01 : defineModel.home_main_bg_02
+    }
+
+    // v19 : fond d'ecran filaire — TOUTE la page (etire plein cadre),
+    // dessine apres le fond theme et avant la MouseArea et le contenu ;
+    // masque la nuit (aspect v17 exact)
+    Image {
+        anchors.fill: parent
+        fillMode: Image.Stretch
+        visible: !root.pageNight
+        source: "../component/battmon/ioniq5_wire_bg.png"
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        z: 1
+        preventStealing: true
+        acceptedButtons: Qt.AllButtons
+        onPressed: mouse.accepted = true
+        onReleased: mouse.accepted = true
+        onClicked: mouse.accepted = true
+        onWheel: wheel.accepted = true
+    }
+
+    // largeur adaptative : toute la largeur d'ecran
+    Item {
+        id: content
+        z: 2
+        x: 20
+        width: root.width - 40
+        height: 630
+
+        QText {
+            id: title
+            anchors.right: parent.right
+            y: 2
+            text: "Batterie"
+            font.pixelSize: ConstantModel.FONT_SIZE_42
+            textBold: true
+            color: root.pageNight ? HomeThemeHelper.normalTextColor : "#000000"
+        }
+
+        QText {
+            id: subtitle
+            anchors.right: parent.right
+            anchors.rightMargin: 2
+            y: 56
+            text: (root.serviceOk ? "temp\u00e9rature \u00b7 puissance de recharge"
+                                  : "service batterie indisponible")
+                  + (root.chgMode !== "" ? " \u00b7 en charge " + root.chgMode : "")
+            font.pixelSize: ConstantModel.FONT_SIZE_21
+            color: root.pageNight ? HomeThemeHelper.normalTextColor : "#000000"
+        }
+
+        // ---- bouton Trappe de charge (style SCOURGE, meme gabarit que preheat) ----
+        Rectangle {
+            id: doorButton
+            property bool pressActive: false
+            readonly property bool buttonEnabled: root.doorButtonEnabled()
+            // centre de la page, entre les boutons de gauche et la colonne droite
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 22
+            width: 220
+            height: 46
+            radius: 2
+            color: {
+                if (!buttonEnabled)
+                    return "#F1F6F8"
+                if (root.doorOpen)
+                    return doorMouse.pressed && pressActive
+                           ? "#4E636B" : "#62797F"
+                return doorMouse.pressed && pressActive
+                       ? "#068FC0" : "#07A8DF"
+            }
+            border.width: buttonEnabled ? 0 : 1
+            border.color: "#C5D5DE"
+
+            QText {
+                anchors.centerIn: parent
+                text: root.doorButtonText()
+                font.pixelSize: ConstantModel.FONT_SIZE_24
+                textBold: true
+                color: !doorButton.buttonEnabled ? "#5F747D"
+                       : (root.doorOpen ? "#FFFFFF" : "#000000")
+            }
+
+            MouseArea {
+                id: doorMouse
+                anchors.fill: parent
+                enabled: doorButton.buttonEnabled
+                onPressed: doorButton.pressActive = true
+                onPositionChanged:
+                    if (!containsMouse) doorButton.pressActive = false
+                onReleased: {
+                    if (doorButton.pressActive) {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        root.doorToggle()
+                    }
+                    doorButton.pressActive = false
+                }
+            }
+        }
+
+        // ---- bouton Preheat batterie (style SCOURGE, a l'identique) ----
+        Rectangle {
+            id: preheatButton
+            property bool pressActive: false
+            readonly property bool buttonEnabled: root.phButtonEnabled()
+            anchors.left: killButton.right
+            anchors.leftMargin: 12
+            y: 22
+            width: 220
+            height: 46
+            radius: 2
+            color: {
+                if (!buttonEnabled)
+                    return "#F1F6F8"
+                if (root.phOn)
+                    return preheatMouse.pressed && pressActive
+                           ? "#4E636B" : "#62797F"
+                return preheatMouse.pressed && pressActive
+                       ? "#068FC0" : "#07A8DF"
+            }
+            border.width: buttonEnabled ? 0 : 1
+            border.color: "#C5D5DE"
+
+            QText {
+                anchors.centerIn: parent
+                text: root.phButtonText()
+                font.pixelSize: ConstantModel.FONT_SIZE_24
+                textBold: true
+                color: !preheatButton.buttonEnabled ? "#5F747D"
+                       : (root.phOn ? "#FFFFFF" : "#000000")
+            }
+
+            MouseArea {
+                id: preheatMouse
+                anchors.fill: parent
+                enabled: preheatButton.buttonEnabled
+                onPressed: preheatButton.pressActive = true
+                onPositionChanged:
+                    if (!containsMouse) preheatButton.pressActive = false
+                onReleased: {
+                    if (preheatButton.pressActive) {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        root.phToggle()
+                    }
+                    preheatButton.pressActive = false
+                }
+            }
+        }
+
+        // info preheat (v13) : machine d'etats complete de la page battery
+        // SCOURGE, traduite — la pastille reste affichee en permanence,
+        // il y a toujours une info live (vert actif, ambre transitions,
+        // gris arrete, rouge service indisponible)
+        Item {
+            anchors.left: preheatButton.right
+            anchors.leftMargin: 10
+            y: 22; width: 230; height: 46
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                x: 0; width: 10; height: 10; radius: 5
+                color: root.phStatusDot()
+            }
+            QText {
+                anchors.verticalCenter: parent.verticalCenter
+                x: 18
+                text: root.phStatusText()
+                font.pixelSize: 20; textBold: true
+                // v22 : texte du statut colore (jour et nuit) comme la pastille
+                color: root.phStatusInk()
+            }
+        }
+
+        // bouton Kill log : vide l'historique a la demande, retour au direct
+        Rectangle {
+            id: killButton
+            property bool pressActive: false
+            anchors.left: homeButton.right
+            anchors.leftMargin: 12
+            y: 22
+            width: 110
+            height: 46
+            radius: 23
+            color: killMouse.pressed && pressActive
+                   ? "#E6E6E6"
+                   : "#FFFFFF"
+            border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+            border.width: 1
+
+            QText {
+                anchors.centerIn: parent
+                text: "Kill log"
+                font.pixelSize: ConstantModel.FONT_SIZE_24
+                color: "#000000"
+            }
+
+            MouseArea {
+                id: killMouse
+                anchors.fill: parent
+                onPressed: killButton.pressActive = true
+                onPositionChanged:
+                    if (!containsMouse) killButton.pressActive = false
+                onReleased: {
+                    if (killButton.pressActive) {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        BattMon.killLog()
+                        root.goLive()
+                    }
+                    killButton.pressActive = false
+                }
+            }
+        }
+
+        Rectangle {
+            id: homeButton
+            property bool pressActive: false
+            x: 0
+            y: 22
+            width: 140
+            height: 46
+            radius: 23
+            color: homeMouse.pressed && pressActive
+                   ? "#E6E6E6"
+                   : "#FFFFFF"
+            border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+            border.width: 1
+
+            QText {
+                anchors.centerIn: parent
+                text: "Home"
+                font.pixelSize: ConstantModel.FONT_SIZE_24
+                color: "#000000"
+            }
+
+            MouseArea {
+                id: homeMouse
+                anchors.fill: parent
+                onPressed: homeButton.pressActive = true
+                onPositionChanged:
+                    if (!containsMouse) homeButton.pressActive = false
+                onReleased: {
+                    if (homeButton.pressActive) {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        root.close()
+                    }
+                    homeButton.pressActive = false
+                }
+            }
+        }
+
+        // ---- colonne gauche : SoC / Puissance / Temperature --------------
+        readonly property real sideW: 260
+        readonly property real sideTileH: 158
+        readonly property real graphX: 280
+        // v11 : colonne droite 500 px, session 200 px, cout 286 px,
+        // graphes retrecis en consequence
+        readonly property real rightW: 500
+        readonly property real rightTopH: 200
+        readonly property real rightBotH: 286
+        readonly property real graphW: width - 280 - rightW - 20
+        readonly property real graphH: 243
+
+        Rectangle {
+            x: 0; y: 284; width: content.sideW; height: content.sideTileH
+            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+
+            // v11 : valeur petite a GAUCHE du label SOC, capacite a droite
+            QText {
+                id: socVal
+                x: 20; y: 10
+                text: root.socShownText()
+                font.pixelSize: 20; textBold: true; color: "#1EC1D1"
+            }
+            QText {
+                anchors.left: socVal.right
+                anchors.leftMargin: 10
+                anchors.verticalCenter: socVal.verticalCenter
+                text: "SOC"
+                font.pixelSize: 17; color: "#000000"
+            }
+            QText {
+                id: socCap
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                y: 14
+                text: root.capacityKwh > 0 ? root.capacityKwh.toFixed(1) + " kWh" : "--"
+                font.pixelSize: 13; color: "#000000"
+            }
+            // v22 : retour Direct apres balayage (comme les grands graphes)
+            QText {
+                anchors.right: socCap.left
+                anchors.rightMargin: 12
+                y: 13
+                visible: !root.socFollowLive
+                text: "\u25cf  Direct"
+                font.pixelSize: 15; textBold: true; color: "#000000"
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.socGoLive()
+                }
+            }
+
+            // mini-graphe SOC : trace permanent (v22), fenetre glissante 2 h
+            // cote BattMon — l'axe X s'etire sur l'historique disponible
+            Canvas {
+                id: socCanvas
+                x: 20
+                y: 40
+                width: parent.width - 40
+                height: parent.height - 52
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    var axisW = 30
+                    var s = root.socHist
+                    var t = root.socHistT
+                    var topPad = 8
+                    var botPad = 8
+                    var plotW = width - axisW
+                    var plotY0 = topPad
+                    var plotY1 = height - botPad
+                    var lo = 0, hi = 100
+                    if (s.length >= 2) {
+                        lo = Math.min.apply(null, s); hi = Math.max.apply(null, s)
+                        lo -= 1; hi += 1
+                        if (hi - lo < 4) { lo -= 2; hi += 2 }
+                    }
+                    // grille + etiquettes ordonnees
+                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                    ctx.fillStyle = "#000000"; ctx.font = "10px sans-serif"
+                    for (var g = 0; g <= 4; g++) {
+                        var gy = plotY1 - g * (plotY1 - plotY0) / 4
+                        ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
+                        var val = lo + g * (hi - lo) / 4
+                        ctx.fillText(Math.round(val) + "%", 2, gy + 3)
+                    }
+                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeRect(axisW, plotY0, plotW, plotY1 - plotY0)
+                    if (s.length < 2 || t.length < s.length) return
+                    // balayage v22 : fenetre = [0 .. len-1-offset], etiree
+                    var off = Math.min(root.socBackOffset, Math.max(0, s.length - 2))
+                    var end = s.length - off
+                    if (end < 2) return
+                    // abscisses horodatees : age reel des echantillons (2 h
+                    // glissantes, pas variable : 4 s en charge, 30 s a l'arret)
+                    var t0 = t[0], t1 = t[end - 1]
+                    if (t1 <= t0) return
+                    var xOf = function(i) {
+                        return axisW + (t[i] - t0) / (t1 - t0) * plotW
+                    }
+                    var yOf = function(i) {
+                        return plotY1 - ((s[i] - lo) / (hi - lo)) * (plotY1 - plotY0)
+                    }
+                    // remplissage doux sous la courbe (teal -> bleu, alpha faible)
+                    var fill = ctx.createLinearGradient(0, plotY0, 0, plotY1)
+                    fill.addColorStop(0, "rgba(31,179,160,0.30)")
+                    fill.addColorStop(1, "rgba(19,177,225,0.04)")
+                    ctx.beginPath()
+                    ctx.moveTo(xOf(0), yOf(0))
+                    for (var i = 1; i < end; i++) ctx.lineTo(xOf(i), yOf(i))
+                    ctx.lineTo(xOf(end - 1), plotY1)
+                    ctx.lineTo(xOf(0), plotY1)
+                    ctx.closePath()
+                    ctx.fillStyle = fill
+                    ctx.fill()
+                    // courbe : bleu de la valeur "cout estime", trait doux
+                    ctx.lineJoin = "round"; ctx.lineCap = "round"
+                    ctx.strokeStyle = "#13B1E1"; ctx.lineWidth = 2.5
+                    ctx.beginPath()
+                    ctx.moveTo(xOf(0), yOf(0))
+                    for (var j = 1; j < end; j++) ctx.lineTo(xOf(j), yOf(j))
+                    ctx.stroke()
+                }
+
+                // glisser horizontalement = parcourir l'historique 2 h (v22)
+                MouseArea {
+                    anchors.fill: parent
+                    property real lastX: -1
+                    onPressed: { lastX = mouse.x; mouse.accepted = true }
+                    onPositionChanged: {
+                        if (lastX < 0) return
+                        var dx = mouse.x - lastX
+                        lastX = mouse.x
+                        if (dx !== 0)
+                            root.panSocBy(dx * (root.socHist.length - root.socBackOffset)
+                                          / (parent.width - 90))
+                    }
+                    onReleased: lastX = -1
+                    onCanceled: lastX = -1
+                }
+            }
+        }
+
+        Rectangle {
+            x: 0; y: 458; width: content.sideW; height: content.sideTileH
+            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+
+            QText { x: 20; y: 12; text: "Puissance de recharge"; font.pixelSize: 17; color: "#000000" }
+            QText {
+                x: 20; y: 48
+                text: (root.charging && root.kwShown > 0)
+                      ? root.fmtKw(root.kwShown) + " kW" : "--"
+                font.pixelSize: 48; textBold: true
+                color: "#13B1E1"
+            }
+            QText {
+                x: 20; y: 118
+                text: root.chgMode !== ""
+                      ? "en charge " + root.chgMode
+                      : "pas en charge"
+                font.pixelSize: 13; color: "#000000"
+            }
+        }
+
+        Rectangle {
+            x: 0; y: 110; width: content.sideW; height: content.sideTileH
+            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+
+            QText { x: 20; y: 12; text: "Temp\u00e9rature batterie"; font.pixelSize: 17; color: "#000000" }
+            QText {
+                x: 20; y: 48
+                text: root.battValid ? root.battMinC + " \u00b0C" : "--"
+                font.pixelSize: 48; textBold: true
+                color: root.battValid ? root.tempColor(root.battMinC) : "#000000"
+            }
+            QText {
+                x: 20; y: 118
+                text: "cellule la plus froide \u00b7 0x2FC"
+                font.pixelSize: 13; color: "#000000"
+            }
+        }
+
+        // ---- graphique temperature : fond clair, axes valeurs -----------
+        Rectangle {
+            x: content.graphX
+            y: 110
+            width: content.graphW
+            height: content.graphH
+            radius: 14
+            color: root.boxColor
+            border.color: "#C8C8C8"
+            border.width: 1
+
+            QText {
+                x: 20; y: 8
+                text: "Temp\u00e9rature batterie (\u00b0C) \u00b7 2 h"
+                font.pixelSize: 17; color: "#000000"
+            }
+
+            // v15 : ETA consigne preheat — centre sur la ligne de titre,
+            // affiche seulement si le preheat est effectivement actif
+            QText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 10
+                text: {
+                    var t = root.etaTick                  // rafraichit chaque seconde
+                    return root.preheatEtaText()
+                }
+                visible: text !== ""
+                font.pixelSize: 15; textBold: true
+                color: "#D97706"
+            }
+
+            Canvas {
+                id: tempCanvas
+                x: 20
+                y: 32
+                width: parent.width - 40
+                height: parent.height - 42
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    var axisW = 44
+                    var botH = 26
+                    var s = root.tempHist
+                    var t = root.tempHistT
+                    var plotW = width - axisW
+                    var plotH = height - 16 - botH
+                    var lo = 0, hi = 10
+                    if (s.length >= 2) {
+                        lo = Math.min.apply(null, s); hi = Math.max.apply(null, s)
+                        if (hi - lo < 4) { lo -= 2; hi += 2 }
+                        else { lo -= 1; hi += 1 }
+                    }
+                    // grille + etiquettes ordonnees
+                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                    ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                    for (var g = 0; g <= 4; g++) {
+                        var gy = height - botH - g * plotH / 4
+                        ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
+                        var val = lo + g * (hi - lo) / 4
+                        ctx.fillText(Math.round(val) + "\u00b0", 2, gy + 4)
+                    }
+                    // abscisses horodatees : age reel des echantillons (2 h
+                    // glissantes, pas variable : 4 s en charge, 30 s a l'arret)
+                    var win = root.viewW
+                    var end = Math.min(s.length, s.length - root.tempBackOffset)
+                    var start = Math.max(0, end - win)
+                    var t0 = 0, t1 = 0
+                    if (end - start >= 2 && t.length >= end) {
+                        t0 = t[start]; t1 = t[end - 1]
+                    }
+                    var timeOk = t1 > t0
+                    if (timeOk) {
+                        // ages absolus depuis le dernier point (meme en balayage)
+                        var tNow = t[t.length - 1]
+                        for (var k = 0; k <= 4; k++) {
+                            var kx = axisW + k * plotW / 4
+                            ctx.beginPath(); ctx.moveTo(kx, 16); ctx.lineTo(kx, height - botH); ctx.stroke()
+                            var ageMin = (tNow - (t0 + k * (t1 - t0) / 4)) / 60000
+                            var lx = kx - (ageMin < 1 ? 30 : 14)
+                            if (lx > width - 58) lx = width - 58
+                            ctx.fillText(root.fmtAgeMin(ageMin), lx, height - 8)
+                        }
+                    }
+                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeRect(axisW, 16, plotW, plotH)
+                    if (end - start < 2 || !timeOk) return
+                    // courbe : x horodate, chaque segment prend la couleur
+                    // de sa temperature
+                    ctx.lineWidth = 2
+                    for (var i = start; i < end - 1; i++) {
+                        var xa = axisW + (t[i] - t0) * plotW / (t1 - t0)
+                        var ya = height - botH - ((s[i] - lo) / (hi - lo)) * plotH
+                        var xb = axisW + (t[i + 1] - t0) * plotW / (t1 - t0)
+                        var yb = height - botH - ((s[i + 1] - lo) / (hi - lo)) * plotH
+                        ctx.strokeStyle = root.tempColor(s[i])
+                        ctx.beginPath()
+                        ctx.moveTo(xa, ya)
+                        ctx.lineTo(xb, yb)
+                        ctx.stroke()
+                    }
+                }
+
+            // glisser horizontalement = parcourir l'historique
+            MouseArea {
+                anchors.fill: parent
+                property real lastX: -1
+                onPressed: { lastX = mouse.x; mouse.accepted = true }
+                onPositionChanged: {
+                    if (lastX < 0) return
+                    var dx = mouse.x - lastX
+                    lastX = mouse.x
+                    if (dx !== 0) root.panTempBy(dx * root.viewW / (parent.width - 90))
+                }
+                onReleased: lastX = -1
+                onCanceled: lastX = -1
+            }
+
+            }
+
+            // valeur live + hint sur la ligne du titre, hors du trace
+            // v22 : valeur en degrade (haut teal -> bas bleu, "Memos vocaux")
+            // — QText ne sait pas faire de degradé, texte dessine sur Canvas ;
+            // QText invisible en mesureur pour garder le hint colle a gauche
+            QText {
+                id: tempValM
+                visible: false
+                text: (root.tempFollowLive && root.battValid) ? root.battMinC + "\u00b0C" : ""
+                font.pixelSize: 15
+                textBold: true
+            }
+            Canvas {
+                id: tempVal
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                y: 10
+                width: tempValM.width + 4
+                height: 20
+                property string valText: tempValM.text
+                onValTextChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                Component.onCompleted: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    if (valText === "") return
+                    var g = ctx.createLinearGradient(0, 3, 0, height - 5)
+                    g.addColorStop(0.0, "#1FB3A0")
+                    g.addColorStop(0.5, "#1EC1D1")
+                    g.addColorStop(1.0, "#13B1E1")
+                    ctx.fillStyle = g
+                    ctx.font = "bold 15px sans-serif"
+                    ctx.textAlign = "right"
+                    ctx.textBaseline = "alphabetic"
+                    ctx.fillText(valText, width - 2, height - 4)
+                }
+            }
+            QText {
+                anchors.right: tempVal.left
+                anchors.rightMargin: 14
+                y: 10
+                text: root.tempFollowLive ? "\u2192 glisser : historique" : "\u25cf  Direct"
+                font.pixelSize: 15
+                textBold: root.tempFollowLive ? false : true
+                color: "#000000"
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.tempFollowLive
+                    onClicked: root.tempGoLive()
+                }
+            }
+        }
+
+        // ---- graphique puissance : fond clair, axes valeurs -------------
+        Rectangle {
+            x: content.graphX
+            y: 373
+            width: content.graphW
+            height: content.graphH
+            radius: 14
+            color: root.boxColor
+            border.color: "#C8C8C8"
+            border.width: 1
+
+            // v22 : legendes colorisees — "AC vert" = #1FB3A0 (courbe AC),
+            // "DC bleu" = #13B1E1 (courbe DC), reste du titre en noir
+            Row {
+                x: 20; y: 8
+                QText { text: "Puissance de recharge (kW) \u00b7 10 min \u00b7 "; font.pixelSize: 17; color: "#000000" }
+                QText { text: "AC vert"; font.pixelSize: 17; color: "#1FB3A0" }
+                QText { text: " \u00b7 "; font.pixelSize: 17; color: "#000000" }
+                QText { text: "DC bleu"; font.pixelSize: 17; color: "#13B1E1" }
+            }
+
+            Canvas {
+                id: chargeCanvas
+                x: 20
+                y: 32
+                width: parent.width - 40
+                height: parent.height - 42
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    var axisW = 52
+                    var botH = 26
+                    var s = root.kwHist
+                    var m = root.chgModeHist
+                    var plotW = width - axisW
+                    var sc = root.niceKwScale()
+                    var plotH = height - 16 - botH
+                    var top = sc.top
+                    // grille + etiquettes ordonnees
+                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                    ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                    for (var g = 0; g <= 4; g++) {
+                        var gy = height - botH - g * plotH / 4
+                        ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
+                        var val = g * sc.step
+                        ctx.fillText((val % 1 === 0 ? val : val.toFixed(1)) + "", 2, gy + 4)
+                    }
+                    // abscisses : age des echantillons de la fenetre visible
+                    var win = root.viewW
+                    var end = Math.min(s.length, s.length - root.backOffset)
+                    var start = Math.max(0, end - win)
+                    if (s.length > 0) {
+                        for (var k = 0; k <= 4; k++) {
+                            var kx = axisW + k * plotW / 4
+                            ctx.beginPath(); ctx.moveTo(kx, 16); ctx.lineTo(kx, height - botH); ctx.stroke()
+                            var idx = start + k * (end - 1 - start) / 4
+                            var ageMin = Math.round((s.length - 1 - idx) * 4 / 60)
+                            ctx.fillText(ageMin <= 0 ? "maintenant" : "-" + ageMin + " min",
+                                         kx - (ageMin <= 0 ? 30 : 14), height - 8)
+                        }
+                    }
+                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeRect(axisW, 16, plotW, plotH)
+                    if (end - start < 2) return
+                    var bw = plotW / (win - 1)
+                    for (var j = start; j < end; j++) {
+                        if (s[j] <= 0 || m[j] === "") continue
+                        var x = axisW + (j - start) * bw
+                        var bh = (s[j] / top) * plotH
+                        ctx.fillStyle = m[j] === "DC" ? "#13B1E1" : "#1FB3A0"
+                        ctx.fillRect(x, height - botH - bh, Math.max(1, bw), bh)
+                    }
+                }
+
+            // glisser horizontalement = parcourir l'historique
+            MouseArea {
+                anchors.fill: parent
+                property real lastX: -1
+                onPressed: { lastX = mouse.x; mouse.accepted = true }
+                onPositionChanged: {
+                    if (lastX < 0) return
+                    var dx = mouse.x - lastX
+                    lastX = mouse.x
+                    if (dx !== 0) root.panBy(dx * root.viewW / (parent.width - 90))
+                }
+                onReleased: lastX = -1
+                onCanceled: lastX = -1
+            }
+
+            }
+
+            // valeur live + hint sur la ligne du titre, hors du trace
+            // v22 : valeur en degrade (haut teal -> bas bleu, "Memos vocaux"),
+            // QText invisible en mesureur (voir tempVal)
+            QText {
+                id: chargeValM
+                visible: false
+                text: (root.followLive && root.charging && root.kwShown > 0)
+                      ? root.fmtKw(root.kwShown) + " kW" : ""
+                font.pixelSize: 15
+                textBold: true
+            }
+            Canvas {
+                id: chargeVal
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                y: 10
+                width: chargeValM.width + 4
+                height: 20
+                property string valText: chargeValM.text
+                onValTextChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                Component.onCompleted: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    if (valText === "") return
+                    var g = ctx.createLinearGradient(0, 3, 0, height - 5)
+                    g.addColorStop(0.0, "#1FB3A0")
+                    g.addColorStop(0.5, "#1EC1D1")
+                    g.addColorStop(1.0, "#13B1E1")
+                    ctx.fillStyle = g
+                    ctx.font = "bold 15px sans-serif"
+                    ctx.textAlign = "right"
+                    ctx.textBaseline = "alphabetic"
+                    ctx.fillText(valText, width - 2, height - 4)
+                }
+            }
+            QText {
+                anchors.right: chargeVal.left
+                anchors.rightMargin: 14
+                y: 10
+                text: root.followLive ? "\u2192 glisser : historique" : "\u25cf  Direct"
+                font.pixelSize: 15
+                textBold: root.followLive ? false : true
+                color: "#000000"
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.followLive
+                    onClicked: root.goLive()
+                }
+            }
+        }
+
+        // ---- v11 etape 3 : box session de recharge (colonne droite 1) ----
+        Rectangle {
+            anchors.right: parent.right
+            y: 110
+            width: content.rightW
+            height: content.rightTopH
+            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+
+            QText { x: 20; y: 12; text: "Session de recharge"; font.pixelSize: 17; color: "#000000" }
+            // statut en haut a droite (v14 : + heure de fin estimee en AC)
+            // v22 : "fin ~ hh h mm" en texte degrade (haut teal -> bas bleu,
+            // degrade "Memos vocaux") — QText ne sait pas faire de degradé,
+            // le texte est donc dessine sur Canvas ; le statut reste noir
+            Canvas {
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                y: 14
+                width: 300
+                height: 20
+                // v22 : seul le "fin ~ hh h mm" (valeur calculee) reste en
+                // degrade vertical — le statut ("en charge AC", etc.) est noir
+                property string stBase: {
+                    var t = BattMon.tick                 // rafraichit le statut a chaque tick
+                    return root.charging ? "en charge " + root.chgMode
+                                         : (BattMon.lastSessMin >= 0 ? "session termin\u00e9e" : "hors charge")
+                }
+                property string stFin: BattMon.acFinTimeText()   // AC uniquement ("" sinon)
+                onStBaseChanged: requestPaint()
+                onStFinChanged: requestPaint()
+                Component.onCompleted: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    ctx.font = "15px sans-serif"
+                    ctx.textBaseline = "alphabetic"
+                    var g = ctx.createLinearGradient(0, 3, 0, height - 5)
+                    g.addColorStop(0.0, "#1FB3A0")
+                    g.addColorStop(0.5, "#1EC1D1")
+                    g.addColorStop(1.0, "#13B1E1")
+                    ctx.textAlign = "right"
+                    if (stFin !== "") {
+                        // suffixe "fin ~ ..." en degrade, prefixe en noir
+                        var wFin = ctx.measureText(stFin).width
+                        ctx.fillStyle = g
+                        ctx.fillText(stFin, width, height - 4)
+                        ctx.fillStyle = "#000000"
+                        ctx.fillText(stBase + " \u00b7 ", width - wFin, height - 4)
+                    } else {
+                        ctx.fillStyle = "#000000"
+                        ctx.fillText(stBase, width, height - 4)
+                    }
+                }
+            }
+
+            // colonne gauche : temps + energie de session
+            QText { x: 20; y: 48; text: "Temps"; font.pixelSize: 15; color: "#000000" }
+            QText {
+                x: 20; y: 70
+                text: {
+                    var t = BattMon.tick                  // rafraichit la duree a chaque tick
+                    if (root.charging && BattMon.sessStartMs > 0)
+                        return BattMon.fmtDur((Date.now() - BattMon.sessStartMs) / 60000)
+                    return BattMon.lastSessMin >= 0 ? BattMon.fmtDur(BattMon.lastSessMin) : "--"
+                }
+                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+            }
+            QText { x: 20; y: 126; text: "Energie"; font.pixelSize: 15; color: "#000000" }
+            QText {
+                x: 20; y: 148
+                text: root.charging
+                      ? (BattMon.sessKwh > 0 ? BattMon.sessKwh.toFixed(1) + " kWh" : "--")
+                      : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh.toFixed(1) + " kWh" : "--")
+                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+            }
+
+            // colonne centrale : puissance moyenne depuis le debut de charge
+            QText { x: 195; y: 48; text: "Puissance moyenne"; font.pixelSize: 15; color: "#000000" }
+            QText {
+                x: 195; y: 70
+                text: {
+                    var t = BattMon.tick                  // rafraichit la moyenne a chaque tick
+                    if (root.charging && BattMon.sessStartMs > 0) {
+                        var h = (Date.now() - BattMon.sessStartMs) / 3600000.0
+                        if (h > 0 && BattMon.sessKwh > 0)
+                            return root.fmtKw(BattMon.sessKwh / h) + " kW"
+                        return "--"
+                    }
+                    if (BattMon.lastSessKwh >= 0 && BattMon.lastSessMin > 0)
+                        return root.fmtKw(BattMon.lastSessKwh / (BattMon.lastSessMin / 60.0)) + " kW"
+                    return "--"
+                }
+                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+            }
+
+            // colonne droite : estimations 80 % / 100 %
+            // (v14 : en AC, decompte temps-reel — re-evalue a chaque tick 2 s)
+            QText { x: 365; y: 48; text: "Estim\u00e9 80 %"; font.pixelSize: 15; color: "#000000" }
+            QText {
+                x: 365; y: 70
+                text: {
+                    var t = BattMon.tick
+                    var e = BattMon.estMinTo(80)
+                    return e === -2 ? "atteint" : BattMon.fmtDur(e)
+                }
+                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+            }
+            QText { x: 365; y: 126; text: "Estim\u00e9 100 %"; font.pixelSize: 15; color: "#000000" }
+            QText {
+                x: 365; y: 148
+                text: {
+                    var t = BattMon.tick
+                    return BattMon.fmtDur(BattMon.estMinTo100())
+                }
+                font.pixelSize: 34; textBold: true; color: "#1FB3A0"
+            }
+        }
+
+        // ---- v11 etape 4 : box cout de la recharge (colonne droite 2) ----
+        Rectangle {
+            id: costBox
+            anchors.right: parent.right
+            y: 330
+            width: content.rightW
+            height: content.rightBotH
+            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+            clip: true
+
+            readonly property real priceKwh: wUnit.item && wDix.item && wCen.item
+                        ? wUnit.item.digit + wDix.item.digit / 10.0 + wCen.item.digit / 100.0
+                        : 0.59
+
+            QText { x: 20; y: 12; text: "Co\u00fbt de la recharge  \u20ac/kW"; font.pixelSize: 17; color: "#000000" }
+            QText {
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                y: 12
+                text: "Co\u00fbt estim\u00e9"
+                font.pixelSize: 15; color: "#000000"
+            }
+            QText {
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                y: 32
+                text: {
+                    var kwh = root.charging
+                              ? (BattMon.sessKwh > 0 ? BattMon.sessKwh : -1)
+                              : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh : -1)
+                    if (kwh < 0)
+                        return "-- \u20ac"
+                    return (kwh * costBox.priceKwh).toFixed(2) + " \u20ac"
+                }
+                font.pixelSize: 42; textBold: true; color: "#13B1E1"
+            }
+
+            // ---- molette tambour 3D : tambour + glisser vertical ----
+            Component {
+                id: drumColumn
+                Item {
+                    id: col
+                    property int digit: 0
+                    width: 48; height: 150
+
+                    function rr(ctx, x, y, w, h, r) {
+                        ctx.beginPath()
+                        ctx.moveTo(x + r, y)
+                        ctx.lineTo(x + w - r, y)
+                        ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+                        ctx.lineTo(x + w, y + h - r)
+                        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+                        ctx.lineTo(x + r, y + h)
+                        ctx.quadraticCurveTo(x, y + h, x, y + h - r)
+                        ctx.lineTo(x, y + r)
+                        ctx.quadraticCurveTo(x, y, x + r, y)
+                        ctx.closePath()
+                    }
+
+                    // tambour agrandi : 48 x 150
+                    Item {
+                        id: drum
+                        y: 0
+                        width: 48; height: 150
+                        Canvas {
+                            anchors.fill: parent
+                            Component.onCompleted: requestPaint()
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                // v24 : tambour decoupe en capsule (coins
+                                // transparents) comme l'apercu v47 — sinon le
+                                // rectangle plein ressort sur le fond filaire
+                                ctx.save()
+                                col.rr(ctx, 0, 0, width, height, 9)
+                                ctx.clip()
+                                // tambour : degrade vertical de l'icone
+                                // "Memos vocaux" (couleurs mesurees)
+                                var g = ctx.createLinearGradient(0, 0, 0, height)
+                                g.addColorStop(0.0, "#1FB3A0")
+                                g.addColorStop(0.5, "#1EC1D1")
+                                g.addColorStop(1.0, "#13B1E1")
+                                ctx.fillStyle = g
+                                ctx.fillRect(0, 0, width, height)
+                                // ombrage cylindrique lateral
+                                var sh = ctx.createLinearGradient(0, 0, width, 0)
+                                sh.addColorStop(0.0, "rgba(6,60,52,0.37)")
+                                sh.addColorStop(0.5, "rgba(6,60,52,0)")
+                                sh.addColorStop(1.0, "rgba(6,60,52,0.37)")
+                                ctx.fillStyle = sh
+                                ctx.fillRect(0, 0, width, height)
+                                // reflet vertical brillant
+                                var hi = ctx.createLinearGradient(0, 0, width, 0)
+                                hi.addColorStop(0.16, "rgba(255,255,255,0)")
+                                hi.addColorStop(0.36, "rgba(255,255,255,0.24)")
+                                hi.addColorStop(0.56, "rgba(255,255,255,0)")
+                                ctx.fillStyle = hi
+                                ctx.fillRect(0, 0, width, height)
+                                // fenetre centrale sombre (compteur)
+                                var wTop = (height - 40) / 2
+                                ctx.fillStyle = "rgba(8,70,62,0.82)"
+                                col.rr(ctx, 1, wTop, width - 2, 40, 6)
+                                ctx.fill()
+                                // filets clairs haut/bas de la fenetre
+                                ctx.strokeStyle = "rgba(190,235,228,0.5)"
+                                ctx.lineWidth = 1
+                                ctx.beginPath()
+                                ctx.moveTo(2, wTop + 0.5); ctx.lineTo(width - 2, wTop + 0.5)
+                                ctx.moveTo(2, wTop + 39.5); ctx.lineTo(width - 2, wTop + 39.5)
+                                ctx.stroke()
+                                ctx.restore()
+                                // bord (hors clip, trait complet)
+                                ctx.strokeStyle = "#0B584E"
+                                col.rr(ctx, 0.5, 0.5, width - 1, height - 1, 9)
+                                ctx.stroke()
+                            }
+                        }
+                        QText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: -40
+                            text: String((col.digit + 9) % 10)
+                            font.pixelSize: 18; color: "#C6EAE3"
+                        }
+                        // ombre puis chiffre courant
+                        QText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: 1
+                            text: String(col.digit)
+                            font.pixelSize: 33; textBold: true; color: "#08423A"
+                        }
+                        QText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: String(col.digit)
+                            font.pixelSize: 33; textBold: true; color: "#FFFFFF"
+                        }
+                        QText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.verticalCenterOffset: 40
+                            text: String((col.digit + 1) % 10)
+                            font.pixelSize: 18; color: "#C6EAE3"
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            property real lastY: 0
+                            property real acc: 0
+                            onPressed: { lastY = mouse.y; acc = 0 }
+                            onPositionChanged: {
+                                acc += mouse.y - lastY
+                                lastY = mouse.y
+                                while (acc <= -18) {
+                                    col.digit = (col.digit + 1) % 10
+                                    acc += 18
+                                }
+                                while (acc >= 18) {
+                                    col.digit = (col.digit + 9) % 10
+                                    acc -= 18
+                                }
+                            }
+                        }
+                    }
+
+                    // fleches-boutons (ombre portee) : + / - de la molette,
+                    // centrees sur la colonne ; le glisser du tambour reste actif
+                    Item {
+                        id: btnUp
+                        width: 36; height: 22
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: -28
+                        Rectangle {                                 // ombre portee
+                            y: 2; width: parent.width; height: parent.height
+                            radius: 11; color: "#232B2F"; opacity: 0.35
+                        }
+                        Rectangle {                                 // face grise
+                            anchors.fill: parent
+                            radius: 11
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#5E676C" }
+                                GradientStop { position: 1.0; color: "#464E53" }
+                            }
+                            border.color: "#394145"; border.width: 1
+                        }
+                        Canvas {
+                            anchors.fill: parent
+                            Component.onCompleted: requestPaint()
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.fillStyle = "#FFFFFF"
+                                ctx.beginPath()
+                                ctx.moveTo(12, 13.5)
+                                ctx.lineTo(18, 7.5)
+                                ctx.lineTo(24, 13.5)
+                                ctx.lineTo(24, 16.5)
+                                ctx.lineTo(18, 10.5)
+                                ctx.lineTo(12, 16.5)
+                                ctx.closePath()
+                                ctx.fill()
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onPressed: btnUp.opacity = 0.6
+                            onReleased: btnUp.opacity = 1
+                            onCanceled: btnUp.opacity = 1
+                            onClicked: col.digit = (col.digit + 1) % 10
+                        }
+                    }
+                    Item {
+                        id: btnDown
+                        width: 36; height: 22
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 156
+                        Rectangle {                                 // ombre portee
+                            y: 2; width: parent.width; height: parent.height
+                            radius: 11; color: "#232B2F"; opacity: 0.35
+                        }
+                        Rectangle {                                 // face grise
+                            anchors.fill: parent
+                            radius: 11
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#5E676C" }
+                                GradientStop { position: 1.0; color: "#464E53" }
+                            }
+                            border.color: "#394145"; border.width: 1
+                        }
+                        Canvas {
+                            anchors.fill: parent
+                            Component.onCompleted: requestPaint()
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                ctx.fillStyle = "#FFFFFF"
+                                ctx.beginPath()
+                                ctx.moveTo(12, 8.5)
+                                ctx.lineTo(18, 14.5)
+                                ctx.lineTo(24, 8.5)
+                                ctx.lineTo(24, 5.5)
+                                ctx.lineTo(18, 11.5)
+                                ctx.lineTo(12, 5.5)
+                                ctx.closePath()
+                                ctx.fill()
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onPressed: btnDown.opacity = 0.6
+                            onReleased: btnDown.opacity = 1
+                            onCanceled: btnDown.opacity = 1
+                            onClicked: col.digit = (col.digit + 9) % 10
+                        }
+                    }
+                }
+            }
+            Loader { id: wUnit; sourceComponent: drumColumn; x: 24; y: 64; onLoaded: item.digit = 0 }
+            // point decimal : disque centre au pixel sur le tambour (y=139),
+            // le centrage par boite de ligne du glyph "." n'est pas fiable
+            Rectangle {
+                x: 78; y: 135; width: 8; height: 8; radius: 4
+                color: "#222222"
+            }
+            Loader { id: wDix; sourceComponent: drumColumn; x: 92; y: 64; onLoaded: item.digit = 5 }
+            Loader { id: wCen; sourceComponent: drumColumn; x: 150; y: 64; onLoaded: item.digit = 9 }
+            // ---- voiture 3D animee : halo + cable + pulses + voiture (SOC) ----
+            Rectangle {
+                visible: root.charging
+                x: 206; y: 262; width: 288; height: 17; radius: 8
+                color: "#96DED2"
+                SequentialAnimation on opacity {
+                    running: root.charging; loops: Animation.Infinite
+                    NumberAnimation { from: 0.22; to: 0.57; duration: 1200; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 0.57; to: 0.22; duration: 1200; easing.type: Easing.InOutSine }
+                }
+            }
+            // image source pour le canvas (chargement)
+            Image {
+                id: carSrc
+                source: "../component/battmon/ioniq5_model_small.png"
+                visible: false
+                cache: true
+                onStatusChanged: if (status === Image.Ready) carWrap.requestPaint()
+            }
+            Item {
+                id: carWrap
+                x: 210; y: 112; width: 280; height: 166
+                function requestPaint() { carFillCv.requestPaint() }
+                Canvas {
+                    id: carFillCv
+                    anchors.fill: parent
+                    // vague verte retiree puis balancement retire puis image
+                    // etiree pleine zone (demandes utilisateur) : le canvas ne
+                    // dessine plus que la voiture ; halo, badge et pulses
+                    // cable sont conserves
+                    Component.onCompleted: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+                        if (carSrc.status !== Image.Ready)
+                            return
+                        ctx.drawImage(carSrc, 0, 0, width, height)
+                    }
+                }
+            }
+            Canvas {
+                id: cableCv
+                x: 426; y: 164; width: 76; height: 114
+                visible: root.charging
+                property real ax: 71
+                property real ay: 108
+                property real cx1: 44
+                property real cy1: 88
+                property real bx: 53
+                property real by: 9
+                function bfx(u) {
+                    var v = 1 - u
+                    return v * v * ax + 2 * v * u * cx1 + u * u * bx
+                }
+                function bfy(u) {
+                    var v = 1 - u
+                    return v * v * ay + 2 * v * u * cy1 + u * u * by
+                }
+                onVisibleChanged: requestPaint()
+                Component.onCompleted: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    ctx.strokeStyle = "#696E73"
+                    ctx.lineWidth = 3
+                    ctx.beginPath()
+                    ctx.moveTo(ax, ay)
+                    for (var i = 1; i <= 20; i++) {
+                        var u = i / 20
+                        ctx.lineTo(bfx(u), bfy(u))
+                    }
+                    ctx.stroke()
+                    ctx.fillStyle = "#50555A"
+                    ctx.beginPath()
+                    ctx.arc(bx, by, 4, 0, 2 * Math.PI)
+                    ctx.fill()
+                }
+            }
+            Item {
+                id: pulseA
+                visible: root.charging
+                width: 14; height: 14
+                property real t: 0
+                x: cableCv.x + cableCv.bfx(t) - 7
+                y: cableCv.y + cableCv.bfy(t) - 7
+                NumberAnimation on t {
+                    from: 0; to: 1; duration: 2400
+                    loops: Animation.Infinite; running: root.charging
+                }
+                Rectangle { anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "#50E696"; opacity: 0.4 }
+                Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: "#78F0AF"; opacity: 0.59 }
+                Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: "#EBFFF5" }
+            }
+            Item {
+                id: pulseB
+                visible: root.charging
+                width: 14; height: 14
+                property real t: (pulseA.t + 0.5) % 1.0
+                x: cableCv.x + cableCv.bfx(t) - 7
+                y: cableCv.y + cableCv.bfy(t) - 7
+                Rectangle { anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: "#50E696"; opacity: 0.4 }
+                Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: "#78F0AF"; opacity: 0.59 }
+                Rectangle { anchors.centerIn: parent; width: 4; height: 4; radius: 2; color: "#EBFFF5" }
+            }
+            Canvas {
+                id: badgeCv
+                x: 210; y: 138; width: 44; height: 44
+                visible: root.charging
+                property real glowK: 0
+                Timer {
+                    interval: 50; running: root.charging; repeat: true
+                    onTriggered: parent.glowK = (parent.glowK + 0.1309) % 1.0
+                }
+                onVisibleChanged: requestPaint()
+                onGlowKChanged: requestPaint()
+                Component.onCompleted: requestPaint()
+                function boltPath(ctx, dx, dy) {
+                    var c = 22, r = 15
+                    var pts = [[0.27, -0.60], [-0.40, 0.07], [-0.07, 0.07],
+                               [-0.27, 0.60], [0.40, -0.07], [0.07, -0.07]]
+                    ctx.beginPath()
+                    ctx.moveTo(c + pts[0][0] * r + dx, c + pts[0][1] * r + dy)
+                    for (var i = 1; i < pts.length; i++)
+                        ctx.lineTo(c + pts[i][0] * r + dx, c + pts[i][1] * r + dy)
+                    ctx.closePath()
+                }
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    var c = 22
+                    var ga = Math.max(0, 120 + 60 * Math.sin(2 * Math.PI * glowK + 0.9)) / 255
+                    var glows = [[1.5, 0.30], [1.3, 0.50], [1.14, 0.80]]
+                    for (var i = 0; i < glows.length; i++) {
+                        ctx.fillStyle = "rgba(60,200,120," + (ga * glows[i][1]).toFixed(3) + ")"
+                        ctx.beginPath()
+                        ctx.arc(c, c, 15 * glows[i][0], 0, 2 * Math.PI)
+                        ctx.fill()
+                    }
+                    var g = ctx.createLinearGradient(0, c - 15, 0, c + 15)
+                    g.addColorStop(0, "#80E8AA"); g.addColorStop(0.5, "#34C47C")
+                    g.addColorStop(1, "#128A4C")
+                    ctx.fillStyle = g
+                    ctx.beginPath()
+                    ctx.arc(c, c, 15, 0, 2 * Math.PI)
+                    ctx.fill()
+                    ctx.strokeStyle = "rgba(225,255,238,0.8)"
+                    ctx.lineWidth = 2
+                    ctx.beginPath()
+                    ctx.arc(c, c, 13, Math.PI * 1.14, Math.PI * 1.86)
+                    ctx.stroke()
+                    ctx.fillStyle = "rgba(14,96,54,0.6)"
+                    boltPath(ctx, 1.2, 1.2)
+                    ctx.fill()
+                    ctx.fillStyle = "#FFFFFF"
+                    boltPath(ctx, 0, 0)
+                    ctx.fill()
+                }
+                SequentialAnimation on scale {
+                    running: root.charging; loops: Animation.Infinite
+                    NumberAnimation { from: 1.08; to: 0.92; duration: 1200; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 0.92; to: 1.08; duration: 1200; easing.type: Easing.InOutSine }
+                }
+            }
+
+            // fin de charge : plus de balancement (retire, demande utilisateur)
+            // badge et pulses cable continuent de pulser
+        }
+    }
+}

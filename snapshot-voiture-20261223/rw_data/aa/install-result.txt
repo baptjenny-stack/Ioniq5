@@ -1,0 +1,4 @@
+AA_STAGE
+time=2026. 12. 16. (수) 17:10:00 UTC
+usb=/media/usb/1/0D7E-1C8A/combo/aa
+status=FAIL error=install-aa-control.sh failed

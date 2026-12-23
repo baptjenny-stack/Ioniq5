@@ -1,0 +1,5 @@
+# SCOURGE_MDNSD_RESTART=1
+[Service]
+RemainAfterExit=no
+Restart=always
+RestartSec=2

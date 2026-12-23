@@ -1,0 +1,2 @@
+module AppHome_Enum
+singleton AppHome_Enum 1.0 AppHome_Enum.qml

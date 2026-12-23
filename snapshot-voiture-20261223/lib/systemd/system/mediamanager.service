@@ -1,0 +1,18 @@
+[Unit]
+Description=Geely - Media Manager
+Requires=ApplicationLauncher.service
+After=ApplicationLauncher.service
+
+[Service]
+#EnvironmentFile=/tmp/session_EnvironmentFile
+EnvironmentFile=/tmp/session_appmgr.env
+Environment=LD_LIBRARY_PATH=/usr/lib/media-libva/:/app/lib
+Environment=XDG_RUNTIME_DIR=/var/run/user/root
+Environment=LIBVA_DRIVER_NAME=iHD
+Environment=LIBVA_DRIVERS_PATH=/usr/lib
+ExecStart=/app/bin/mediamanager
+Restart=always
+WatchdogSec=10s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,599 @@
+// TWEAKS_PAYLOAD_260128
+// SPDX-License-Identifier: AGPL-3.0-only
+import QtQuick 2.0
+import "../component"
+import "../component/common"
+import HMIEVENTS 1.0
+import AppHome_Enum 1.0
+
+Item {
+    id: root
+    width: AppHomeModel.isWideScr ? DEVICE_WIDTH : ConstantModel.SCREEN_WIDTH
+    height: DEVICE_HEIGHT - ConstantModel.MENU_BAR_Y
+
+    signal goHome()
+
+    property bool requested: false
+    property bool atOtherApp: typeof AppHomeModel !== "undefined"
+                               ? AppHomeModel.isAtOtherApp : false
+    property int homeSeq: 0
+
+    visible: requested && !atOtherApp
+    focus: visible
+    enabled: !(typeof AppHomeModel !== "undefined"
+               && AppHomeModel.sysPopupShowing)
+
+    function open() {
+        requested = true
+    }
+    function close() {
+        requested = false
+    }
+
+    Connections {
+        target: (typeof AppHomeModel !== "undefined") ? AppHomeModel : null
+        onButtonBackClicked: root.close()
+        onIsAtOtherAppChanged: if (AppHomeModel.isAtOtherApp) root.close()
+        onCurrentScreenChanged: root.close()
+        onCurrentHomeAdvancedPageIdxChanged: root.close()
+    }
+    onHomeSeqChanged: if (homeSeq > 0) close()
+
+    // ---- etat daemon battery (HTTP 127.0.0.1:8088) ----------------------
+    property bool serviceOk: false
+    property bool battValid: false
+    property int battMinC: 0
+    property bool chargeValid: false
+    property real chargeKw: 0.0
+    property bool socValid: false
+    property real socPct: 0
+
+    // ---- modele usine : charge AC (std) / DC (fast) ----------------------
+    readonly property bool chgSts: typeof AppPHEVModel !== "undefined"
+                                   && AppPHEVModel.batChgSts === true
+    readonly property bool chgAC: chgSts && AppPHEVModel.stdChgSts === true
+    readonly property bool chgDC: chgSts && AppPHEVModel.fastChgSts === true
+                                  && AppPHEVModel.stdChgSts !== true
+    readonly property bool charging: chgAC || chgDC
+    readonly property string chgMode: chgDC ? "DC" : (chgAC ? "AC" : "")
+
+    readonly property real modelKw: {
+        if (typeof AppPHEVModel === "undefined") return -1
+        var v = AppPHEVModel.pwrInstantBattery
+        if (typeof v !== "number") return -1
+        return Math.abs(v) / 1000.0
+    }
+
+    // estimation AC : pente du SoC (le daemon ignore les sessions AC)
+    property var socHist: []
+    property real estKw: -1
+    // capacite utile batterie (proprietaire) : 72.5 kWh
+    readonly property real capacityKwh: {
+        if (typeof AppPHEVModel === "undefined") return 72.5
+        var c = AppPHEVModel.batCapacity
+        if (typeof c !== "number" || c <= 0) return 72.5
+        if (c > 1000) c = c / 1000.0
+        return (c >= 60 && c <= 80) ? c : 72.5
+    }
+
+    function estimateKw() {
+        var a = socHist
+        if (a.length < 2) return -1
+        var newest = a[a.length - 1]
+        var ref = null
+        for (var i = a.length - 2; i >= 0; i--) {
+            if (newest[0] - a[i][0] >= 240000) { ref = a[i]; break }
+        }
+        if (ref === null) ref = a[0]
+        var dt = (newest[0] - ref[0]) / 1000
+        if (dt < 60) return -1
+        var dsoc = newest[1] - ref[1]
+        if (Math.abs(dsoc) < 0.05) return -1
+        var kw = (dsoc / dt) * 36.0 * capacityKwh
+        if (kw <= 0 || kw > 250) return -1
+        return kw
+    }
+
+    function pruneSoc() {
+        var cut = Date.now() - 1200000
+        while (socHist.length > 0 && socHist[0][0] < cut) socHist.shift()
+    }
+
+    // estimation instantanee AC : (cible - SoC) x capacite / temps restant
+    readonly property real remKw: {
+        if (typeof AppPHEVModel === "undefined") return -1
+        if (!socValid) return -1
+        var tgt = AppPHEVModel.batChgLvlNormal
+        var rem = AppPHEVModel.stdChgRemTime
+        if (typeof rem !== "number" || rem <= 0 || rem === 65535)
+            rem = AppPHEVModel.portChgRemTime
+        if (typeof tgt !== "number" || tgt <= 0 || tgt === 65535) return -1
+        if (typeof rem !== "number" || rem <= 0 || rem === 65535) return -1
+        var kwh = (tgt - socPct) / 100 * capacityKwh
+        if (kwh <= 0) return -1
+        var kw = kwh * 60 / rem
+        return (kw > 0 && kw <= 250) ? kw : -1
+    }
+
+    readonly property real kwShown: {
+        if (!charging) return 0
+        if (chgDC) {
+            if (modelKw > 0.05) return modelKw
+            if (chargeValid && chargeKw > 0) return chargeKw
+            return estKw > 0 ? estKw : 0
+        }
+        if (estKw > 0) return estKw
+        return remKw > 0 ? remKw : 0
+    }
+
+    // ---- historique : 600 pts a 4 s = 40 min -----------------------------
+    // un seul graphe par grandeur ; fenetre visible : 150 pts = 10 min
+    // (defile en live) ; glisser = reculer dans l'historique, "Direct" = live
+    property int maxSamples: 600
+    property int tick: 0
+    readonly property int viewW: 150
+    property bool followLive: true
+    property int backOffset: 0
+    property var tempHist: []
+    property var kwHist: []
+    property var chgModeHist: []
+
+    function panBy(dSamples) {
+        var maxBack = Math.max(0, kwHist.length - viewW)
+        var v = Math.round(backOffset - dSamples)
+        if (v < 0) v = 0
+        if (v > maxBack) v = maxBack
+        backOffset = v
+        followLive = (v === 0)
+        tempCanvas.requestPaint()
+        chargeCanvas.requestPaint()
+    }
+
+    function goLive() {
+        backOffset = 0
+        followLive = true
+        tempCanvas.requestPaint()
+        chargeCanvas.requestPaint()
+    }
+
+    function refresh() {
+        var x = new XMLHttpRequest()
+        x.open("GET", "http://127.0.0.1:8088/status", true)
+        x.onreadystatechange = function() {
+            if (x.readyState !== 4) return
+            if (x.status !== 200) { root.serviceOk = false; return }
+            try {
+                var d = JSON.parse(x.responseText)
+                root.serviceOk = d.ok === true
+                root.battValid = d.batt_valid === true
+                root.battMinC = (typeof d.batt_min_c === "number") ? d.batt_min_c : 0
+                root.socValid = d.soc_valid === true
+                root.socPct = (typeof d.soc_pct === "number") ? d.soc_pct : 0
+                var st = d.stats
+                root.chargeValid = (st && st.charge_kw_valid === true)
+                root.chargeKw = (st && typeof st.charge_kw === "number") ? st.charge_kw : 0.0
+                if (root.charging && root.socValid) {
+                    socHist.push([Date.now(), root.socPct])
+                    pruneSoc()
+                    estKw = estimateKw()
+                } else if (!root.charging) {
+                    socHist = []
+                    estKw = -1
+                }
+            } catch (e) { root.serviceOk = false }
+        }
+        x.send()
+    }
+
+    Timer {
+        interval: 1000
+        running: true                // collecte continue
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            root.refresh()
+            root.tick++
+            if (root.tick % 4 === 1) {
+                if (root.battValid) {
+                    root.tempHist.push(root.battMinC)
+                    if (root.tempHist.length > root.maxSamples) root.tempHist.shift()
+                }
+                root.kwHist.push(root.kwShown)
+                root.chgModeHist.push(root.chgMode)
+                if (root.kwHist.length > root.maxSamples) {
+                    root.kwHist.shift()
+                    root.chgModeHist.shift()
+                }
+            }
+            tempCanvas.requestPaint()
+            chargeCanvas.requestPaint()
+        }
+    }
+
+    function fmtKw(v) {
+        return v < 99.9 ? v.toFixed(1) : Math.round(v)
+    }
+
+    // echelle puissance "propre" : multiple de pas 1/2/5/10/20/25/50/100
+    function niceKwScale() {
+        var peak = 5
+        var s = kwHist
+        for (var i = 0; i < s.length; i++) if (s[i] > peak) peak = s[i]
+        peak = peak * 1.05
+        var steps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 250]
+        for (var j = 0; j < steps.length; j++) {
+            if (peak <= steps[j] * 4) return { step: steps[j], top: steps[j] * 4 }
+        }
+        return { step: 250, top: 1000 }
+    }
+
+    // ---- fond ------------------------------------------------------------
+    Q_ThemeImage {
+        anchors.fill: parent
+        themeSource: AppHomeModel.isWideScr
+                      ? defineModel.home_main_bg_01 : defineModel.home_main_bg_02
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        z: 1
+        preventStealing: true
+        acceptedButtons: Qt.AllButtons
+        onPressed: mouse.accepted = true
+        onReleased: mouse.accepted = true
+        onClicked: mouse.accepted = true
+        onWheel: wheel.accepted = true
+    }
+
+    // largeur adaptative : toute la largeur d'ecran
+    Item {
+        id: content
+        z: 2
+        x: 20
+        width: root.width - 40
+        height: 630
+
+        QText {
+            id: title
+            x: 0
+            y: 2
+            text: "Batterie"
+            font.pixelSize: ConstantModel.FONT_SIZE_42
+            textBold: true
+            color: HomeThemeHelper.normalTextColor
+        }
+
+        QText {
+            id: subtitle
+            x: 2
+            y: 56
+            text: (root.serviceOk ? "temp\u00e9rature \u00b7 puissance de recharge"
+                                  : "service batterie indisponible")
+                  + (root.chgMode !== "" ? " \u00b7 en charge " + root.chgMode
+                                          + (root.chgMode === "AC" ? " (estim\u00e9)" : "") : "")
+            font.pixelSize: ConstantModel.FONT_SIZE_21
+            color: HomeThemeHelper.normalTextColor
+        }
+
+        Rectangle {
+            id: closeButton
+            property bool pressActive: false
+            anchors.right: parent.right
+            y: 22
+            width: 140
+            height: 46
+            radius: 23
+            color: closeMouse.pressed && pressActive
+                   ? "#E6E6E6"
+                   : "#FFFFFF"
+            border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
+            border.width: 1
+
+            QText {
+                anchors.centerIn: parent
+                text: "\u2715  Exit"
+                font.pixelSize: ConstantModel.FONT_SIZE_24
+                color: HomeThemeHelper.normalTextColor
+            }
+
+            MouseArea {
+                id: closeMouse
+                anchors.fill: parent
+                onPressed: closeButton.pressActive = true
+                onPositionChanged:
+                    if (!containsMouse) closeButton.pressActive = false
+                onReleased: {
+                    if (closeButton.pressActive) {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        root.close()
+                    }
+                    closeButton.pressActive = false
+                }
+            }
+        }
+
+        // ---- colonne gauche : SoC / Puissance / Temperature --------------
+        readonly property real sideW: 260
+        readonly property real sideTileH: 158
+        readonly property real graphX: 280
+        readonly property real graphW: width - 280
+        readonly property real graphH: 243
+
+        Rectangle {
+            x: 0; y: 110; width: content.sideW; height: content.sideTileH
+            radius: 14; color: "#FFFFFF"; border.color: "#C8C8C8"; border.width: 1
+
+            QText { x: 20; y: 12; text: "State of charge"; font.pixelSize: 17; color: "#8A8A8A" }
+            QText {
+                x: 20; y: 48
+                text: root.socValid ? root.socPct.toFixed(1) + " %" : "--"
+                font.pixelSize: 48; textBold: true; color: "#222222"
+            }
+            QText {
+                x: 20; y: 118
+                text: "capacit\u00e9 " + (root.capacityKwh > 0 ? root.capacityKwh.toFixed(1) + " kWh" : "--")
+                font.pixelSize: 13; color: "#999999"
+            }
+        }
+
+        Rectangle {
+            x: 0; y: 284; width: content.sideW; height: content.sideTileH
+            radius: 14; color: "#FFFFFF"; border.color: "#C8C8C8"; border.width: 1
+
+            QText { x: 20; y: 12; text: "Puissance de recharge"; font.pixelSize: 17; color: "#8A8A8A" }
+            QText {
+                x: 20; y: 48
+                text: (root.charging && root.kwShown > 0)
+                      ? (root.chgMode === "AC" ? "\u2248 " : "")
+                        + root.fmtKw(root.kwShown) + " kW" : "--"
+                font.pixelSize: 48; textBold: true
+                color: root.charging ? "#1FB3A0" : "#222222"
+            }
+            QText {
+                x: 20; y: 118
+                text: root.chgMode !== ""
+                      ? "en charge " + root.chgMode
+                        + (root.chgMode === "AC" ? " \u00b7 pente du SoC" : "")
+                      : "pas en charge"
+                font.pixelSize: 13; color: "#999999"
+            }
+        }
+
+        Rectangle {
+            x: 0; y: 458; width: content.sideW; height: content.sideTileH
+            radius: 14; color: "#FFFFFF"; border.color: "#C8C8C8"; border.width: 1
+
+            QText { x: 20; y: 12; text: "Temp\u00e9rature batterie"; font.pixelSize: 17; color: "#8A8A8A" }
+            QText {
+                x: 20; y: 48
+                text: root.battValid ? root.battMinC + " \u00b0C" : "--"
+                font.pixelSize: 48; textBold: true; color: "#1EC1D1"
+            }
+            QText {
+                x: 20; y: 118
+                text: "cellule la plus froide \u00b7 0x2FC"
+                font.pixelSize: 13; color: "#999999"
+            }
+        }
+
+        // ---- graphique temperature : fond clair, axes valeurs -----------
+        Rectangle {
+            x: content.graphX
+            y: 110
+            width: content.graphW
+            height: content.graphH
+            radius: 14
+            color: "#FFFFFF"
+            border.color: "#C8C8C8"
+            border.width: 1
+
+            QText {
+                x: 20; y: 8
+                text: "Temp\u00e9rature batterie (\u00b0C) \u00b7 10 min"
+                font.pixelSize: 17; color: "#555555"
+            }
+
+            Canvas {
+                id: tempCanvas
+                x: 20
+                y: 32
+                width: parent.width - 40
+                height: parent.height - 42
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    var axisW = 44
+                    var botH = 26
+                    var s = root.tempHist
+                    var plotW = width - axisW
+                    var plotH = height - 16 - botH
+                    var lo = 0, hi = 10
+                    if (s.length >= 2) {
+                        lo = Math.min.apply(null, s); hi = Math.max.apply(null, s)
+                        if (hi - lo < 4) { lo -= 2; hi += 2 }
+                        else { lo -= 1; hi += 1 }
+                    }
+                    // grille + etiquettes ordonnees
+                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                    ctx.fillStyle = "#555555"; ctx.font = "12px sans-serif"
+                    for (var g = 0; g <= 4; g++) {
+                        var gy = height - botH - g * plotH / 4
+                        ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
+                        var val = lo + g * (hi - lo) / 4
+                        ctx.fillText(Math.round(val) + "\u00b0", 2, gy + 4)
+                    }
+                    // abscisses : age des echantillons de la fenetre visible
+                    var win = root.viewW
+                    var end = Math.min(s.length, s.length - root.backOffset)
+                    var start = Math.max(0, end - win)
+                    for (var k = 0; k <= 4; k++) {
+                        var kx = axisW + k * plotW / 4
+                        ctx.beginPath(); ctx.moveTo(kx, 16); ctx.lineTo(kx, height - botH); ctx.stroke()
+                        var idx = start + k * (end - 1 - start) / 4
+                        var ageMin = Math.round((s.length - 1 - idx) * 4 / 60)
+                        ctx.fillText(ageMin <= 0 ? "maintenant" : "-" + ageMin + " min",
+                                     kx - (ageMin <= 0 ? 30 : 14), height - 8)
+                    }
+                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeRect(axisW, 16, plotW, plotH)
+                    if (end - start < 2) return
+                    var bw = plotW / (win - 1)
+                    ctx.strokeStyle = "#1EC1D1"; ctx.lineWidth = 2
+                    ctx.beginPath()
+                    for (var i = start; i < end; i++) {
+                        var x = axisW + (i - start) * bw
+                        var y = height - botH - ((s[i] - lo) / (hi - lo)) * plotH
+                        if (i === start) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+                    }
+                    ctx.stroke()
+                    // valeur courante a droite (temps reel uniquement)
+                    if (root.followLive) {
+                        ctx.fillStyle = "#1EC1D1"
+                        ctx.font = "bold 14px sans-serif"
+                        ctx.fillText(s[end - 1] + "\u00b0C", width - 52, 22)
+                    }
+                }
+
+            // glisser horizontalement = parcourir l'historique
+            MouseArea {
+                anchors.fill: parent
+                property real lastX: -1
+                onPressed: { lastX = mouse.x; mouse.accepted = true }
+                onPositionChanged: {
+                    if (lastX < 0) return
+                    var dx = mouse.x - lastX
+                    lastX = mouse.x
+                    if (dx !== 0) root.panBy(dx * root.viewW / (parent.width - 90))
+                }
+                onReleased: lastX = -1
+                onCanceled: lastX = -1
+            }
+
+            QText {
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                y: 8
+                text: root.followLive ? "\u2190 glisser : historique" : "\u25cf  Direct"
+                font.pixelSize: 15
+                textBold: root.followLive ? false : true
+                color: root.followLive ? "#BBBBBB" : "#1FB3A0"
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.followLive
+                    onClicked: root.goLive()
+                }
+            }
+            }
+        }
+
+        // ---- graphique puissance : fond clair, axes valeurs -------------
+        Rectangle {
+            x: content.graphX
+            y: 373
+            width: content.graphW
+            height: content.graphH
+            radius: 14
+            color: "#FFFFFF"
+            border.color: "#C8C8C8"
+            border.width: 1
+
+            QText {
+                x: 20; y: 8
+                text: "Puissance de recharge (kW) \u00b7 10 min \u00b7 AC vert \u00b7 DC bleu"
+                font.pixelSize: 17; color: "#555555"
+            }
+
+            Canvas {
+                id: chargeCanvas
+                x: 20
+                y: 32
+                width: parent.width - 40
+                height: parent.height - 42
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    var axisW = 52
+                    var botH = 26
+                    var s = root.kwHist
+                    var m = root.chgModeHist
+                    var plotW = width - axisW
+                    var sc = root.niceKwScale()
+                    var plotH = height - 16 - botH
+                    var top = sc.top
+                    // grille + etiquettes ordonnees
+                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
+                    ctx.fillStyle = "#555555"; ctx.font = "12px sans-serif"
+                    for (var g = 0; g <= 4; g++) {
+                        var gy = height - botH - g * plotH / 4
+                        ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
+                        var val = g * sc.step
+                        ctx.fillText((val % 1 === 0 ? val : val.toFixed(1)) + "", 2, gy + 4)
+                    }
+                    // abscisses : age des echantillons de la fenetre visible
+                    var win = root.viewW
+                    var end = Math.min(s.length, s.length - root.backOffset)
+                    var start = Math.max(0, end - win)
+                    for (var k = 0; k <= 4; k++) {
+                        var kx = axisW + k * plotW / 4
+                        ctx.beginPath(); ctx.moveTo(kx, 16); ctx.lineTo(kx, height - botH); ctx.stroke()
+                        var idx = start + k * (end - 1 - start) / 4
+                        var ageMin = Math.round((s.length - 1 - idx) * 4 / 60)
+                        ctx.fillText(ageMin <= 0 ? "maintenant" : "-" + ageMin + " min",
+                                     kx - (ageMin <= 0 ? 30 : 14), height - 8)
+                    }
+                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeRect(axisW, 16, plotW, plotH)
+                    if (end - start < 2) return
+                    var bw = plotW / (win - 1)
+                    for (var j = start; j < end; j++) {
+                        if (s[j] <= 0 || m[j] === "") continue
+                        var x = axisW + (j - start) * bw
+                        var bh = (s[j] / top) * plotH
+                        ctx.fillStyle = m[j] === "DC" ? "#13B1E1" : "#1FB3A0"
+                        ctx.fillRect(x, height - botH - bh, Math.max(1, bw), bh)
+                    }
+                    // valeur courante a droite (temps reel uniquement)
+                    if (root.followLive && root.charging && root.kwShown > 0) {
+                        ctx.fillStyle = root.chgMode === "DC" ? "#13B1E1" : "#1FB3A0"
+                        ctx.font = "bold 14px sans-serif"
+                        ctx.fillText("\u2248 " + root.fmtKw(root.kwShown) + " kW", width - 96, 22)
+                    }
+                }
+
+            // glisser horizontalement = parcourir l'historique
+            MouseArea {
+                anchors.fill: parent
+                property real lastX: -1
+                onPressed: { lastX = mouse.x; mouse.accepted = true }
+                onPositionChanged: {
+                    if (lastX < 0) return
+                    var dx = mouse.x - lastX
+                    lastX = mouse.x
+                    if (dx !== 0) root.panBy(dx * root.viewW / (parent.width - 90))
+                }
+                onReleased: lastX = -1
+                onCanceled: lastX = -1
+            }
+
+            QText {
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                y: 8
+                text: root.followLive ? "\u2190 glisser : historique" : "\u25cf  Direct"
+                font.pixelSize: 15
+                textBold: root.followLive ? false : true
+                color: root.followLive ? "#BBBBBB" : "#1FB3A0"
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !root.followLive
+                    onClicked: root.goLive()
+                }
+            }
+            }
+        }
+    }
+}

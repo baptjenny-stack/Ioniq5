@@ -1,0 +1,16 @@
+[Unit]
+Description=SSH Per-Connection Server
+Wants=dropbearkey.service
+After=syslog.target dropbearkey.service
+
+ConditionPathExists=/tmp/secure_console_disable
+
+[Service]
+#Environment="DROPBEAR_RSAKEY_DIR=/etc/dropbear"
+Environment="DROPBEAR_RSAKEY_DIR=/var/dropbear"
+EnvironmentFile=-/etc/default/dropbear
+ExecStartPre=-/etc/dropbear/dropbear_publickey_installer.sh
+ExecStart=-/usr/sbin/dropbear -i -s -r ${DROPBEAR_RSAKEY_DIR}/dropbear_rsa_host_key $DROPBEAR_EXTRA_ARGS
+ExecReload=/bin/kill -HUP $MAINPID
+StandardInput=socket
+KillMode=process

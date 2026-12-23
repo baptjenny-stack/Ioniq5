@@ -1,0 +1,200 @@
+08:05:51  $ ap-on
+08:06:28  ÉCHEC · ap-on — udhcpd absent après ap-up.sh
+08:18:33  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+08:20:57  $ tail -40 /rw_data/wifi/daemon.log
+08:20:57  OK · exec — code retour 0
+08:27:40  $ cp /rw_data/wifi_daemon /rw_data/wifi_daemon.buggy-20261222 && cp /rw_data/wifi/daemon.bak-20261222 /rw_data/wifi_daemon && md5sum /rw_data/wifi/wifi_daemon
+08:27:40  ÉCHEC · exec — code retour 1
+08:33:19  $ cp /rw_data/wifi/wifi_daemon.bak-20261222 /rw_data/wifi/wifi_daemon && md5sum/rw_data/wifi/wifi_daemon
+08:33:19  ÉCHEC · exec — code retour 127
+08:35:44  $ md5sum /rw_data/wifi/wifi_daemon
+08:35:44  OK · exec — code retour 0
+08:39:41  $ md5sum /rw_data/wifi/wifi_daemon | grep -q 49746fa5
+08:39:41  OK · exec — code retour 0
+08:40:48  $ reboot-ui
+08:40:48  REBOOT · reboot-ui — demandé depuis l'onglet Secours
+08:40:48  OK · reboot-ui — reboot lancé
+08:41:13  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+08:41:31  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+08:43:24  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+08:44:40  $ wifi-off
+08:44:40  OK · wifi-off — wlan déjà arrêté (pas d'IPv4 sur wlan0)
+08:44:45  $ ap-off
+08:44:45  OK · ap-off — AP déjà arrêté
+08:45:03  $ ap-off
+08:45:03  ÉCHEC · exec — code retour 127
+08:45:09  $ ap-on
+08:45:47  ÉCHEC · ap-on — udhcpd absent après ap-up.sh
+09:04:30  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+09:08:00  $ touch /rw_data/wifi/test-ecriture
+09:08:00  OK · exec — code retour 0
+09:11:00  $ pgrep -f wifi_daemon
+09:11:00  OK · exec — code retour 0
+09:12:24  $ pgrep -f wpa_supplicant
+09:12:24  OK · exec — code retour 0
+09:13:20  $ grep -q wlan0 /proc/net/wireless
+09:13:20  ÉCHEC · exec — code retour 2
+09:14:59  $ ip link show wlan0
+09:14:59  ÉCHEC · exec — code retour 1
+09:16:07  $ lsmod | grep -q dhd
+09:16:07  ÉCHEC · exec — code retour 1
+09:16:35  $ lsmod | grep -qi dhd
+09:16:35  ÉCHEC · exec — code retour 1
+09:17:25  $ dmesg | -qi dhd
+09:17:25  ÉCHEC · exec — code retour 127
+09:19:39  $ dmesg | grep -qi dhd
+09:19:39  ÉCHEC · exec — code retour 1
+09:25:48  $ test -f /lib/modules/4.1.27-abl/kernel/drivers/net/wireless/bcmdhd.ko
+09:25:48  ÉCHEC · exec — code retour 1
+09:26:36  $ test -f /lib/modules/4.1.27-abl/kernel/drivers/net/wireless/bcmdhd/bcmdhd.ko
+09:26:36  OK · exec — code retour 0
+09:27:21  $ test -f /lib/firmware/bcmdhd/rtecdc.bin
+09:27:21  OK · exec — code retour 0
+09:27:41  $ test -f /lib/firmware/bcmdhd/nvram.txt
+09:27:41  OK · exec — code retour 0
+09:31:12  $ modprobe bcmdhd firmware_path=/lib/firmware/bcmdhd/rtecdc.bin
+09:31:13  OK · exec — code retour 0
+09:35:22  $ modprobe bcmdhd firmware_path=/lib/firmware/bcmdhd/rtecdc.bin nvram_path=/lib/firmware/bcmdhd/nvram.txt iface_name=wlan0
+09:35:23  OK · exec — code retour 0
+09:37:34  $ ip link show wlan0
+09:37:34  OK · exec — code retour 0
+09:37:38  $ ip link show wlan0
+09:37:38  OK · exec — code retour 0
+09:40:20  $ ip -4 addr show wlan0 | grep -q 192
+09:40:20  ÉCHEC · exec — code retour 1
+09:41:22  $ client-huawei
+09:42:02  ÉCHEC · client-huawei — clés restaurées mais pas d'IP en 20 s
+09:44:51  $ pgrep -f wpa_supplicant.*wlan0
+09:44:52  OK · exec — code retour 0
+09:46:45  $ pgrep -f udhcpc
+09:46:46  OK · exec — code retour 0
+09:49:26  $ test -S /var/run/wpa_supplicant/wlan0
+09:49:26  ÉCHEC · exec — code retour 1
+09:50:14  $ ip link show wlan0 | grep -q 'state UP'
+09:50:15  ÉCHEC · exec — code retour 1
+09:51:03  $ grep -q true /rw_data/wifi/status.json
+09:51:03  OK · exec — code retour 0
+09:53:48  $ ip link set wlan0 up
+09:53:49  OK · exec — code retour 0
+09:54:08  $ test -S /var/run/wpa_supplicant/wlan0
+09:54:08  ÉCHEC · exec — code retour 1
+09:57:41  $ systemctl restart wifi-daemon
+09:57:41  OK · exec — code retour 0
+09:58:07  $ test -S /var/run/wpa_supplicant/wlan0
+09:58:07  ÉCHEC · exec — code retour 1
+09:59:19  $ ip -4 addr show wlan0 | grep -q 192
+09:59:19  ÉCHEC · exec — code retour 1
+10:00:00  $ ssh-relance
+10:00:02  OK · ssh-relance — dropbear relancé, port 2222 actif
+10:04:17  $ printf 'GET /status HTTP/1.0\r\n\r\n' | socat -t 3 - TCP:127.0.0.1:8090 | grep -q HTTP
+10:04:17  ÉCHEC · exec — code retour 1
+10:07:35  $ test -s /rw_data/wifi/wpa_supplicant.log
+10:07:35  OK · exec — code retour 0
+10:08:36  $ grep-q driver /rw_data/wifi/status.json
+10:08:36  ÉCHEC · exec — code retour 127
+10:09:38  $ grep - q driver /rw_data/wifi/status.json
+10:09:38  ÉCHEC · exec — code retour 2
+10:10:04  $ pgrep -f wifi_daemon
+10:10:04  OK · exec — code retour 0
+10:12:36  $ grep - q driver /rw_data/wifi/status.json
+10:12:37  ÉCHEC · exec — code retour 2
+10:14:07  $ test -f /rw_data/wifi/status.json
+10:14:07  OK · exec — code retour 0
+10:15:18  $ grep - q driver /rw_data/wifi/status.json
+10:15:18  ÉCHEC · exec — code retour 2
+10:17:04  $ grep -qi fail /rw_data/wifi/wpa_supplicant.log
+10:17:04  OK · exec — code retour 0
+10:18:24  $ grep -qi exist  /rw_data/wifi/wpa_supplicant.log
+10:18:24  ÉCHEC · exec — code retour 1
+10:21:01  $ sh /rw_data/wifi/ap-up.sh
+10:21:06  OK · exec — code retour 0
+10:27:42  $ iptables -I INPUT -i wlan0 -j ACCEPT
+10:27:42  OK · exec — code retour 0
+10:29:20  $ test -d /home/car/.ssh
+10:29:20  ÉCHEC · exec — code retour 1
+10:32:10  $ grep -q HUAWEI /rw_data/wifi/wpa_supplicant.conf
+10:32:10  ÉCHEC · exec — code retour 1
+10:41:25  $ printf 'network={\n ssid="HUAWEI_B628_E6BB"\n psk="Jenny*2021"\n}\n' >> /rw_data/wifi/wpa_supplicant.conf
+10:41:25  OK · exec — code retour 0
+10:43:28  $ killall wpa_supplicant
+10:43:28  OK · exec — code retour 0
+10:46:12  $ /usr/sbin/wpa_supplicant -Dn180211 -iwlan0 -c/rw_data/wifi/wpa_supplicant.conf - O/var/run/wpa_supplicant -B
+10:46:13  ÉCHEC · exec — code retour 255
+10:51:50  $ /usr/sbin/wpa_supplicant -Dnl80211 -iwlan0 -c/rw_data/wifi/wpa_supplicant.conf - O/var/run/wpa_supplicant - B
+10:52:00  OK · exec — code retour 0
+11:07:16  $ sh /rw_data/wifi/ap-up.sh
+11:07:21  OK · exec — code retour 0
+11:11:51  $ /rw_data/wifi/bin/busybox httpd -p 0.0.0.0:8095 -h /rw_data/wifi/rescue/www
+11:11:51  OK · exec — code retour 0
+11:12:28  $ systemctl --failed --no-pager 2>&1 | head -15
+11:12:28  OK · exec — code retour 0
+11:12:28  $ journalctl -b -p err --no-pager 2>/dev/null | tail -35
+11:12:28  OK · exec — code retour 0
+11:12:34  $ systemctl cat aa-boot.service 2>&1 | head -30
+11:12:34  OK · exec — code retour 0
+11:12:34  $ journalctl -u aa-boot.service -b --no-pager 2>&1 | tail -25
+11:12:34  OK · exec — code retour 0
+11:12:34  $ ls -la /rw_data/aa/ 2>&1 | head -10; echo ---; systemctl cat check-mount.service 2>&1 | head -20; echo ---; journalctl -u check-mount.service -b --no-pager 2>&1 | tail -12
+11:12:35  OK · exec — code retour 0
+11:12:48  $ systemctl status aa-boot.service --no-pager 2>&1 | head -18; echo ---; systemctl show aa-boot.service -p ExecMainStatus -p ExecMainCode -p Result 2>&1
+11:12:48  OK · exec — code retour 0
+11:12:48  $ ls -la /rw_data/aa/; echo ---; ls -la /rw_data/aa/bin/
+11:12:48  OK · exec — code retour 0
+11:12:55  $ cat /rw_data/aa/bin/aa-boot.sh
+11:12:55  OK · exec — code retour 0
+11:12:56  $ sed -n '1,45p' /rw_data/aa/boot.log
+11:12:56  OK · exec — code retour 0
+11:13:03  $ tail -12 /rw_data/aa/boot.log
+11:13:03  OK · exec — code retour 0
+11:13:04  $ tail -c 5500 /rw_data/aa/aa_on.log
+11:13:04  OK · exec — code retour 0
+11:13:23  $ grep -rln bcmdhd /etc 2>/dev/null | head -15; echo ---; ls /etc/modules-load.d/ /etc/modprobe.d/ 2>&1 | head -15
+11:13:31  OK · exec — code retour 0
+11:13:31  $ grep -n 'modprobe\|insmod' /rw_data/aa/bin/*.sh 2>/dev/null | head -15; echo ---; grep -rn 'modprobe\|insmod' /rw_data/wifi/ap-up.sh 2>/dev/null | head -5
+11:13:31  OK · exec — code retour 0
+11:13:31  $ ls -la /bin/check-mount.sh 2>&1; echo ---; dmesg 2>/dev/null | grep -i 'dhd\|bcmd' | tail -12
+11:13:32  OK · exec — code retour 0
+11:13:41  $ cat /etc/modprobe.d/wifi_disable.conf; echo ---; ls -la /etc/modprobe.d/; echo ---; stat -c '%y %n' /etc/modprobe.d/wifi_disable.conf
+11:13:41  OK · exec — code retour 0
+11:14:22  $ systemctl status wifi-daemon.service --no-pager 2>&1 | head -14; echo ---; cat /etc/systemd/system/wifi-daemon.service
+11:14:22  OK · exec — code retour 0
+11:14:22  $ ls -la /rw_data/wifi/daemon.log*; echo ---; tail -c 3000 /rw_data/wifi/daemon.log
+11:14:22  OK · exec — code retour 0
+11:14:22  $ cat /bin/check-mount.sh; echo ---; systemctl status check-mount.service --no-pager 2>&1 | head -12
+11:14:23  OK · exec — code retour 0
+11:14:49  $ ls -la /rw_data/wifi/wifi_daemon; echo ---; md5sum /rw_data/wifi/wifi_daemon; echo ---; mount | grep rw_data; echo ---; chmod +x /rw_data/wifi/wifi_daemon && echo CHMOD-OK; ls -la /rw_data/wifi/wifi_daemon
+11:14:49  OK · exec — code retour 0
+11:16:38  $ chmod +x /rw_data/wifi/wifi_daemon && echo CHMOD-OK; ls -la /rw_data/wifi/wifi_daemon; systemctl is-active wifi-daemon
+11:16:38  OK · exec — code retour 0
+11:16:42  $ sh /rw_data/wifi/ap-up.sh
+11:16:49  OK · exec — code retour 0
+11:41:50  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+11:42:10  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+11:44:04  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+11:44:25  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+12:56:48  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+12:57:04  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+13:15:17  $ hotfix-iptables
+13:15:17  13:15:17  photo auto → snap-auto-20261222-131517/ (5 fichiers)
+13:15:19  OK · hotfix-iptables — 3 fichiers rechargés, ESTABLISHED présente (HARDEN), jumps dédupliqués
+13:16:15  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+13:32:08  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+13:47:26  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+11:41:02  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+14:34:00  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+15:05:02  $ wifi-on
+15:05:03  OK · wifi-on — wlan actif — IP 192.168.1.228, aucune action nécessaire
+15:05:03  $ wifi-off
+15:05:18  OK · wifi-off — wlan arrêté (IPv4 disparue) — retour par Wi-Fi ON ou chemin AP (10.10.0.1)
+15:08:21  $ wifi-on
+15:08:22  ÉCHEC · wifi-on — désactivé — bug /wlan présent (daemon original en place). Utiliser Wi-Fi reset ou le chemin AP (10.10.0.1).
+15:08:22  $ wifi-off
+15:08:22  ÉCHEC · wifi-off — désactivé — bug /wlan présent (daemon original en place). Le wlan se coupe par le daemon ou un reboot.
+15:35:08  $ wifi-on
+15:35:08  OK · wifi-on — wlan actif — IP 192.168.1.228, aucune action nécessaire
+04:14:27  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+04:28:29  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+04:44:26  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+04:46:37  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+04:49:44  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement
+04:49:45  écouteur secours démarré · 127.0.0.1:8094 · loopback uniquement

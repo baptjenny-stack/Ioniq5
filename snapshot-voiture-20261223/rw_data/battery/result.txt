@@ -1,0 +1,7 @@
+BATTERY_PAYLOAD
+time=2026. 12. 18. (금) 10:07:41 UTC
+usb=/media/usb/1/F6B7-93B4/combo/battery
+qml_dir=/app/share/AppHomeScreen/qml_eco3.0
+uid=0
+smack_self=_
+status=OK already_patched=0 variant=plain hello_mismatch=0 backup=/rw_data/battery/backup/20261218T100723Z installed= HomeScreen/QHMI_HomeScreenMain_Advanced.qml(plain) HomeScreen/BatteryPage.qml component/BatterySwitch.qml component/BatteryTile.qml daemon=systemd-ok daemon_fresh=yes daemon_smack=_ smack_check=ok micom=CANService restart=dbus-ok asset_warnings=0 log=/rw_data/battery/install.log
