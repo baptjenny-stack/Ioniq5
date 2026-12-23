@@ -1190,14 +1190,17 @@ Item {
                             color: drvRowMouse.pressed ? "#E0F2FC" : "transparent"
                         }
                         QText {
-                            x: 14; anchors.verticalCenter: parent.verticalCenter
+                            x: 14; width: 130; anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
                                   + (it && it.active ? "  (en cours)" : "")
+                            elide: Text.ElideRight
                             font.pixelSize: 15; color: "#333C44"
                         }
                         QText {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.verticalCenter: parent.verticalCenter
+                            width: 140; anchors.verticalCenter: parent.verticalCenter
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
                             text: (it && it.dist_km !== undefined)
                                   ? it.dist_km.toFixed(1) + " km \u00b7 "
                                     + (it.energy_kwh > 0
@@ -1207,7 +1210,9 @@ Item {
                         }
                         QText {
                             anchors.right: parent.right; anchors.rightMargin: 14
-                            anchors.verticalCenter: parent.verticalCenter
+                            width: 140; anchors.verticalCenter: parent.verticalCenter
+                            horizontalAlignment: Text.AlignRight
+                            elide: Text.ElideLeft
                             text: it ? (BattMon.fmtDur(it.duration_s / 60.0)
                                         + "  \u00b7  "
                                         + (it.avg_kph > 0
