@@ -416,6 +416,9 @@ static char g_stats_export_result[600] = "";
 #define SES_MAX_BYTES (8LL * 1024 * 1024)
 #define SES_RESUME_MS (30LL * 60 * 1000)
 #define SES_KW_STALE_MS (120LL * 1000)
+/* v40.2 : le bit de charge flicker ~20 s au retour du contact — la perte
+ * doit tenuer 30 s avant la cloture (sinon la borne se scinde en deux) */
+#define SES_CHARGE_LOST_MS (30LL * 1000)
 #define SES_KEEP_DEFAULT 10
 #define SES_NAME_MAX 96
 #define SES_LIST_MAX 64
@@ -432,6 +435,7 @@ static int64_t g_ses_start_wall = 0;
 static int64_t g_ses_last_wall = 0;
 static int64_t g_ses_last_flush_mono = 0;
 static int64_t g_ses_last_kw_mono = 0;
+static int64_t g_ses_charge_lost_ms = 0;   /* v40.2 : debut de perte du bit */
 static int64_t g_ses_bytes = 0;
 
 static pid_t g_stats_export_pid = -1;
@@ -2927,6 +2931,7 @@ static void ses_new_session(int64_t now_mono)
     g_ses_last_wall = g_ses_start_wall;
     g_ses_last_flush_mono = now_mono;
     g_ses_last_kw_mono = now_mono;
+    g_ses_charge_lost_ms = 0;
     g_ses_bytes = 0;
     char hdr[176];
     snprintf(hdr, sizeof(hdr),
@@ -2959,6 +2964,7 @@ static void ses_resume_session(int64_t now_mono, const char *file,
     g_ses_last_wall = st_last;
     g_ses_last_flush_mono = now_mono - SES_SAMPLE_MS;
     g_ses_last_kw_mono = now_mono;
+    g_ses_charge_lost_ms = 0;
     struct stat st;
     g_ses_bytes = (fstat(fd, &st) == 0) ? st.st_size : 0;
     if (g_ses_bytes > SES_MAX_BYTES) g_ses_capped = true;
@@ -3012,8 +3018,8 @@ static void ses_tick(const stats_input_t *in)
                 else
                     ses_new_session(in->now_ms);
             }
-        } else if (!in->charging || kw_gone) {
-            ses_end_session(kw_gone ? "closed (DC power silent)" : "ended");
+        } else if (kw_gone) {
+            ses_end_session("closed (DC power silent)");
         } else if (in->charge_kw_valid && !g_ses_capped &&
                    in->now_ms - g_ses_last_flush_mono >= SES_SAMPLE_MS) {
             g_ses_last_flush_mono = in->now_ms;
@@ -3035,7 +3041,16 @@ static void ses_tick(const stats_input_t *in)
         }
     } else {
         if (g_ses_active) {
-            ses_end_session("ended");
+            /* v40.2 : le bit de charge flicker ~20 s au retour du contact
+             * (le 23/12 : perdu 09:29:43, revenue 09:30:00 — la meme borne
+             * s'est scindee en deux fichiers 090907 + 093000, le
+             * proprietaire n'avait pas debranche).  On ne clot qu'apres
+             * SES_CHARGE_LOST_MS de perte TENUE ; un debranchement reel
+             * ferme 30 s plus tard, sans consequence. */
+            if (g_ses_charge_lost_ms == 0)
+                g_ses_charge_lost_ms = in->now_ms;
+            if (in->now_ms - g_ses_charge_lost_ms >= SES_CHARGE_LOST_MS)
+                ses_end_session("ended");
         } else {
             /* one-shot housekeeping: a state file left active=1 must only
              * expire when the silence exceeds the resume gap.  Right after
