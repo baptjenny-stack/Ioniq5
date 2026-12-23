@@ -101,6 +101,7 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
 | v33–v34 | Nouveau log fictif réaliste 9 → 85 % (plateau 120 kW, taper, coupure contact 10 min au milieu) + colonne T° ext `out_temp_c` (CSV v4) |
 | v35 | **V1.2** : T° extérieure dans la tuile (`appClimateModel.ambienTemp`, `POST /env` 10 s, daemon v6) + SOC départ → fin dans le menu et la box session |
 | v36–v37 | **V1.2.1** (préparation, non injecté) : filtres rejeu (T° et kW négatifs exclus, plongées corrigées, ponts pointillés) + hint « → glisser » masqué tant que le pan n'a pas de recul |
+| v39 | **Journal de bord** (préparation, non injecté) : sessions de ROUTE loggées par le daemon (`drive_*.csv`, 1 ligne / 10 s : SOC, kW traction signés 0x253, vitesse 0x1AB, T° batt, T° ext 0x226, rapport) ; ouverture rapport+READY tenus 15 s, fermeture P tenu 2 min, manoeuvres < 0,2 km écartées, reprise après contact (30 min) ; `/drivesessions` + `/drivehistory` ; menu Rejouer 2 colonnes (Recharge / Route). Décodes validés SCOURGE doc 35. Daemon compilé (md5 `17b4dd47478c`), page 2751 lignes `EQUILIBRE OK` |
 
 ## V1.2.1 déployée (20/12 soir)
 

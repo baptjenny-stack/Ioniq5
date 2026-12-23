@@ -291,6 +291,10 @@ Item {
     property var sesMenuItems: []             // liste /sessions (menu deroulant)
     property bool sesMenuOpen: false
     property bool sesLoading: false
+    // v39 : journal de bord — sessions de ROUTE (daemon /drivesessions +
+    // /drivehistory), 2e colonne du menu Rejouer a droite de la recharge
+    property var driveMenuItems: []
+    property bool driveLoading: false
 
     function fmtSessionDate(ms) {
         if (!ms || ms <= 0) return ""
@@ -302,6 +306,15 @@ Item {
     }
     function replayChipText() {
         if (!replayMeta) return "Historique"
+        // v39 : trajet rejoue — date, duree, distance
+        if (replayMeta.mode === "DRIVE") {
+            var t2 = "Historique \u00b7 trajet " + fmtSessionDate(replayMeta.start_epoch_ms)
+            if (replayMeta.duration_s > 0)
+                t2 += " (" + BattMon.fmtDur(replayMeta.duration_s / 60.0) + ")"
+            if (replayMeta.dist_km !== undefined && replayMeta.dist_km > 0)
+                t2 += " \u00b7 " + replayMeta.dist_km.toFixed(1) + " km"
+            return t2
+        }
         var t = "Historique \u00b7 session " + fmtSessionDate(replayMeta.start_epoch_ms)
         if (replayMeta.duration_s > 0)
             t += " (" + BattMon.fmtDur(replayMeta.duration_s / 60.0) + ")"
@@ -354,6 +367,48 @@ Item {
             } catch (e) {}
         }
         xhr.open("GET", "http://127.0.0.1:8088/history?file=" + file)
+        xhr.send()
+    }
+    // v39 : liste des trajets (miroir de sesFetchList pour la 2e colonne)
+    function driveFetchList() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            driveLoading = false
+            if (xhr.status !== 200) { driveMenuItems = []; return }
+            try {
+                var dd = JSON.parse(xhr.responseText)
+                driveMenuItems = dd.drives || []
+            } catch (e) { driveMenuItems = [] }
+        }
+        driveLoading = true
+        xhr.open("GET", "http://127.0.0.1:8088/drivesessions")
+        xhr.send()
+    }
+    // v39 : rejeu d'un trajet — memes canevas que la charge (index 3 =
+    // batt_min, 4 = out_temp cote daemon) ; kw signe, la courbe kW
+    // n'affiche que la traction (regen visible dans kw_min du meta)
+    function loadDriveReplay(file) {
+        sesMenuOpen = false
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) return
+            try {
+                var dd = JSON.parse(xhr.responseText)
+                if (!dd.ok || !dd.exists) return
+                replaySamples = dd.samples || []
+                replayMeta = dd
+                replayPrice = -1    // pas de prix archive sur un trajet
+                replayActive = replaySamples.length >= 2
+                backOffset = 0; tempBackOffset = 0; socBackOffset = 0
+                followLive = true; tempFollowLive = true; socFollowLive = true
+                chargeCanvas.requestPaint()
+                tempCanvas.requestPaint()
+                socCanvas.requestPaint()
+            } catch (e) {}
+        }
+        xhr.open("GET", "http://127.0.0.1:8088/drivehistory?file=" + file)
         xhr.send()
     }
     function stopReplay() {
@@ -1008,7 +1063,10 @@ Item {
                             root.stopReplay()
                         } else {
                             root.sesMenuOpen = !root.sesMenuOpen
-                            if (root.sesMenuOpen) root.sesFetchList()
+                            if (root.sesMenuOpen) {
+                                root.sesFetchList()
+                                root.driveFetchList()
+                            }
                         }
                     }
                     rejouerButton.pressActive = false
@@ -1039,21 +1097,39 @@ Item {
 
         // ---- v31 menu deroulant des sessions (sous le bouton) ------------
         // 10 sessions max (rotation cote daemon), la plus recente d'abord
+        // v39 : 2 colonnes — recharge a gauche, ROUTE a droite (journal
+        // de bord), memes garde-fous (10 max, rotation daemon)
         Rectangle {
             id: sesMenu
             visible: root.sesMenuOpen
-            x: 600
+            x: 350
             y: 78
-            width: 460
-            height: (root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length) * 36 + 12
+            width: 920
+            height: Math.max(root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length,
+                             root.driveMenuItems.length > 10 ? 10 : root.driveMenuItems.length) * 36 + 28
             radius: 12
             color: root.pageNight ? "#B4B4B4" : "#FFFFFF"
             border.color: "#5A646E"
             border.width: 2
             z: 50
 
+            QText {
+                x: 18; y: 5
+                text: "Recharge"
+                font.pixelSize: 12; textBold: true; color: "#5F747D"
+            }
+            QText {
+                x: 478; y: 5
+                text: "Route"
+                font.pixelSize: 12; textBold: true; color: "#5F747D"
+            }
+            Rectangle {
+                x: 460; y: 6; width: 1; height: parent.height - 12
+                color: root.pageNight ? "#8A949E" : "#E1E5E9"
+            }
+
             Column {
-                x: 4; y: 4; width: parent.width - 8
+                x: 4; y: 24; width: 452
                 Repeater {
                     model: root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length
                     Item {
@@ -1097,6 +1173,65 @@ Item {
                             color: index < 9 ? "#E1E5E9" : "transparent"
                         }
                     }
+                }
+            }
+
+            // v39 : colonne ROUTE — un trajet par ligne (date / km · kWh /
+            // duree · vitesse moyenne) ; clic = rejeu
+            Column {
+                x: 464; y: 24; width: 452
+                Repeater {
+                    model: root.driveMenuItems.length > 10 ? 10 : root.driveMenuItems.length
+                    Item {
+                        width: parent.width; height: 36
+                        property var it: root.driveMenuItems[index]
+                        Rectangle {
+                            anchors.fill: parent; anchors.margins: 2; radius: 8
+                            color: drvRowMouse.pressed ? "#E0F2FC" : "transparent"
+                        }
+                        QText {
+                            x: 14; anchors.verticalCenter: parent.verticalCenter
+                            text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
+                                  + (it && it.active ? "  (en cours)" : "")
+                            font.pixelSize: 15; color: "#333C44"
+                        }
+                        QText {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (it && it.dist_km !== undefined)
+                                  ? it.dist_km.toFixed(1) + " km \u00b7 "
+                                    + (it.energy_kwh > 0
+                                       ? it.energy_kwh.toFixed(1) + " kWh" : "--")
+                                  : ""
+                            font.pixelSize: 15; color: "#333C44"
+                        }
+                        QText {
+                            anchors.right: parent.right; anchors.rightMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: it ? (BattMon.fmtDur(it.duration_s / 60.0)
+                                        + "  \u00b7  "
+                                        + (it.avg_kph > 0
+                                           ? Math.round(it.avg_kph) + " km/h" : "--"))
+                                     : ""
+                            font.pixelSize: 15; color: "#333C44"
+                        }
+                        MouseArea {
+                            id: drvRowMouse; anchors.fill: parent
+                            onClicked: if (it) root.loadDriveReplay(it.file)
+                        }
+                        Rectangle {
+                            anchors.bottom: parent.bottom; anchors.left: parent.left
+                            anchors.leftMargin: 8; anchors.right: parent.right
+                            anchors.rightMargin: 8; height: 1
+                            color: index < 9 ? "#E1E5E9" : "transparent"
+                        }
+                    }
+                }
+                QText {
+                    visible: root.driveMenuItems.length === 0 && !root.driveLoading
+                    x: 14; y: 8
+                    text: "aucun trajet enregistre"
+                    font.pixelSize: 14; color: "#8A949E"
                 }
             }
         }

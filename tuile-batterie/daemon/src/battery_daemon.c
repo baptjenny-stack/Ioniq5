@@ -88,6 +88,11 @@
 #define ID_CHARGE 0x326
 #define ID_CHARGEDOOR 0x3AA
 #define ID_CHARGE_POWER 0x30E
+/* v39 journal de bord (decodes valides SCOURGE doc 35, Ioniq 5 Gen5W_L) :
+ *   vitesse I-CAN 0x1AB can0 10 Hz, traction 0x253 ~5 Hz, T° ext 0x226 */
+#define ID_SPEED 0x1AB
+#define ID_DRIVE_PWR 0x253
+#define ID_OUT_TEMP 0x226
 
 /* WiCAN cluster display encoding for 0x4E8:
  *   data[0] = (distance_tenths & 0xF) << 4 | (unit & 0xF)
@@ -292,6 +297,18 @@ static double g_env_ambient_c = 0.0;
 static bool g_env_heat_valid = false;
 static double g_env_heat_w = 0.0;
 static int64_t g_env_ms = 0;
+/* v39 journal de bord : vitesse, puissance de traction (moteur, signee :
+ * + = motorisation / - = regen) et T° exterieure lues directement sur le
+ * bus — independantes de la page (session route loggee UI fermee). */
+static double g_speed_kph = 0.0;
+static bool g_speed_valid = false;
+static int64_t g_speed_ms = 0;
+static double g_drive_kw = 0.0;
+static bool g_drive_kw_valid = false;
+static int64_t g_drive_kw_ms = 0;
+static double g_out_temp_c = 0.0;
+static bool g_out_temp_valid = false;
+static int64_t g_out_temp_ms = 0;
 static int g_stats_fd = -1;
 static const char *g_stats_iface = "can1";
 static const char *g_stats_dir = "/rw_data/battery/stats";
@@ -553,7 +570,7 @@ static int can_open(const char *iface, bool filtered)
         return -1;
     }
 
-    struct can_filter filter[10];
+    struct can_filter filter[13];
     filter[0].can_id = ID_BATT_COND; filter[0].can_mask = CAN_SFF_MASK;
     filter[1].can_id = ID_SOC;       filter[1].can_mask = CAN_SFF_MASK;
     filter[2].can_id = ID_PRECOND;   filter[2].can_mask = CAN_SFF_MASK;
@@ -564,6 +581,10 @@ static int can_open(const char *iface, bool filtered)
     filter[7].can_id = ID_CHARGE;    filter[7].can_mask = CAN_SFF_MASK;
     filter[8].can_id = ID_CHARGEDOOR;filter[8].can_mask = CAN_SFF_MASK;
     filter[9].can_id = ID_CHARGE_POWER; filter[9].can_mask = CAN_SFF_MASK;
+    /* v39 journal de bord */
+    filter[10].can_id = ID_SPEED;    filter[10].can_mask = CAN_SFF_MASK;
+    filter[11].can_id = ID_DRIVE_PWR;filter[11].can_mask = CAN_SFF_MASK;
+    filter[12].can_id = ID_OUT_TEMP; filter[12].can_mask = CAN_SFF_MASK;
     if (filtered &&
         setsockopt(fd, SOL_CAN_RAW, CAN_RAW_FILTER, filter, sizeof(filter)) < 0) {
         perror("setsockopt(CAN_RAW_FILTER)");
@@ -1565,6 +1586,44 @@ static void handle_frame(const struct can_frame *f)
             g_charge_kw_ms = now;
         }
         break;
+    case ID_SPEED:
+        /* SCOURGE doc 35 : (d6 + ((d7 & 3) << 8) + 1) * 0.5 km/h ;
+         * unite (d3 >> 6) & 3, 0 = km/h (1 = mph, ignore). 10 Hz can0. */
+        if (f->can_dlc >= 8 && ((f->data[3] >> 6) & 3) == 0) {
+            g_speed_kph = (double)(f->data[6] + ((f->data[7] & 3) << 8) + 1) * 0.5;
+            g_speed_valid = true;
+            g_speed_ms = now;
+        }
+        break;
+    case ID_DRIVE_PWR:
+        /* SCOURGE doc 35 : raw = d5 | ((d6 & 3) << 8), 10 bits signes
+         * (complement a deux), 0x1FF marqueur d'invalidite, 1 kW par
+         * count.  Positif = motorisation, negatif = regen. ~5 Hz. */
+        if (f->can_dlc >= 7) {
+            int praw = f->data[5] | ((f->data[6] & 3) << 8);
+            if (praw == 0x1FF) {
+                g_drive_kw_valid = false;
+            } else {
+                if (praw > 511) praw -= 1024;
+                g_drive_kw = (double)praw;
+                g_drive_kw_valid = true;
+                g_drive_kw_ms = now;
+            }
+        }
+        break;
+    case ID_OUT_TEMP:
+        /* SCOURGE doc 35 : byte 3 signe °C, 0xFF = pas de donnee.
+         * Meme byte que AppClimateModel::setAmbientTempC. 10 Hz can0. */
+        if (f->can_dlc >= 4) {
+            if (f->data[3] == 0xFF) {
+                g_out_temp_valid = false;
+            } else {
+                g_out_temp_c = (double)(int8_t)f->data[3];
+                g_out_temp_valid = true;
+                g_out_temp_ms = now;
+            }
+        }
+        break;
     case ID_BATT_COND: {
         /* BMS_04 (0x25D): EV_BatteryConditioning = (data[5] >> 6) & 3,
          * per the factory TmsRemoteApp decode.  This is the real
@@ -1665,6 +1724,9 @@ static bool charging_effective_at(int64_t now)
     return charging_fresh || power_charging;
 }
 
+/* v39 : declaree ici, definie dans la section recorder drive plus bas */
+static void drive_status_json(char *buf, size_t sz);
+
 static size_t build_status(char *buf, size_t sz)
 {
     char msg[200];
@@ -1695,6 +1757,7 @@ static size_t build_status(char *buf, size_t sz)
     char sxs[16], sxm[192], sxd[512];
     char mn[64], mp[512];
     char sj[1024];
+    char dj[384];
     json_escape(sm, sizeof(sm), g_smack);
     json_escape(se, sizeof(se), g_smack_expected);
     json_escape(ss, sizeof(ss), g_smack_send);
@@ -1718,6 +1781,7 @@ static size_t build_status(char *buf, size_t sz)
                  g_gear_frame[4], g_gear_frame[5], g_gear_frame[6], g_gear_frame[7]);
     }
     stats_status_json(sj, sizeof(sj));
+    drive_status_json(dj, sizeof(dj));
     return (size_t)snprintf(
         buf, sz,
         "{\"ok\":true,\"state\":\"%s\",\"precond_raw\":%d,"
@@ -1754,7 +1818,8 @@ static size_t build_status(char *buf, size_t sz)
         "\"stats_export_dir\":\"%s\","
         "\"home_seq\":%d,\"home_source\":\"%s\",\"last_app_key\":%d,"
         "\"home_monitor\":%s,\"session_active\":%s,\"session_capped\":%s,"
-        "\"session_bytes\":%lld,\"session_file\":\"%s\",\"stats\":%s}\n",
+        "\"session_bytes\":%lld,\"session_file\":\"%s\","
+        "\"drive\":%s,\"stats\":%s}\n",
         state_name(), g_precond_raw,
         precond_confirmed ? "true" : "false",
         g_batt_min_c, batt_fresh ? "true" : "false",
@@ -1803,7 +1868,7 @@ static size_t build_status(char *buf, size_t sz)
         g_home_monitor ? "true" : "false",
         g_ses_active ? "true" : "false",
         g_ses_capped ? "true" : "false",
-        (long long)g_ses_bytes, g_ses_file, sj);
+        (long long)g_ses_bytes, g_ses_file, dj, sj);
 }
 
 static void write_status_file(void)
@@ -3010,6 +3075,776 @@ static void ses_clear(void)
     fflush(stderr);
 }
 
+/* ---------------- Drive session recorder (/voicememo/battmon) -----------
+ *
+ * v39 journal de bord : les sessions de ROUTE, miroir des sessions DC.
+ * Un fichier drive_YYYYMMDD_HHMMSS.csv par trajet dans le meme dossier
+ * sessions/ ; un echantillon toutes les 10 s ; les sessions de manoeuvre
+ * (< 0.2 km et < 5 min) sont supprimees a la fermeture pour ne pas remplir
+ * la garde de 10 avec du bruit.
+ *
+ * Ouverture : rapport engage (0x036 d4&0x0F != 0, park = 0) ET READY, tenus
+ * DRIVE_START_MS.  Fermeture : P tenu DRIVE_P_END_MS, ou bus mort
+ * (plus aucun signal frais — can0 tombe, le wifi aussi : meme lecon que le
+ * daemon wifi), ou READY perdu longtemps.  Contact off : le daemon meurt
+ * avec l'autoradio ; au boot, si drive.state dit active=1 et que la route
+ * reprend sous DRIVE_RESUME_MS, on APPEND au meme fichier (le gap de
+ * contact reste un trou, jamais un fichier perdu ou scinde) — meme
+ * philosophie que les sessions DC.
+ *
+ * Colonnes : t_rel_s,soc_pct,kw_drive,speed_kph,batt_min_c,out_temp_c,gear
+ * kw_drive est la puissance MOTEUR (0x253, signee : + traction, - regen),
+ * pas la puissance batterie : les pertes et le HVAC n'y sont pas.  L'energie
+ * integree est donc mecanique ; le delta SOC (colonnes 2, 0.5 % de
+ * resolution) reste la verite batterie — la page calcule les deux.
+ */
+#define DRV_SAMPLE_MS   (10LL * 1000)
+#define DRV_START_MS    (15LL * 1000)
+#define DRV_P_END_MS    (120LL * 1000)
+#define DRV_STALE_MS    (120LL * 1000)
+#define DRV_RESUME_MS   SES_RESUME_MS
+#define DRV_GAP_S       90.0    /* trou au-dela duquel on n'integre plus */
+#define DRV_ROLL_KPH    5.0     /* seuil "temps roulant" */
+
+static int g_drv_fd = -1;
+static char g_drv_file[SES_NAME_MAX] = "";
+static bool g_drv_active = false;
+static bool g_drv_capped = false;
+static int64_t g_drv_start_wall = 0;
+static int64_t g_drv_last_wall = 0;
+static int64_t g_drv_last_flush_mono = 0;
+static int64_t g_drv_armed_ms = 0;
+static int64_t g_drv_park_ms = 0;
+static int64_t g_drv_last_live_ms = 0;
+static int64_t g_drv_bytes = 0;
+static double g_drv_dist_km = 0.0;
+static double g_drv_energy_kwh = 0.0;
+static double g_drv_rolling_s = 0.0;
+static double g_drv_prev_t = -1.0;
+static double g_drv_prev_kw = 0.0;
+static double g_drv_prev_kph = 0.0;
+
+/* v39 forward declarations : le recorder drive est pose avant leurs
+ * definitions dans ce fichier (meme style section que le recorder DC) */
+static bool ses_valid_name(const char *f);
+static void http_reply_raw(int fd, int code, const char *body, size_t len);
+
+typedef struct {
+    int64_t start;
+    int64_t last_rel;
+    int samples;
+    double soc_first;
+    double soc_last;
+    double kw_max;
+    double kw_min;
+    double kph_max;
+    double dist_km;
+    double energy_kwh;
+    double rolling_s;
+    double prev_t;
+    double prev_kw;
+    double prev_kph;
+} drv_scan_t;
+
+static bool drv_scan_file(const char *path, drv_scan_t *s);
+
+static void drv_file_path(const char *name, char *out, size_t n)
+{
+    snprintf(out, n, "%.128s/sessions/%.96s", g_ses_dir, name);
+}
+
+static void drv_state_path(char *out, size_t n)
+{
+    snprintf(out, n, "%s/drive.state", g_ses_dir);
+}
+
+static void drv_write_state(bool active, int64_t start_wall, int64_t last_wall)
+{
+    char path[512], tmp[540], buf[256];
+    drv_state_path(path, sizeof(path));
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+    snprintf(buf, sizeof(buf),
+             "active=%d start_ms=%lld last_ms=%lld capped=%d file=%s\n",
+             active ? 1 : 0, (long long)start_wall, (long long)last_wall,
+             g_drv_capped ? 1 : 0, g_drv_file);
+    int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
+    if (fd < 0) return;
+    size_t len = strlen(buf), off = 0;
+    while (off < len) {
+        ssize_t w = write(fd, buf + off, len - off);
+        if (w <= 0) break;
+        off += (size_t)w;
+    }
+    fsync(fd);
+    close(fd);
+    (void)rename(tmp, path);
+}
+
+static bool drv_read_state(bool *active, int64_t *start_wall,
+                           int64_t *last_wall, char *file, size_t fn)
+{
+    char path[512], buf[288];
+    drv_state_path(path, sizeof(path));
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return false;
+    ssize_t n = read(fd, buf, sizeof(buf) - 1);
+    close(fd);
+    if (n <= 0) return false;
+    buf[n] = '\0';
+    int act = 0;
+    long long st = 0, ls = 0;
+    char f[SES_NAME_MAX] = "";
+    if (sscanf(buf, "active=%d start_ms=%lld last_ms=%lld capped=%*d file=%95s",
+               &act, &st, &ls, f) != 4) return false;
+    *active = act != 0;
+    *start_wall = st;
+    *last_wall = ls;
+    if (file && fn) snprintf(file, fn, "%s", f);
+    return true;
+}
+
+static bool drv_append_line(const char *line)
+{
+    if (g_drv_fd < 0 || g_drv_capped) return false;
+    size_t len = strlen(line);
+    if (g_drv_bytes + (int64_t)len > SES_MAX_BYTES) {
+        g_drv_capped = true;
+        fprintf(stderr, "battery_daemon: drive %s capped at %lld bytes\n",
+                g_drv_file, (long long)g_drv_bytes);
+        fflush(stderr);
+        return false;
+    }
+    size_t off = 0;
+    while (off < len) {
+        ssize_t w = write(g_drv_fd, line + off, len - off);
+        if (w <= 0) return false;
+        off += (size_t)w;
+    }
+    g_drv_bytes += (int64_t)len;
+    return true;
+}
+
+static void drv_prune(void)
+{
+    char dir[512];
+    ses_dir_path(dir, sizeof(dir));
+    DIR *dp = opendir(dir);
+    if (!dp) return;
+    static char names[SES_LIST_MAX][SES_NAME_MAX];
+    int n = 0;
+    struct dirent *de;
+    while ((de = readdir(dp)) != NULL) {
+        if (strncmp(de->d_name, "drive_", 6) != 0) continue;
+        size_t len = strlen(de->d_name);
+        if (len < 5 || strcmp(de->d_name + len - 4, ".csv") != 0) continue;
+        if (n < SES_LIST_MAX) {
+            snprintf(names[n], SES_NAME_MAX, "%s", de->d_name);
+            n++;
+        }
+    }
+    closedir(dp);
+    for (int i = 0; i < n - 1; i++)
+        for (int j = i + 1; j < n; j++)
+            if (strcmp(names[i], names[j]) < 0) {
+                char tmp[SES_NAME_MAX];
+                snprintf(tmp, SES_NAME_MAX, "%s", names[i]);
+                snprintf(names[i], SES_NAME_MAX, "%s", names[j]);
+                snprintf(names[j], SES_NAME_MAX, "%s", tmp);
+            }
+    for (int i = g_ses_keep; i < n; i++) {
+        if (strcmp(names[i], g_drv_file) == 0) continue;
+        char path[640];
+        drv_file_path(names[i], path, sizeof(path));
+        (void)unlink(path);
+        fprintf(stderr, "battery_daemon: pruned old drive %s\n", names[i]);
+        fflush(stderr);
+    }
+}
+
+static void drv_reset_integrator(void)
+{
+    g_drv_prev_t = -1.0;
+    g_drv_prev_kw = 0.0;
+    g_drv_prev_kph = 0.0;
+}
+
+static void drv_new_session(int64_t now_mono)
+{
+    char dir[512];
+    ses_dir_path(dir, sizeof(dir));
+    (void)mkdir(dir, 0755);
+    time_t t = time(NULL);
+    struct tm tm;
+    localtime_r(&t, &tm);
+    snprintf(g_drv_file, sizeof(g_drv_file),
+             "drive_%04d%02d%02d_%02d%02d%02d.csv",
+             tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
+             tm.tm_hour, tm.tm_min, tm.tm_sec);
+    char path[640];
+    drv_file_path(g_drv_file, path, sizeof(path));
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        g_drv_fd = -1;
+        g_drv_file[0] = '\0';
+        return;
+    }
+    g_drv_fd = fd;
+    g_drv_active = true;
+    g_drv_capped = false;
+    g_drv_start_wall = wall_ms();
+    g_drv_last_wall = g_drv_start_wall;
+    g_drv_last_flush_mono = now_mono;
+    g_drv_bytes = 0;
+    g_drv_dist_km = 0.0;
+    g_drv_energy_kwh = 0.0;
+    g_drv_rolling_s = 0.0;
+    drv_reset_integrator();
+    char hdr[192];
+    snprintf(hdr, sizeof(hdr),
+             "# battmon-drive v1 start_epoch_ms=%lld "
+             "fields=t_rel_s,soc_pct,kw_drive,speed_kph,batt_min_c,"
+             "out_temp_c,gear\n",
+             (long long)g_drv_start_wall);
+    (void)drv_append_line(hdr);
+    drv_write_state(true, g_drv_start_wall, g_drv_last_wall);
+    fprintf(stderr, "battery_daemon: drive session started %s (start %lld)\n",
+            g_drv_file, (long long)g_drv_start_wall);
+    fflush(stderr);
+    drv_prune();
+}
+
+static void drv_resume_session(int64_t now_mono, const char *file,
+                               int64_t st_start, int64_t st_last)
+{
+    char path[640];
+    drv_file_path(file, path, sizeof(path));
+    int fd = open(path, O_WRONLY | O_APPEND | O_CLOEXEC);
+    if (fd < 0) {
+        drv_new_session(now_mono);
+        return;
+    }
+    g_drv_fd = fd;
+    g_drv_active = true;
+    snprintf(g_drv_file, sizeof(g_drv_file), "%s", file);
+    g_drv_start_wall = st_start;
+    g_drv_last_wall = st_last;
+    g_drv_last_flush_mono = now_mono - DRV_SAMPLE_MS;
+    struct stat st;
+    g_drv_bytes = (fstat(fd, &st) == 0) ? st.st_size : 0;
+    if (g_drv_bytes > SES_MAX_BYTES) g_drv_capped = true;
+    drv_reset_integrator();
+    /* v39 : re-amorce les integrateurs (km, kWh, temps roulant) depuis le
+     * fichier repris — le resume ne repart pas de zero */
+    drv_scan_t sc0;
+    if (drv_scan_file(path, &sc0) && sc0.samples > 0) {
+        g_drv_dist_km = sc0.dist_km;
+        g_drv_energy_kwh = sc0.energy_kwh;
+        g_drv_rolling_s = sc0.rolling_s;
+    }
+    char rm[80];
+    snprintf(rm, sizeof(rm), "# resumed epoch_ms=%lld\n", (long long)wall_ms());
+    (void)drv_append_line(rm);
+    fprintf(stderr, "battery_daemon: drive session resumed %s (%lld bytes)\n",
+            g_drv_file, (long long)g_drv_bytes);
+    fflush(stderr);
+}
+
+static void drv_end_session(const char *why)
+{
+    bool manoeuvre = g_drv_active && g_drv_dist_km < 0.2 &&
+                     (wall_ms() - g_drv_start_wall) < 300000;
+    char file[SES_NAME_MAX];
+    snprintf(file, sizeof(file), "%s", g_drv_file);
+    if (g_drv_fd >= 0) {
+        fsync(g_drv_fd);
+        close(g_drv_fd);
+        g_drv_fd = -1;
+    }
+    g_drv_active = false;
+    drv_write_state(false, g_drv_start_wall, g_drv_last_wall);
+    if (manoeuvre) {
+        char path[640];
+        drv_file_path(file, path, sizeof(path));
+        (void)unlink(path);
+        fprintf(stderr, "battery_daemon: drive %s discarded (%s, %.2f km)\n",
+                file, why, g_drv_dist_km);
+    } else {
+        fprintf(stderr,
+                "battery_daemon: drive session %s %s (%lld bytes, "
+                "%.2f km, %.2f kWh)\n",
+                file, why, (long long)g_drv_bytes,
+                g_drv_dist_km, g_drv_energy_kwh);
+    }
+    fflush(stderr);
+}
+
+static void drive_tick(void)
+{
+    int64_t now = now_ms();
+    bool gear_fresh = g_park_known &&
+                      now - g_gear_ms <= DOOR_SIGNAL_STALE_MS;
+    bool speed_fresh = g_speed_valid && now - g_speed_ms <= 5000;
+    bool kw_fresh = g_drive_kw_valid && now - g_drive_kw_ms <= 5000;
+
+    bool driving = gear_fresh && !g_park && g_ready;
+    if (driving) {
+        if (g_drv_armed_ms == 0) g_drv_armed_ms = now;
+        if (!g_drv_active && now - g_drv_armed_ms >= DRV_START_MS) {
+            bool st_active = false;
+            int64_t st_start = 0, st_last = 0;
+            char file[SES_NAME_MAX] = "";
+            bool have = drv_read_state(&st_active, &st_start, &st_last,
+                                       file, sizeof(file));
+            if (have && st_active && file[0] &&
+                wall_ms() - st_last <= DRV_RESUME_MS)
+                drv_resume_session(now, file, st_start, st_last);
+            else
+                drv_new_session(now);
+        }
+    } else {
+        g_drv_armed_ms = 0;
+    }
+
+    if (!g_drv_active) return;
+
+    /* garde-fou : plus aucun signal frais (bus tombe) -> on clot */
+    if (gear_fresh || speed_fresh) g_drv_last_live_ms = now;
+    if (g_drv_last_live_ms == 0) g_drv_last_live_ms = now;
+    if (now - g_drv_last_live_ms > DRV_STALE_MS) {
+        drv_end_session("closed (signals stale)");
+        return;
+    }
+    /* arret prolonge en P : fin du trajet (une pause < 2 min reste dedans) */
+    if (gear_fresh && g_park) {
+        if (g_drv_park_ms == 0) g_drv_park_ms = now;
+        if (now - g_drv_park_ms >= DRV_P_END_MS) {
+            drv_end_session("ended (parked)");
+            return;
+        }
+    } else {
+        g_drv_park_ms = 0;
+    }
+
+    if (now - g_drv_last_flush_mono < DRV_SAMPLE_MS) return;
+    g_drv_last_flush_mono = now;
+
+    int64_t rel = wall_ms() - g_drv_start_wall;
+    if (rel < 0) rel = 0;
+    double t_rel = (double)rel / 1000.0;
+    double soc = g_soc_valid ? g_soc_raw / 2.0 : -1.0;
+    double kw = kw_fresh ? g_drive_kw : -1.0;
+    double kph = speed_fresh ? g_speed_kph : -1.0;
+    double bmin = g_batt_valid ? (double)g_batt_min_c : -1.0;
+    bool out_can = g_out_temp_valid && now - g_out_temp_ms <= 30000;
+    bool out_env = g_env_ambient_valid && now - g_env_ms <= 30000;
+    double ext = out_can ? g_out_temp_c : (out_env ? g_env_ambient_c : -1.0);
+
+    /* integration trapezoidale ; trou > DRV_GAP_S (coupure contact) :
+     * on n'integre pas le trou, on repart a zero comme le rejeu DC */
+    if (g_drv_prev_t >= 0.0 && t_rel > g_drv_prev_t) {
+        double dt_h = (t_rel - g_drv_prev_t) / 3600.0;
+        if (dt_h <= DRV_GAP_S / 3600.0) {
+            if (kw >= 0 && g_drv_prev_kw >= 0)
+                g_drv_energy_kwh += (g_drv_prev_kw + kw) * 0.5 * dt_h;
+            else if (kw >= 0)
+                g_drv_energy_kwh += kw * dt_h;
+            if (kph >= 0 && g_drv_prev_kph >= 0)
+                g_drv_dist_km += (g_drv_prev_kph + kph) * 0.5 * dt_h;
+            else if (kph >= 0)
+                g_drv_dist_km += kph * dt_h;
+            if (kph >= 0 && g_drv_prev_kph >= 0 &&
+                kph >= DRV_ROLL_KPH && g_drv_prev_kph >= DRV_ROLL_KPH)
+                g_drv_rolling_s += (t_rel - g_drv_prev_t);
+        }
+    }
+    g_drv_prev_t = t_rel;
+    g_drv_prev_kw = kw;
+    g_drv_prev_kph = kph;
+
+    char line[144];
+    snprintf(line, sizeof(line), "%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%d\n",
+             t_rel, soc, kw, kph, bmin, ext, gear_fresh ? g_gear : -1);
+    if (drv_append_line(line)) {
+        g_drv_last_wall = wall_ms();
+        drv_write_state(true, g_drv_start_wall, g_drv_last_wall);
+    }
+}
+
+static void drive_clear(void)
+{
+    if (g_drv_fd >= 0) {
+        close(g_drv_fd);
+        g_drv_fd = -1;
+    }
+    g_drv_active = false;
+    g_drv_capped = false;
+    g_drv_bytes = 0;
+    g_drv_file[0] = '\0';
+    g_drv_dist_km = 0.0;
+    g_drv_energy_kwh = 0.0;
+    g_drv_rolling_s = 0.0;
+    char dir[512];
+    ses_dir_path(dir, sizeof(dir));
+    DIR *dp = opendir(dir);
+    if (dp) {
+        struct dirent *de;
+        while ((de = readdir(dp)) != NULL) {
+            if (strncmp(de->d_name, "drive_", 6) != 0) continue;
+            char path[640];
+            drv_file_path(de->d_name, path, sizeof(path));
+            (void)unlink(path);
+        }
+        closedir(dp);
+    }
+    char path[512];
+    drv_state_path(path, sizeof(path));
+    (void)unlink(path);
+    fprintf(stderr, "battery_daemon: drive sessions cleared\n");
+    fflush(stderr);
+}
+
+static void drv_scan_line(const char *line, drv_scan_t *s)
+{
+    if (line[0] == '#') {
+        long long hs = 0;
+        if (sscanf(line, "# battmon-drive v%*d start_epoch_ms=%lld", &hs) == 1)
+            s->start = hs;
+        return;
+    }
+    double t = -1, soc = -1, kw = -1, kph = -1;
+    if (sscanf(line, "%lf,%lf,%lf,%lf", &t, &soc, &kw, &kph) != 4 || t < 0)
+        return;
+    s->samples++;
+    if (t > s->last_rel) s->last_rel = (int64_t)t;
+    if (kw > s->kw_max) s->kw_max = kw;
+    if (s->kw_min < 0 && kw < 0) s->kw_min = kw;
+    if (kph > s->kph_max) s->kph_max = kph;
+    if (soc >= 0) {
+        if (s->soc_first < 0) s->soc_first = soc;
+        s->soc_last = soc;
+    }
+    if (s->prev_t >= 0 && t > s->prev_t) {
+        double dt_h = (t - s->prev_t) / 3600.0;
+        if (dt_h <= DRV_GAP_S / 3600.0) {
+            if (kw >= 0 && s->prev_kw >= 0)
+                s->energy_kwh += (s->prev_kw + kw) * 0.5 * dt_h;
+            else if (kw >= 0)
+                s->energy_kwh += kw * dt_h;
+            if (kph >= 0 && s->prev_kph >= 0)
+                s->dist_km += (s->prev_kph + kph) * 0.5 * dt_h;
+            else if (kph >= 0)
+                s->dist_km += kph * dt_h;
+            if (kph >= DRV_ROLL_KPH && s->prev_kph >= DRV_ROLL_KPH)
+                s->rolling_s += (t - s->prev_t) * 3600.0;
+        }
+    }
+    s->prev_t = t;
+    s->prev_kw = kw;
+    s->prev_kph = kph;
+}
+
+static void drv_scan_init(drv_scan_t *s)
+{
+    memset(s, 0, sizeof(*s));
+    s->kw_max = -1;
+    s->kw_min = 0;
+    s->kph_max = -1;
+    s->soc_first = -1;
+    s->soc_last = -1;
+    s->prev_t = -1;
+}
+
+static bool drv_scan_file(const char *path, drv_scan_t *s)
+{
+    int f = open(path, O_RDONLY);
+    if (f < 0) return false;
+    drv_scan_init(s);
+    char line[176];
+    size_t ll = 0;
+    char chunk[16384];
+    ssize_t r;
+    while ((r = read(f, chunk, sizeof(chunk))) > 0) {
+        for (ssize_t i = 0; i < r; i++) {
+            if (chunk[i] == '\n' || ll >= sizeof(line) - 1) {
+                line[ll] = '\0';
+                drv_scan_line(line, s);
+                ll = 0;
+            } else {
+                line[ll++] = chunk[i];
+            }
+        }
+    }
+    if (ll > 0) {
+        line[ll] = '\0';
+        drv_scan_line(line, s);
+    }
+    close(f);
+    return true;
+}
+
+/* GET /drivesessions: metadata of the kept drive sessions, newest first */
+static void drv_sessions_reply(int fd)
+{
+    static char out[32768];
+    static char names[SES_LIST_MAX][SES_NAME_MAX];
+    int n = 0;
+    /* list only drive_ files: same folder, prefix filter (cheap scan) */
+    char dir[512];
+    ses_dir_path(dir, sizeof(dir));
+    DIR *dp = opendir(dir);
+    if (dp) {
+        struct dirent *de;
+        while ((de = readdir(dp)) != NULL) {
+            if (strncmp(de->d_name, "drive_", 6) != 0) continue;
+            if (!ses_valid_name(de->d_name)) continue;
+            if (n < SES_LIST_MAX) {
+                snprintf(names[n], SES_NAME_MAX, "%.95s", de->d_name);
+                n++;
+            }
+        }
+        closedir(dp);
+        for (int i = 0; i < n - 1; i++)
+            for (int j = i + 1; j < n; j++)
+                if (strcmp(names[i], names[j]) < 0) {
+                    char tmp[SES_NAME_MAX];
+                    snprintf(tmp, SES_NAME_MAX, "%s", names[i]);
+                    snprintf(names[i], SES_NAME_MAX, "%s", names[j]);
+                    snprintf(names[j], SES_NAME_MAX, "%s", tmp);
+                }
+    }
+    size_t off = 0;
+    int n2 = snprintf(out, sizeof(out), "{\"ok\":true,\"drives\":[");
+    if (n2 > 0) off = (size_t)n2;
+    int emitted = 0;
+    for (int i = 0; i < n && i < g_ses_keep; i++) {
+        char path[640];
+        drv_file_path(names[i], path, sizeof(path));
+        drv_scan_t s;
+        if (!drv_scan_file(path, &s)) continue;
+        bool active = g_drv_active && strcmp(names[i], g_drv_file) == 0;
+        double avg = s.last_rel > 0
+                     ? s.dist_km / ((double)s.last_rel / 3600.0) : -1;
+        int n3 = snprintf(out + off, sizeof(out) - off,
+                          "%s{\"file\":\"%s\",\"active\":%s,"
+                          "\"start_epoch_ms\":%lld,\"duration_s\":%lld,"
+                          "\"samples\":%d,\"dist_km\":%.2f,"
+                          "\"energy_kwh\":%.2f,\"avg_kph\":%.1f,"
+                          "\"rolling_s\":%.0f,\"kw_max\":%.1f,"
+                          "\"kw_min\":%.1f,\"kph_max\":%.1f,"
+                          "\"soc_start\":%.1f,\"soc_end\":%.1f}",
+                          emitted ? "," : "", names[i],
+                          active ? "true" : "false",
+                          (long long)s.start, (long long)s.last_rel,
+                          s.samples, s.dist_km, s.energy_kwh, avg,
+                          s.rolling_s, s.kw_max, s.kw_min, s.kph_max,
+                          s.soc_first, s.soc_last);
+        if (n3 <= 0 || (size_t)n3 >= sizeof(out) - off) break;
+        off += (size_t)n3;
+        emitted++;
+    }
+    n2 = snprintf(out + off, sizeof(out) - off, "],\"count\":%d}\n", emitted);
+    if (n2 > 0 && (size_t)n2 < sizeof(out) - off) off += (size_t)n2;
+    http_reply_raw(fd, 200, out, off);
+}
+
+/* GET /drivehistory[?file=drive_...csv]: one drive session as JSON.
+ * Emitted sample order (charge-replay compatible): [t_rel_s, soc_pct,
+ * kw_drive, batt_min_c, out_temp_c, speed_kph, gear].  Without a file
+ * parameter, the most recent. */
+static int drv_list_one(char *out);
+static void drv_history_reply(int fd, const char *want_file)
+{
+    char name[SES_NAME_MAX] = "";
+    if (want_file) {
+        if (!ses_valid_name(want_file) ||
+            strncmp(want_file, "drive_", 6) != 0) {
+            http_reply_raw(fd, 400,
+                           "{\"ok\":false,\"error\":\"bad drive file\"}\n",
+                           strlen("{\"ok\":false,\"error\":\"bad drive "
+                                  "file\"}\n"));
+            return;
+        }
+        snprintf(name, sizeof(name), "%s", want_file);
+    } else {
+        static char names[1][SES_NAME_MAX];
+        if (drv_list_one(names[0]) < 1) {
+            http_reply_raw(fd, 200,
+                           "{\"ok\":true,\"exists\":false,\"samples\":[]}\n",
+                           strlen("{\"ok\":true,\"exists\":false,"
+                                  "\"samples\":[]}\n"));
+            return;
+        }
+        snprintf(name, sizeof(name), "%s", names[0]);
+    }
+
+    char path[640];
+    drv_file_path(name, path, sizeof(path));
+    int f = open(path, O_RDONLY);
+    if (f < 0) {
+        http_reply_raw(fd, 200,
+                       "{\"ok\":true,\"exists\":false,\"samples\":[]}\n",
+                       strlen("{\"ok\":true,\"exists\":false,"
+                              "\"samples\":[]}\n"));
+        return;
+    }
+    struct stat st;
+    if (fstat(f, &st) != 0 || st.st_size <= 0 ||
+        st.st_size > 4LL * 1024 * 1024) {
+        close(f);
+        http_reply_raw(fd, 500,
+                       "{\"ok\":false,\"error\":\"drive file unreadable\"}\n",
+                       strlen("{\"ok\":false,\"error\":\"drive file "
+                              "unreadable\"}\n"));
+        return;
+    }
+    size_t sz = (size_t)st.st_size;
+    char *csv = malloc(sz + 1);
+    if (!csv) {
+        close(f);
+        http_reply_raw(fd, 500,
+                       "{\"ok\":false,\"error\":\"out of memory\"}\n",
+                       strlen("{\"ok\":false,\"error\":\"out of memory\"}\n"));
+        return;
+    }
+    size_t got = 0;
+    while (got < sz) {
+        ssize_t r = read(f, csv + got, sz - got);
+        if (r <= 0) break;
+        got += (size_t)r;
+    }
+    close(f);
+    csv[got] = '\0';
+
+    size_t cap = sz * 4 + 1024;
+    char *out = malloc(cap);
+    if (!out) {
+        free(csv);
+        http_reply_raw(fd, 500,
+                       "{\"ok\":false,\"error\":\"out of memory\"}\n",
+                       strlen("{\"ok\":false,\"error\":\"out of memory\"}\n"));
+        return;
+    }
+
+    bool st_active = false;
+    int64_t st_start = 0, st_last = 0;
+    char st_file[SES_NAME_MAX] = "";
+    (void)drv_read_state(&st_active, &st_start, &st_last,
+                         st_file, sizeof(st_file));
+
+    drv_scan_t sc;
+    drv_scan_init(&sc);
+
+    size_t off = 0;
+    int emitted = 0;
+    off = (size_t)snprintf(out, cap, "{\"ok\":true,\"exists\":true,"
+                                        "\"mode\":\"DRIVE\",\"file\":\"%s\","
+                                        "\"start_epoch_ms\":%lld,"
+                                        "\"samples\":[",
+                           name, (long long)st_start);
+    char *p = csv;
+    while (p && *p) {
+        char *nl = strchr(p, '\n');
+        size_t linelen = nl ? (size_t)(nl - p) : strlen(p);
+        if (linelen > 0 && linelen < 176) {
+            char line[176];
+            memcpy(line, p, linelen);
+            line[linelen] = '\0';
+            if (line[0] == '#') {
+                long long hstart = 0;
+                if (sscanf(line,
+                           "# battmon-drive v%*d start_epoch_ms=%lld",
+                           &hstart) == 1) {
+                    if (strcmp(name, st_file) != 0 || st_start <= 0)
+                        st_start = hstart;
+                }
+            } else {
+                double t = -1, soc = -1, kw = -1, kph = -1, bmin = -1.0,
+                       ext = -1.0;
+                int gear = -1;
+                int nf = sscanf(line, "%lf,%lf,%lf,%lf,%lf,%lf,%d",
+                                &t, &soc, &kw, &kph, &bmin, &ext, &gear);
+                if (nf >= 4 && t >= 0) {
+                    if (nf < 5) bmin = -1.0;
+                    if (nf < 6) ext = -1.0;
+                    if (nf < 7) gear = -1;
+                    drv_scan_line(line, &sc);
+                    /* ordre emit compatible rejeu charge : index 3 =
+                     * batt_min_c, index 4 = out_temp ; vitesse et rapport
+                     * rajoutes en fin (index 5 et 6) */
+                    int n4 = snprintf(out + off, cap - off,
+                                      "%s[%d.0,%.1f,%.1f,%.1f,%.1f,%.1f,%d]",
+                                      emitted ? "," : "",
+                                      (int)t, soc, kw, bmin, ext, kph, gear);
+                    if (n4 <= 0 || (size_t)n4 >= cap - off) break;
+                    off += (size_t)n4;
+                    emitted++;
+                }
+            }
+        }
+        p = nl ? nl + 1 : NULL;
+    }
+    free(csv);
+    double avg = sc.last_rel > 0
+                 ? sc.dist_km / ((double)sc.last_rel / 3600.0) : -1;
+    (void)snprintf(out + off, cap - off,
+                   "],\"count\":%d,\"start_epoch_ms\":%lld,"
+                   "\"duration_s\":%lld,\"dist_km\":%.2f,"
+                   "\"energy_kwh\":%.2f,\"avg_kph\":%.1f,"
+                   "\"rolling_s\":%.0f,\"kw_max\":%.1f,\"kw_min\":%.1f,"
+                   "\"kph_max\":%.1f,\"soc_start\":%.1f,\"soc_end\":%.1f}\n",
+                   emitted, (long long)st_start, (long long)sc.last_rel,
+                   sc.dist_km, sc.energy_kwh, avg, sc.rolling_s,
+                   sc.kw_max, sc.kw_min, sc.kph_max, sc.soc_first,
+                   sc.soc_last);
+    http_reply_raw(fd, 200, out, strlen(out));
+    free(out);
+}
+
+/* helper: newest drive_ file name; returns 0/1 */
+static int drv_list_one(char *out)
+{
+    char dir[512];
+    ses_dir_path(dir, sizeof(dir));
+    DIR *dp = opendir(dir);
+    if (!dp) return 0;
+    char best[SES_NAME_MAX] = "";
+    struct dirent *de;
+    while ((de = readdir(dp)) != NULL) {
+        if (strncmp(de->d_name, "drive_", 6) != 0) continue;
+        if (!ses_valid_name(de->d_name)) continue;
+        if (best[0] == '\0' || strcmp(de->d_name, best) > 0)
+            snprintf(best, sizeof(best), "%.95s", de->d_name);
+    }
+    closedir(dp);
+    if (best[0] == '\0') return 0;
+    snprintf(out, SES_NAME_MAX, "%s", best);
+    return 1;
+}
+
+/* v39 : bloc "drive" du /status (etat temps reel du trajet en cours) */
+static void drive_status_json(char *buf, size_t sz)
+{
+    if (!buf || sz == 0) return;
+    int64_t now = now_ms();
+    bool gear_fresh = g_park_known &&
+                      now - g_gear_ms <= DOOR_SIGNAL_STALE_MS;
+    bool speed_fresh = g_speed_valid && now - g_speed_ms <= 5000;
+    bool kw_fresh = g_drive_kw_valid && now - g_drive_kw_ms <= 5000;
+    int64_t rel = g_drv_active ? wall_ms() - g_drv_start_wall : 0;
+    if (rel < 0) rel = 0;
+    snprintf(buf, sz,
+             "{\"active\":%s,\"t_rel_s\":%lld,\"kw\":%.1f,\"kw_valid\":%s,"
+             "\"speed_kph\":%.1f,\"speed_valid\":%s,\"dist_km\":%.2f,"
+             "\"energy_kwh\":%.2f,\"park\":%s}",
+             g_drv_active ? "true" : "false",
+             (long long)rel,
+             kw_fresh ? g_drive_kw : 0.0, kw_fresh ? "true" : "false",
+             speed_fresh ? g_speed_kph : 0.0,
+             speed_fresh ? "true" : "false",
+             g_drv_dist_km, g_drv_energy_kwh,
+             (gear_fresh && g_park) ? "true" : "false");
+}
+
 static void ses_write_all(int fd, const char *buf, size_t len)
 {
     size_t off = 0;
@@ -3438,6 +4273,16 @@ static void http_handle(int fd)
         ses_sessions_reply(fd);
         close(fd);
         return;
+    } else if (!strcmp(method, "GET") && !strcmp(path, "/drivesessions")) {
+        drv_sessions_reply(fd);
+        close(fd);
+        return;
+    } else if (!strcmp(method, "GET") && !strcmp(path, "/drivehistory")) {
+        char f[96] = "";
+        bool want = query_get(query, "file", f, sizeof(f));
+        drv_history_reply(fd, want ? f : NULL);
+        close(fd);
+        return;
     } else if (!strcmp(method, "GET") && !strcmp(path, "/price")) {
         /* v4 : prix du kWh pousse par la page, archive dans les sessions */
         char v[32];
@@ -3453,6 +4298,7 @@ static void http_handle(int fd)
                  g_price_eur_kwh);
     } else if (!strcmp(method, "GET") && !strcmp(path, "/clear")) {
         ses_clear();
+        drive_clear();
         snprintf(body, sizeof(body), "{\"ok\":true}\n");
     } else if (!strcmp(method, "POST") && !strcmp(path, "/env")) {
         char v[64];
@@ -3992,6 +4838,7 @@ int main(int argc, char **argv)
                           g_batt_min_c <= 21;
         stats_tick(&si);
         ses_tick(&si);
+        drive_tick();
 
         char status_sig[2048];
         status_signature(status_sig, sizeof(status_sig));
