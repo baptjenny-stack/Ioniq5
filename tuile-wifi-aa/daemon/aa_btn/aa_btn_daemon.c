@@ -46,21 +46,11 @@
 #ifndef AA_RELAY_PID
 #define AA_RELAY_PID  "/rw_data/aa/aa_relay.pid"
 #endif
-#ifndef ROLLBACK_PATH
-#define ROLLBACK_PATH "/rw_data/fastboot-backup/rollback.sh"
-#endif
-#ifndef ROLLBACK_DONE
-#define ROLLBACK_DONE "/rw_data/fastboot-backup/.complete"
-#endif
-#ifndef REBOOT_CMD
-#define REBOOT_CMD    "/sbin/reboot"
-#endif
 #ifndef TBT_SCRIPT
 #define TBT_SCRIPT    "/rw_data/ndg/tooling/modules/aa-cluster-tbt/tbt-btn.sh"
 #endif
 
 static volatile sig_atomic_t g_stop = 0;
-static time_t g_last_rb = 0;
 static time_t g_last_tbt = 0;
 static time_t g_last_aa = 0;
 
@@ -243,38 +233,6 @@ int main(void)
                 }
                 logmsg("POST /aa/stop : lancement %s (pid %d)", AA_OFF_PATH, (int)p);
                 reply(fd, 202, "Accepted", "{\"ok\":true,\"queued\":true}\n");
-            }
-        } else if (!strcmp(method, "POST") && !strcmp(path, "/rollback")) {
-            time_t now = time(NULL);
-            if (now - g_last_rb < 30) {
-                logmsg("POST /rollback : deja lance il y a %ds, no-op", (int)(now - g_last_rb));
-                reply(fd, 200, "OK", "{\"ok\":true,\"already\":true}\n");
-            } else if (access(ROLLBACK_DONE, F_OK) != 0) {
-                logmsg("POST /rollback : pas de backup SBRIGATI (%s absent)", ROLLBACK_DONE);
-                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"pas de backup\"}\n");
-            } else if (access(ROLLBACK_PATH, X_OK) != 0) {
-                logmsg("POST /rollback : %s absent ou non executable", ROLLBACK_PATH);
-                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"rollback.sh absent\"}\n");
-            } else {
-                g_last_rb = now;
-                pid_t p = fork();
-                if (p == 0) {
-                    setsid();
-                    int dn = open("/dev/null", O_RDWR);
-                    if (dn >= 0) {
-                        dup2(dn, 0);
-                        dup2(dn, 1);
-                        dup2(dn, 2);
-                        if (dn > 2)
-                            close(dn);
-                    }
-                    execl("/bin/sh", "sh", "-c",
-                          ROLLBACK_PATH " >> " AA_BTN_LOG " 2>&1; sleep 3; sync; exec " REBOOT_CMD,
-                          (char *)0);
-                    _exit(127);
-                }
-                logmsg("POST /rollback : lancement %s (pid %d), reboot ensuite", ROLLBACK_PATH, (int)p);
-                reply(fd, 202, "Accepted", "{\"ok\":true,\"rollback\":true}\n");
             }
         } else if (!strcmp(method, "GET") && !strcmp(path, "/tbt")) {
             /* status : 1 ligne JSON produite par tbt-btn.sh status */

@@ -89,8 +89,6 @@ Item {
     property string apEdit: ""
     // État du changement AP (appliqué via ap-config 127.0.0.1:8093)
     property string apFlash: ""
-    property string rbFlash: ""
-    property bool rbConfirm: false
     // Cluster TBT (v8) : trial NDG AA -> cluster, pilote via aa_btn_daemon /tbt
     property bool tbtOn: false
     property bool tbtConfirm: false
@@ -472,27 +470,6 @@ Item {
         xhr.send()
     }
 
-    // Rollback SBRIGATI : restaure le boot stock via aa_btn_daemon (127.0.0.1:8092)
-    // -> /rw_data/fastboot-backup/rollback.sh puis reboot par le demon.
-    function postRollback() {
-        var xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return
-            var msg = "Rollback : erreur pont"
-            if (xhr.status === 200 || xhr.status === 202) {
-                try {
-                    var d = JSON.parse(xhr.responseText)
-                    msg = d.already ? "Rollback d\u00e9j\u00e0 lanc\u00e9"
-                                    : "Rollback lanc\u00e9 \u00b7 reboot\u2026"
-                } catch (e) { msg = "Rollback : erreur pont" }
-            }
-            rbFlash = msg
-            rbFlashTimer.restart()
-        }
-        xhr.open("POST", "http://127.0.0.1:8092/rollback")
-        xhr.send()
-    }
-
     // Cluster TBT : trial NDG AA -> cluster via aa_btn_daemon (127.0.0.1:8092)
     // GET /tbt = etat (JSON du module tbt-btn.sh), POST /tbt/start | /tbt/stop.
     function refreshTbt() {
@@ -788,7 +765,7 @@ Item {
     }
 
     // Menu d'un préréglage : cyan = Lancer direct, orange/rouge/slot =
-    // Confirmer ? sous 3 s (pattern rollback Sbrigati), sinon retour d'origine.
+    // Confirmer ? sous 3 s (double appui), sinon retour d'origine.
     function secAction() {
         var p = secPresetById(root.secMenu)
         var isSlot = root.secMenu.indexOf("slot") === 0
@@ -972,18 +949,6 @@ Item {
     }
 
     Timer {
-        id: rbFlashTimer
-        interval: 6000
-        onTriggered: root.rbFlash = ""
-    }
-
-    Timer {
-        id: rbConfirmTimer
-        interval: 3000
-        onTriggered: root.rbConfirm = false
-    }
-
-    Timer {
         id: tbtFlashTimer
         interval: 6000
         onTriggered: root.tbtFlash = ""
@@ -998,7 +963,7 @@ Item {
     // ---- onglet Secours : timers -----------------------------------------
     Timer {
         // Confirmation secours : 3 s sans 2e appui -> retour a l'origine
-        // (pattern rollback Sbrigati, accord user).
+        // (double appui, accord user).
         id: secConfirmTimer
         interval: 3000
         onTriggered: { root.secConfirmId = ""; root.secExecConfirm = false }
@@ -1131,29 +1096,8 @@ Item {
         }
 
         WifiButton {
-            id: rollbackButton
-            anchors.left: saveLogsButton.right
-            anchors.leftMargin: 10
-            y: 22
-            width: 210
-            height: 46
-            label: root.rbFlash !== "" ? root.rbFlash
-                     : (root.rbConfirm ? "Confirmer ?" : "Rollback Sbrigati")
-            night: root.pageNight
-            onClicked: {
-                if (root.rbConfirm) {
-                    root.rbConfirm = false
-                    root.postRollback()
-                } else {
-                    root.rbConfirm = true
-                    rbConfirmTimer.restart()
-                }
-            }
-        }
-
-        WifiButton {
             id: tbtButton
-            anchors.left: rollbackButton.right
+            anchors.left: saveLogsButton.right
             anchors.leftMargin: 10
             y: 22
             width: 170
