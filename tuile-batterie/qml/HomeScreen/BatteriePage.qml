@@ -149,6 +149,26 @@ Item {
     // le blanc du jour — pas de variante nuit necessaire
     readonly property color replayStroke: "#7C3AED"
     readonly property color replayGap: pageNight ? "#5B21B6" : "#A78BFA"
+    // v42.2 : la ROUTE a sa couleur — l'ambre, la famille traction (meme
+    // teinte que le trace live hors charge) ; la charge garde le violet
+    readonly property color replayDriveStroke: pageNight ? "#F59E0B" : "#D97706"
+    readonly property color replayDriveGap: pageNight ? "#8A5A0E" : "#F0C687"
+    function replayStrokeColor() {
+        return (root.replayMeta && root.replayMeta.mode === "DRIVE")
+               ? root.replayDriveStroke : root.replayStroke
+    }
+    function replayGapColor() {
+        return (root.replayMeta && root.replayMeta.mode === "DRIVE")
+               ? root.replayDriveGap : root.replayGap
+    }
+    // v42.2 : [5] = kw_src en charge MAIS speed_kph en route (format
+    // « charge-replay compatible » du /drivehistory) — la route n'a aucun
+    // sample reconstruit (tout est mesure CAN) : jamais de pointille src.
+    // Les ponts de trous > 180 s restent pointilles (honnête : non mesuré).
+    function replaySrcOf(a) {
+        if (root.replayMeta && root.replayMeta.mode === "DRIVE") return 0
+        return a.length > 5 ? a[5] : 0
+    }
 
     readonly property real estKw: BattMon.estKw
     readonly property real capacityKwh: BattMon.capacityKwh
@@ -257,7 +277,7 @@ Item {
         var i
         ctx.save()
         ctx.lineJoin = "round"; ctx.lineCap = "round"
-        ctx.strokeStyle = root.replayStroke
+        ctx.strokeStyle = root.replayStrokeColor()
         var started = false
         for (i = 0; i < pts.length; i++) {
             // v41 : pts = [x, y, t] ou [x, y, t, src] — src=1 = echantillon
@@ -271,10 +291,10 @@ Item {
             } else if (pts[i][2] - pts[i - 1][2] > GAP_S
                        || srcHere >= 1 || srcPrev >= 1) {
                 ctx.stroke()                       // segment solide jusqu'a i-1
-                ctx.strokeStyle = root.replayGap
+                ctx.strokeStyle = root.replayGapColor()
                 dashSeg(ctx, pts[i - 1][0], pts[i - 1][1],
                         pts[i][0], pts[i][1])      // pont reconstruit pointille
-                ctx.strokeStyle = root.replayStroke
+                ctx.strokeStyle = root.replayStrokeColor()
                 ctx.beginPath()
                 ctx.moveTo(pts[i][0], pts[i][1])
             } else {
@@ -1879,7 +1899,7 @@ Item {
                                     return sY1 - ((srs[iy][1] - sLo) / (sHi - sLo)) * (sY1 - sY0)
                                 }
                                 ctx.lineJoin = "round"; ctx.lineCap = "round"
-                                ctx.strokeStyle = root.replayStroke; ctx.lineWidth = 2
+                                ctx.strokeStyle = root.replayStrokeColor(); ctx.lineWidth = 2
                                 ctx.save()
                                 ctx.beginPath()
                                 ctx.rect(sAxisW, 0, sPlotW, height)
@@ -1890,7 +1910,7 @@ Item {
                                     if (srs[si][0] < sTLeft || srs[si][0] > sTRight)
                                         continue
                                     sPts.push([sX(si), sY(si), srs[si][0],
-                                               srs[si].length > 5 ? srs[si][5] : 0])
+                                               root.replaySrcOf(srs[si])])
                                 }
                                 root.strokeReplayPath(ctx, sPts)
                                 ctx.restore()
@@ -2164,10 +2184,10 @@ Item {
                                 for (ti = 0; ti < trs.length; ti++) {
                                     if (trs[ti][3] < 0) continue
                                     tPts.push([tX(ti), tY(ti), trs[ti][0],
-                                               trs[ti].length > 5 ? trs[ti][5] : 0])
+                                               root.replaySrcOf(trs[ti])])
                                 }
                                 root.strokeReplayPath(ctx, tPts)
-                                ctx.fillStyle = root.replayStroke
+                                ctx.fillStyle = root.replayStrokeColor()
                                 for (ti = 0; ti < trs.length; ti += 5) {
                                     if (trs[ti][3] < 0) continue
                                     ctx.beginPath()
@@ -2467,7 +2487,7 @@ Item {
                                 if (rrs[ri][0] > rTRight) break
                                 // v41 : 5e element = kw_src (pointille si 1)
                                 rPts.push([rX(ri), rY(ri), rrs[ri][0],
-                                           rrs[ri].length > 5 ? rrs[ri][5] : 0])
+                                           root.replaySrcOf(rrs[ri])])
                             }
                             root.strokeReplayPath(ctx, rPts)
                             // legende des segments reconstruits (si gap visible)
@@ -2482,7 +2502,7 @@ Item {
                                 ctx.fillText("\u2500 \u2500 reconstruction",
                                              rAxisW + 10, 28)
                             }
-                            ctx.fillStyle = root.replayStroke
+                            ctx.fillStyle = root.replayStrokeColor()
                             for (ri = rStart; ri < rrs.length; ri += 6) {
                                 if (rrs[ri][0] < rTLeft || rrs[ri][0] > rTRight) continue
                                 ctx.beginPath()
