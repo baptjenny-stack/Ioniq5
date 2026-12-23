@@ -2,10 +2,12 @@
  * aa_btn_daemon - pont HTTP local entre la tuile WiFi et la pile AA.
  * POST /aa      : lance /rw_data/aa/bin/aa-on.sh detache (si la pile AA ne tourne
  *                pas deja, detectee via bridge.pid / aa_relay.pid)
- * POST /aa/stop : lance /rw_data/aa/bin/aa-off.sh detache (si la pile tourne)
- *                — coupe l'annonce AA : le telephone cesse de boucler sur
- *                « connexion Android Auto en cours » quand l'AP est eteint
- *                (le BT reste libre pour musique/appels). Anti-spam 3 s.
+ * POST /aa/stop : lance /rw_data/aa/bin/aa-stop-light.sh detache (si la pile
+ *                tourne) — coupe l'annonce AA SANS toucher au mode wifi
+ *                (option B : le bouton AA possède la pile, le bouton AP
+ *                possède le mode). Le téléphone cesse de boucler sur
+ *                « connexion Android Auto en cours » ; le BT reste libre.
+ *                Anti-spam 3 s.
  * GET  /aa      : {"ok":true,"aa":"on"|"off"} — etat reel de la pile, pour le
  *                bouton 2 sens de la tuile (forcer <-> arreter)
  * GET  /health  : {"ok":true}
@@ -33,7 +35,7 @@
 #define AA_ON_PATH   "/rw_data/aa/bin/aa-on.sh"
 #endif
 #ifndef AA_OFF_PATH
-#define AA_OFF_PATH  "/rw_data/aa/bin/aa-off.sh"
+#define AA_OFF_PATH  "/rw_data/aa/bin/aa-stop-light.sh"
 #endif
 #ifndef AA_BTN_LOG
 #define AA_BTN_LOG   "/rw_data/aa/aa_btn.log"
@@ -220,7 +222,7 @@ int main(void)
                 reply(fd, 200, "OK", "{\"ok\":true,\"already\":true}\n");
             } else if (access(AA_OFF_PATH, X_OK) != 0) {
                 logmsg("POST /aa/stop : %s absent ou non executable", AA_OFF_PATH);
-                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"aa-off.sh absent\"}\n");
+                reply(fd, 500, "Server Error", "{\"ok\":false,\"error\":\"aa-stop-light.sh absent\"}\n");
             } else {
                 g_last_aa = now;
                 pid_t p = fork();
