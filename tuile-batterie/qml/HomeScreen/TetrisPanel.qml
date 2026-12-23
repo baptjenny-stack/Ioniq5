@@ -5,6 +5,9 @@
 // supprimer ce fichier + le bouton + l'instance TetrisPanel de BatteriePage.
 // Etape 2 (non codee) : duel 2 joueurs en ecran splitté (MultiPointTouchArea,
 // le tactile SiW est multitouch type-B, verifie le 23/12).
+// v42.5 : controles recales — l'ancien y 640 tombait hors ecran (panneau
+// 630 px = 720 - barre native 90). Clusters lateraux + Quit en haut droite,
+// appui plateau = rotation, repetition en maintenant gauche/droite.
 import QtQuick 2.0
 
 Rectangle {
@@ -260,7 +263,9 @@ Rectangle {
     Rectangle {
         id: quitButton
         property bool pressActive: false
-        x: 20; y: 640
+        // v42.5 : en haut a droite — l'ancien y 640 tombait HORS ECRAN
+        // (panneau 630 px de haut : ecran 720 - barre native 90)
+        x: 1740; y: 10
         width: 140; height: 52
         radius: 26
         color: quitMouse.pressed && pressActive ? "#2A353D" : "#1D262D"
@@ -338,43 +343,73 @@ Rectangle {
         }
     }
 
-    // ---- controles tactiles ------------------------------------------------
-    Row {
-        id: controls
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 640
-        spacing: 20
-        Repeater {
-            model: [
-                { g: "\u2190", act: "left" },
-                { g: "\u2192", act: "right" },
-                { g: "\u21BB", act: "rot" },
-                { g: "\u21E9", act: "drop" }
-            ]
-            delegate: Rectangle {
-                width: 110; height: 64
-                radius: 14
-                color: ctrlMouse.pressed ? "#2A353D" : "#1D262D"
-                border.color: "#3A4750"
-                border.width: 1
-                Text {
-                    anchors.centerIn: parent
-                    text: modelData.g
-                    font.pixelSize: 34; font.bold: true
-                    color: "#E8EEF2"
-                }
-                MouseArea {
-                    id: ctrlMouse
-                    anchors.fill: parent
-                    onPressed: {
-                        if (modelData.act === "left") panel.move(-1)
-                        else if (modelData.act === "right") panel.move(1)
-                        else if (modelData.act === "rot") panel.tryRotate()
-                        else panel.hardDrop()
-                    }
-                }
-            }
+    // ---- controles tactiles v42.5 ------------------------------------------
+    // Le panneau fait 630 px de haut (720 - barre native 90) : les boutons
+    // ne tiennent pas sous le terrain (70 + 540 = 610). Clusters lateraux :
+    // deplacements a gauche du plateau, rotation/drop a droite.
+    Timer {
+        id: repeatTimer
+        property int dir: 0
+        interval: 150; repeat: true; running: false
+        onTriggered: if (dir !== 0) panel.move(dir)
+    }
+
+    Rectangle {
+        id: btnLeft
+        x: 460; y: 290; width: 140; height: 90
+        radius: 14
+        color: leftMouse.pressed ? "#2A353D" : "#1D262D"
+        border.color: "#3A4750"; border.width: 1
+        Text { anchors.centerIn: parent; text: "\u2190"; font.pixelSize: 40; font.bold: true; color: "#E8EEF2" }
+        MouseArea {
+            id: leftMouse
+            anchors.fill: parent
+            onPressed: { panel.move(-1); repeatTimer.dir = -1; repeatTimer.restart() }
+            onReleased: repeatTimer.stop()
+            onCanceled: repeatTimer.stop()
         }
+    }
+    Rectangle {
+        id: btnRight
+        x: 620; y: 290; width: 140; height: 90
+        radius: 14
+        color: rightMouse.pressed ? "#2A353D" : "#1D262D"
+        border.color: "#3A4750"; border.width: 1
+        Text { anchors.centerIn: parent; text: "\u2192"; font.pixelSize: 40; font.bold: true; color: "#E8EEF2" }
+        MouseArea {
+            id: rightMouse
+            anchors.fill: parent
+            onPressed: { panel.move(1); repeatTimer.dir = 1; repeatTimer.restart() }
+            onReleased: repeatTimer.stop()
+            onCanceled: repeatTimer.stop()
+        }
+    }
+    Rectangle {
+        id: btnRot
+        x: 1220; y: 240; width: 140; height: 90
+        radius: 14
+        color: rotMouse.pressed ? "#2A353D" : "#1D262D"
+        border.color: "#3A4750"; border.width: 1
+        Text { anchors.centerIn: parent; text: "\u21BB"; font.pixelSize: 40; font.bold: true; color: "#E8EEF2" }
+        MouseArea { id: rotMouse; anchors.fill: parent; onPressed: panel.tryRotate() }
+    }
+    Rectangle {
+        id: btnDrop
+        x: 1220; y: 350; width: 140; height: 90
+        radius: 14
+        color: dropMouse.pressed ? "#2A353D" : "#1D262D"
+        border.color: "#3A4750"; border.width: 1
+        Text { anchors.centerIn: parent; text: "\u21E9"; font.pixelSize: 40; font.bold: true; color: "#E8EEF2" }
+        MouseArea { id: dropMouse; anchors.fill: parent; onPressed: panel.hardDrop() }
+    }
+
+    // appui sur le plateau = rotation (reflexe mobile). z -1 : sous le
+    // canvas (non interactif) et sous l'overlay game over — Rejouer reste
+    // cliquable, aucun risque de vol de clic.
+    MouseArea {
+        anchors.fill: fieldCanvas
+        z: -1
+        onClicked: panel.tryRotate()
     }
 
     // le terrain separe le score des controles ; le plafond est a 610
