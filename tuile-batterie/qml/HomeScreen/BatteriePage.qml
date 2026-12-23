@@ -2745,7 +2745,10 @@ Item {
                                                root.replayMeta.soc_end, false) : ""
                     return s !== "" ? s : "--"
                 }
-                font.pixelSize: 34; textBold: true
+                // v42.2 : 34 -> 28 px — "65 -> 93 %" en 34 px percutait la
+                // colonne Estime 100 % (x 365, photo du 23/12 « PAS BEAU ») ;
+                // 28 px tient meme le pire cas "100 -> 100 %"
+                font.pixelSize: 28; textBold: true
                 color: root.replayActive ? "#5F747D" : "#1FB3A0"
             }
             QText {
