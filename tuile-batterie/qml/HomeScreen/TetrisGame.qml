@@ -382,7 +382,7 @@ Item {
         radius: 14
         color: rotArea.count > 0 ? "#2A353D" : "#1D262D"
         border.color: "#3A4750"; border.width: 1
-        Text { anchors.centerIn: parent; text: "\u21BB"; font.pixelSize: 40; font.bold: true; color: "#E8EEF2" }
+        Text { anchors.centerIn: parent; text: "ROT"; font.pixelSize: 32; font.bold: true; color: "#E8EEF2" }
         MultiPointTouchArea {
             id: rotArea
             anchors.fill: parent
@@ -399,7 +399,7 @@ Item {
         radius: 14
         color: dropArea.count > 0 ? "#2A353D" : "#1D262D"
         border.color: "#3A4750"; border.width: 1
-        Text { anchors.centerIn: parent; text: "\u21E9"; font.pixelSize: 40; font.bold: true; color: "#E8EEF2" }
+        Text { anchors.centerIn: parent; text: "\u2193"; font.pixelSize: 40; font.bold: true; color: "#E8EEF2" }
         MultiPointTouchArea {
             id: dropArea
             anchors.fill: parent
