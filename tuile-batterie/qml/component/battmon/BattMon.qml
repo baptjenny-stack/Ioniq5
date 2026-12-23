@@ -205,19 +205,8 @@ Item {
         }
     }
 
-    // bouton "Kill log" de la page : vide l'historique et repart sur une
-    // mesure neuve (la session AC repartira au prochain tick de charge)
-    function killLog() {
-        root.clearHist()
-        root.clearSoc()
-        root.clearTemp()
-        root.sessStartSoc = -1
-        root.estKw = -1
-        root.sessKwh = 0
-        root.lastTickMs = 0
-        root.lastSessKwh = -1
-        root.lastSessMin = -1
-    }
+    // v42.2 : killLog() supprime avec le bouton Kill log (decision
+    // proprietaire) — l'auto-clean 90 s et la croix du menu couvrent son role
 
     // pente recente du SoC, en minutes par point de % (dernieres ~15 min)
     // -1 si illisible (anneau court ou pente trop plate)

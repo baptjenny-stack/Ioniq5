@@ -1078,7 +1078,8 @@ Item {
             id: preheatButton
             property bool pressActive: false
             readonly property bool buttonEnabled: root.phButtonEnabled()
-            anchors.left: killButton.right
+            // v42.2 : re-ancre sur Home (le Kill log supprime trinait entre les deux)
+            anchors.left: homeButton.right
             anchors.leftMargin: 12
             y: 22
             width: 220
@@ -1702,46 +1703,10 @@ Item {
             }
         }
 
-        // bouton Kill log : vide l'historique a la demande, retour au direct
-        Rectangle {
-            id: killButton
-            property bool pressActive: false
-            anchors.left: homeButton.right
-            anchors.leftMargin: 12
-            y: 22
-            width: 110
-            height: 46
-            radius: 23
-            color: killMouse.pressed && pressActive
-                   ? root.btnBgPressed
-                   : root.btnBg
-            border.color: ConstantModel.GENERAL_COLOR_FOCUS_GREY
-            border.width: 1
-
-            QText {
-                anchors.centerIn: parent
-                text: "Kill log"
-                font.pixelSize: ConstantModel.FONT_SIZE_24
-                color: "#000000"
-            }
-
-            MouseArea {
-                id: killMouse
-                anchors.fill: parent
-                onPressed: killButton.pressActive = true
-                onPositionChanged:
-                    if (!containsMouse) killButton.pressActive = false
-                onReleased: {
-                    if (killButton.pressActive) {
-                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
-                        BattMon.killLog()
-                        root.goLive()
-                    }
-                    killButton.pressActive = false
-                }
-            }
-        }
-
+        // v42.2 : bouton Kill log SUPPRIME (decision proprietaire) — c'etait
+        // un vestige de debug : il ne purgeait que l'affichage de la tuile
+        // (aucun fichier daemon), role couvert par l'auto-clean 90 s apres
+        // la fin de charge et par la croix du menu rejeu.
         Rectangle {
             id: homeButton
             property bool pressActive: false
