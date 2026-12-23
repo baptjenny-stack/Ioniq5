@@ -153,6 +153,12 @@ Item {
     // teinte que le trace live hors charge) ; la charge garde le violet
     readonly property color replayDriveStroke: pageNight ? "#F59E0B" : "#D97706"
     readonly property color replayDriveGap: pageNight ? "#8A5A0E" : "#F0C687"
+    // v42.2 : le grand graphe du bas affiche la TRACTION (ambre) des qu'on
+    // n'est pas en charge de recharge — direct hors charge comme rejeu d'une
+    // session route ; la charge DC/AC garde le trace AC/DC
+    readonly property bool powerTractionMode: !root.charging
+        && (!root.replayActive || (root.replayMeta
+                                   && root.replayMeta.mode === "DRIVE"))
     function replayStrokeColor() {
         return (root.replayMeta && root.replayMeta.mode === "DRIVE")
                ? root.replayDriveStroke : root.replayStroke
@@ -2347,20 +2353,25 @@ Item {
                 QText {
                     // v38 : fenetre live 10 min en charge (rejeu : 600 s),
                     // 30 min hors charge
-                    // v42.2 : hors charge = traction instantanee (ambre)
-                    text: (root.charging || root.replayActive)
-                          ? "Puissance de recharge (kW) \u00b7 10 min \u00b7 "
-                          : "Puissance instantan\u00e9e (kW) \u00b7 30 min \u00b7 "
+                    // v42.2 : traction (ambre) en direct hors charge ET en
+                    // rejeu de session route (demande du 23/12) ; la charge
+                    // garde son titre
+                    text: root.powerTractionMode
+                          ? (root.replayActive
+                             ? "Puissance instantan\u00e9e (kW) \u00b7 10 min \u00b7 "
+                             : "Puissance instantan\u00e9e (kW) \u00b7 30 min \u00b7 ")
+                          : "Puissance de recharge (kW) \u00b7 10 min \u00b7 "
                     font.pixelSize: 17; color: "#000000"
                 }
-                QText { visible: root.charging || root.replayActive
+                QText { visible: !root.powerTractionMode
                         text: "AC vert"; font.pixelSize: 17; color: "#1FB3A0" }
-                QText { visible: root.charging || root.replayActive
+                QText { visible: !root.powerTractionMode
                         text: " \u00b7 "; font.pixelSize: 17; color: "#000000" }
-                QText { visible: root.charging || root.replayActive
+                QText { visible: !root.powerTractionMode
                         text: "DC bleu"; font.pixelSize: 17; color: "#13B1E1" }
-                QText { visible: !root.charging && !root.replayActive
-                        text: "traction"; font.pixelSize: 17; color: "#D97706" }
+                QText { visible: root.powerTractionMode
+                        text: "traction"; font.pixelSize: 17
+                        color: root.replayDriveStroke }
             }
 
             Canvas {
@@ -2381,8 +2392,12 @@ Item {
                         var rPlotH = height - 16 - rBotH
                         var rPeak = 5
                         var ri
+                        // v42.2 : pic en VALEUR ABSOLUE — la traction loggee
+                        // est signee (+ traction / - regen), la regen
+                        // participe a l'echelle comme le live hors charge
                         for (ri = 0; ri < rrs.length; ri++)
-                            if (rrs[ri][2] > rPeak) rPeak = rrs[ri][2]
+                            if (Math.abs(rrs[ri][2]) > rPeak)
+                                rPeak = Math.abs(rrs[ri][2])
                         rPeak = rPeak * 1.05
                         var rSteps = [1, 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 250]
                         var rTop = 1000
@@ -2429,7 +2444,10 @@ Item {
                                        / (rTRight - rTLeft) * rPlotW
                             }
                             var rY = function(iy) {
-                                return height - rBotH - (rrs[iy][2] / rTop) * rPlotH
+                                // v42.2 : |kw| — la regen remonte, comme le
+                                // trace live hors charge (rien sous l'axe)
+                                return height - rBotH
+                                       - (Math.abs(rrs[iy][2]) / rTop) * rPlotH
                             }
                             ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
                             for (var rk = 0; rk <= 4; rk++) {
@@ -2447,8 +2465,10 @@ Item {
                             while (rStart < rrs.length - 1
                                    && rrs[rStart + 1][0] < rTLeft) rStart++
                             var rPts = []
+                            // v42.2 : plus de saut des kw negatifs — en route
+                            // la regen est une mesure reelle, on la trace ; le
+                            // skip n'avait de sens que pour la charge (kw >= 0)
                             for (ri = rStart; ri < rrs.length; ri++) {
-                                if (rrs[ri][2] < 0) continue
                                 if (rrs[ri][0] > rTRight) break
                                 // v41 : 5e element = kw_src (pointille si 1)
                                 rPts.push([rX(ri), rY(ri), rrs[ri][0],
