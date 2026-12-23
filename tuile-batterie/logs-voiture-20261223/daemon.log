@@ -1,0 +1,1380 @@
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-I9v9OD9Ks1
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=26495
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=29754
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-AnHonaTOP0
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-P7scVVbfNE
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-eRF3LL2JqS
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-ett0LEWHuU
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-SLffzasz07
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-izYnOwZoId
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-8ySGUgEsgC
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-eGe8INfuBg
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-CZG8x74CU2
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-uuUOpTgy5F
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-0CuaPLs405
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-PgKWgUubpv
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-FB2JXfs7EO
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-mmkiHOvyRE
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-cTnRsuKYpT
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-hnh5mzuBwK
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-a9oWEL7GE9
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-m8hAUecNBr
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-CyxFQRgzIM
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x10
+battery_daemon: bms 0x00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=14562
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-xXcL9HGVPs
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-lB2R4AigJO
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-KXRmRwRfh7
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-jY5EXWSXE5
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-dWDUEQmwaX
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=3370
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=3553
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: bms 0x10
+battery_daemon: stop request
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: door request target=open state=closed busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=9065
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x10
+battery_daemon: stop request
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x00
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-CMsVC4ZsZk
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-f9jC5yhswC
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=14790
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=14886
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x10
+battery_daemon: stop request
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: door request target=open state=closed busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=22637
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-QOEDx04LC0
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-wbgJ1tBBKK
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x10
+battery_daemon: stop request
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: bms 0x00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=19791
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-IHmbL5z5fJ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=15165
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=15392
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: bms 0x10
+battery_daemon: stop request
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: bms 0x00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=31633
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-D10AV6FPqY
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-QJSQyFpHN2
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=22492
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=open state=open busy=0 cable=no block=''
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=22662
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-dBrCPZW7Ii
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Aj0rp2Fscm
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-f2crMjchSN
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-HChyBjd1uo
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-dFqjhd1y7C
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=14112
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=open state=open busy=0 cable=no block=''
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=14310
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=open state=closed busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=23471
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-UxhCwOhZNO
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=774
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-WTs8yw6ZvS
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-9DRTZwWr1e
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-sd33mxHD5m
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-2VZzOAbVmO
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-sG66XiSgjw
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-BFccu8Oj5C
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-A7nvN04gYU
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-RovlIeBn5z
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-8SrEfQZeTH
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-0ztM1PEAbL
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-CdOmDW29PB
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-14.2, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-2nBwSX1QEl
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+/bin/sh: /rw_data/battery/battery_daemon: Permission denied
+/bin/sh: line 0: exec: /rw_data/battery/battery_daemon: cannot execute: Success
+/bin/sh: /rw_data/battery/battery_daemon: Permission denied
+/bin/sh: line 0: exec: /rw_data/battery/battery_daemon: cannot execute: Success
+/bin/sh: /rw_data/battery/battery_daemon: Permission denied
+/bin/sh: line 0: exec: /rw_data/battery/battery_daemon: cannot execute: Success
+/bin/sh: /rw_data/battery/battery_daemon: Permission denied
+/bin/sh: line 0: exec: /rw_data/battery/battery_daemon: cannot execute: Success
+/bin/sh: /rw_data/battery/battery_daemon: Permission denied
+/bin/sh: line 0: exec: /rw_data/battery/battery_daemon: cannot execute: Success
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.3, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-2nBwSX1QEl
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=11338
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=11421
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=open state=closed busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=13473
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=13621
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door request target=close state=open busy=1 cable=no block=''
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.5, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-2nBwSX1QEl
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-2nBwSX1QEl
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=22141
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=22247
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: bms 0x10
+battery_daemon: stop request
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=7416
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: DC session started session_20261220_090852.csv (start 1797757732000)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-WmwCAnNDtt
+battery_daemon: DC session resumed session_20261220_090852.csv (365 bytes)
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: DC session session_20261220_090852.csv ended (466 bytes)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Nw2zKaXXNE
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5d7216UhMN
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5d7216UhMN
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-8wCcuw1hNB
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-iRJa15g8Rl
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-VekCFWVVbJ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-AyLUFj4Jzr
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-SrSJUfqj7E
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-6HQnDlGO1i
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-aetk5IHkmO
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5OUFEBVBLM
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-yiX8TlW28i
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-cJsl5Ay7EK
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=7110
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-JiifZU79d9
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-IZCmkxhSnV
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-IZCmkxhSnV
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-b41Dkb1Ohq
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-6OqE7T6UJj
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-dVRoOLRPWW
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-t6VtdK7bYz
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-6wwX1kDpN1
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5TwJqzxBtj
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-ct9Eg4DRuc
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-w9y0Dv36C5
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-I3FdaFRvgG
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-iJb7HI1mo6
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-4vwFBQhzV9
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-ivqOiAdX6a
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-FCS92EFoAs
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-rmERNxfrAV
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-cFbu3iD5nn
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-0AxwdFfIru
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-S957Ept3tx
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-dJkHzHm0lR
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-EENTNBgS9Y
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-RKHEbUBAuP
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-RnIPMB6CFX
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-1ZN1QEj8Kz
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-7ByXXxTrl2
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-OnJiPXfa4Q
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Oj4z2kUfrA
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-8iB58kPPp0
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-qUr9QriPw3
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-zmBTCJwClo
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-nfTkWzzLNX
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-nRcAxEfJOF
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-elP7yaoN5n
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-eQC49Ml7Em
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-0mDfSDXNi5
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Cy6fjnZTtr
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 0
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-JUWdNtddbj
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-x8ac1OBkSm
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-mTkCoOQidS
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-E8jIwBERxw
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-m1gAFxTpMY
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-SgA87Ew6R5
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-XMLitDSq9X
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-624VDmQOjM
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-EtiOxRBu7t
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-jMAe9SvYYB
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-jY3oW43fJZ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-SVR3jzYS8q
+battery_daemon: batt_cond 2
+battery_daemon: bms 0x00
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-DyOIIaG2fi
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-qxCcvN8NNY
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5Oy2BW0Wbb
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-GkhEkL58fA
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-qghtcXsKjg
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-jZoEhD9MML
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5AZqqzDSc8
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-UMYCU4XkXb
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-vpE7SmdmeV
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=27875
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=28015
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-re1SPPftEd
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-C2bARyMlqI
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-SboB9VV4mm
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-9lkjwCrGoM
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-qKANtxFOeT
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-XMbo8Bj5o1
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-hO403aqA1C
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Y2lu5BdPd1
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-zes1YZhBFa
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-6Zkr771rKH
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-QXYRq8VX0C
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-DlSY0SYogB
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-LjkQYOCY8G
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-I17iToaAQV
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-eVtGQDiEVl
+battery_daemon: batt_cond 2
+battery_daemon: bms 0x00
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Oo3BsBEULb
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-N3187Ef9os
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-t5Uqipdhdd
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-cJogvtPkpI
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-YzRMK31kCu
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-P3qT3E0lYr
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-6Pdy2ZCh3q
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-PlkD9t2RMl
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-82e0Lh5cjS
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Qigp986Y0s
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-dSMlAQXJXA
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-ZMFdOfcSvV
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-xTD3POGlVM
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-yhrbSNeU8K
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-ghNexTFDlg
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5ig0yRwJ3q
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-2pBgv4vy8k
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-ckIfyyPK2i
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-IDu9duMCMJ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-i5gTDd3Py2
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5aIBDNZUzZ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-RhdxSciGhY
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-ET03xKH4RN
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-uRLVLPGHMm
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-zSfxCnlfEr
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-qv9VuMQdiH
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-hxCPaD8cEj
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-uiH486Fguu
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-MQUsVJjkPV
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=19857
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=open state=open busy=0 cable=no block=''
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=20217
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-HivqRW4bV4
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-SdEqbIuiey
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-8QgdoAzp3e
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-v44d20O4Rl
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=8636
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: DC session started session_20261222_170317.csv (start 1797955397000)
+battery_daemon: DC session session_20261222_170317.csv ended (174 bytes)
+battery_daemon: DC session started session_20261222_170421.csv (start 1797955461000)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-TgFjXxuDvc
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: DC session started session_20261223_051428.csv (start 1797999268000)
+battery_daemon: DC session session_20261223_051428.csv ended (128 bytes)
+battery_daemon: DC session started session_20261223_051432.csv (start 1797999272000)
+battery_daemon: DC session session_20261223_051432.csv ended (128 bytes)
+battery_daemon: DC session started session_20261223_051446.csv (start 1797999286000)
+battery_daemon: DC session session_20261223_051446.csv ended (128 bytes)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-bv0Q7E3Sdu
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-wjvghj1MB1
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-GTzoSGm5pO
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-SszhDbd2k9
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-5KlxOIf1wr
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-Iwf1FsP2Wi
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x10
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=31768
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: door request target=close state=open busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF EF FF FF FF FF
+battery_daemon: door close frames sent pid=32036
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=closed ok=1 dbus_status=0 attempts=1
+battery_daemon: bms 0x00
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-gkIZf7ZBcw
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.8, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-DU4Qzn4mU8
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-DU4Qzn4mU8
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x10
+battery_daemon: stop request
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 00 00 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x00
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-7WQhVHNPN7
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: start request
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 40 03 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: tx 0C7 00 00 00 E0 07 00 00 00
+battery_daemon: bms 0x10
+battery_daemon: bms 0x00
+battery_daemon: door request target=open state=unknown busy=0 cable=no block=''
+battery_daemon: tx 4A2 FF FF FF FF FF FF FF FF
+battery_daemon: tx 4A2 FF FF FF DF FF FF FF FF
+battery_daemon: door open frames sent pid=24779
+battery_daemon: door tx 4A2 ok
+battery_daemon: door tx 4A2 ok
+battery_daemon: door result=open ok=1 dbus_status=0 attempts=1
+battery_daemon: DC session started session_20261223_090907.csv (start 1798016947000)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-8ALCQo8fId
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: DC session resumed session_20261223_090907.csv (414 bytes)
+battery_daemon: DC session session_20261223_090907.csv ended (440 bytes)
+battery_daemon: DC session started session_20261223_093000.csv (start 1798018200000)
+battery_daemon: DC session session_20261223_093000.csv ended (153 bytes)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-nHmm2ZyGHQ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 0
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-nHmm2ZyGHQ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: drive session started drive_20261223_095900.csv (start 1798019940000)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-nHmm2ZyGHQ
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-b6iLPm7LxA
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: drive session started drive_20261223_100419.csv (start 1798020259000)
+battery_daemon: drive session drive_20261223_100419.csv ended (parked) (1113 bytes, 1.12 km, 0.31 kWh)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-b6iLPm7LxA
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
+battery_daemon: drive session started drive_20261223_114836.csv (manual) (start 1798022916000)
+battery_daemon: drive session drive_20261223_114836.csv stopped by user (126 bytes, 0.00 km, 0.00 kWh)
+battery_daemon: smack=_ expected=_ ok=true helper_send=_ helper_monitor=_
+battery_daemon: v2026-12-20.6, can0, http 127.0.0.1:8088
+battery_daemon: session-bus monitor on unix:abstract=/tmp/dbus-b6iLPm7LxA
+battery_daemon: bms 0x00
+battery_daemon: batt_cond 2
