@@ -419,6 +419,23 @@ static char g_stats_export_result[600] = "";
 /* v40.2 : le bit de charge flicker ~20 s au retour du contact — la perte
  * doit tenuer 30 s avant la cloture (sinon la borne se scinde en deux) */
 #define SES_CHARGE_LOST_MS (30LL * 1000)
+/* v41 : retour du contact — le bit OFF doit tenir 30 s avant la decision
+ * de fermeture propre (le flicker du 23/12 tenait 17 s) */
+#define SES_REC_SETTLE_MS (30LL * 1000)
+/* v41 : reprise d'une session DC — la fenetre passe a 24 h mais l'arbitre
+ * reel est le SOC : contact coupe = voiture immobile = le SOC ne peut que
+ * monter (ca charge) ou tenir (c'est fini).  Un dejeuner de 2 h a la borne
+ * reste une seule session ; un SOC plus bas = on a roule = nouvelle
+ * session.  Les trajets (route) gardent la regle des 30 min du
+ * proprietaire (DRV_RESUME_MS plus bas). */
+#define SES_CHG_RESUME_MS (24LL * 60 * 60 * 1000)
+/* v41 : garde anti-kw-menteur — un kW sous ce seuil n'est pas cru si le
+ * SOC grimpe (le 23/12 : 0.0 kW "valide" pendant que le SOC montait a
+ * ~87 kW equivalents ; le 20/12 : -1.0 pareil) — on reconstruit par dSOC */
+#define SES_KW_TRUST_MIN 5.0
+/* v41 : capacite utile du pack (proprietaire, miroir BattMon.capacityKwh
+ * 72.5) — reconstruction dSOC des kW muets et bridge d'energie des trous */
+#define SES_PACK_KWH 72.5
 #define SES_KEEP_DEFAULT 10
 #define SES_NAME_MAX 96
 #define SES_LIST_MAX 64
@@ -437,6 +454,12 @@ static int64_t g_ses_last_flush_mono = 0;
 static int64_t g_ses_last_kw_mono = 0;
 static int64_t g_ses_charge_lost_ms = 0;   /* v40.2 : debut de perte du bit */
 static int64_t g_ses_bytes = 0;
+/* v41 : dernier SOC valide logue (garde dSOC + reprise) ; debut de
+ * l'attente du SOC pour une decision d'ouverture ; debut de la sequence
+ * bit-OFF au retour du contact (fermeture propre) */
+static double g_ses_last_soc = -1.0;
+static int64_t g_ses_open_wait_ms = 0;
+static int64_t g_ses_rec_seen_ms = 0;
 
 static pid_t g_stats_export_pid = -1;
 
@@ -2799,15 +2822,20 @@ static void ses_state_path(char *out, size_t n)
     snprintf(out, n, "%s/session.state", g_ses_dir);
 }
 
-static void ses_write_state(bool active, int64_t start_wall, int64_t last_wall)
+/* v41 : last_soc complete l'etat (garde SOC de la reprise + fermeture
+ * propre) — place APRES file= pour que les lecteurs v40.2 (%95s sur file)
+ * continuent de parser sans le connaitre */
+static void ses_write_state(bool active, int64_t start_wall, int64_t last_wall,
+                            double last_soc)
 {
     char path[512], tmp[540], buf[256];
     ses_state_path(path, sizeof(path));
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     snprintf(buf, sizeof(buf),
-             "active=%d start_ms=%lld last_ms=%lld capped=%d file=%s\n",
+             "active=%d start_ms=%lld last_ms=%lld capped=%d file=%s "
+             "last_soc=%.1f\n",
              active ? 1 : 0, (long long)start_wall, (long long)last_wall,
-             g_ses_capped ? 1 : 0, g_ses_file);
+             g_ses_capped ? 1 : 0, g_ses_file, last_soc);
     int fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
     if (fd < 0) return;
     size_t len = strlen(buf), off = 0;
@@ -2822,7 +2850,8 @@ static void ses_write_state(bool active, int64_t start_wall, int64_t last_wall)
 }
 
 static bool ses_read_state(bool *active, int64_t *start_wall,
-                           int64_t *last_wall, char *file, size_t fn)
+                           int64_t *last_wall, double *last_soc,
+                           char *file, size_t fn)
 {
     char path[512], buf[288];
     ses_state_path(path, sizeof(path));
@@ -2841,6 +2870,15 @@ static bool ses_read_state(bool *active, int64_t *start_wall,
     *start_wall = st;
     *last_wall = ls;
     if (file && fn) snprintf(file, fn, "%s", f);
+    if (last_soc) {
+        const char *lsoc = strstr(buf, "last_soc=");
+        if (lsoc) {
+            double v = strtod(lsoc + 9, NULL);
+            *last_soc = (isfinite(v) && v >= 0 && v <= 100.0) ? v : -1.0;
+        } else {
+            *last_soc = -1.0;   /* etats v40.2 et avant : inconnu */
+        }
+    }
     return true;
 }
 
@@ -2932,15 +2970,17 @@ static void ses_new_session(int64_t now_mono)
     g_ses_last_flush_mono = now_mono;
     g_ses_last_kw_mono = now_mono;
     g_ses_charge_lost_ms = 0;
+    g_ses_last_soc = -1.0;      /* v41 : pas de baseline dSOC a l'ouverture */
+    g_ses_open_wait_ms = 0;
     g_ses_bytes = 0;
-    char hdr[176];
+    char hdr[192];
     snprintf(hdr, sizeof(hdr),
-             "# battmon-session v4 start_epoch_ms=%lld mode=DC "
+             "# battmon-session v5 start_epoch_ms=%lld mode=DC "
              "price_eur_kwh=%.2f "
-             "fields=t_rel_s,soc_pct,kw_dc,batt_min_c,out_temp_c\n",
+             "fields=t_rel_s,soc_pct,kw_dc,batt_min_c,out_temp_c,kw_src\n",
              (long long)g_ses_start_wall, g_price_eur_kwh);
     (void)ses_append_line(hdr);
-    ses_write_state(true, g_ses_start_wall, g_ses_last_wall);
+    ses_write_state(true, g_ses_start_wall, g_ses_last_wall, -1.0);
     fprintf(stderr, "battery_daemon: DC session started %s (start %lld)\n",
             g_ses_file, (long long)g_ses_start_wall);
     fflush(stderr);
@@ -2948,7 +2988,8 @@ static void ses_new_session(int64_t now_mono)
 }
 
 static void ses_resume_session(int64_t now_mono, const char *file,
-                               int64_t st_start, int64_t st_last)
+                               int64_t st_start, int64_t st_last,
+                               double st_last_soc)
 {
     char path[640];
     ses_file_path(file, path, sizeof(path));
@@ -2965,6 +3006,11 @@ static void ses_resume_session(int64_t now_mono, const char *file,
     g_ses_last_flush_mono = now_mono - SES_SAMPLE_MS;
     g_ses_last_kw_mono = now_mono;
     g_ses_charge_lost_ms = 0;
+    /* v41 : la baseline dSOC = le dernier SOC d'avant la mort — le premier
+     * echantillon post-reprise reconstruit la puissance moyenne du trou
+     * (le 23/12 : 71.5 -> 93 % sur 15.6 min = ~60 kW moyens) */
+    g_ses_last_soc = st_last_soc;
+    g_ses_open_wait_ms = 0;
     struct stat st;
     g_ses_bytes = (fstat(fd, &st) == 0) ? st.st_size : 0;
     if (g_ses_bytes > SES_MAX_BYTES) g_ses_capped = true;
@@ -2984,9 +3030,49 @@ static void ses_end_session(const char *why)
         g_ses_fd = -1;
     }
     g_ses_active = false;
-    ses_write_state(false, g_ses_start_wall, g_ses_last_wall);
+    ses_write_state(false, g_ses_start_wall, g_ses_last_wall, g_ses_last_soc);
     fprintf(stderr, "battery_daemon: DC session %s %s (%lld bytes)\n",
             g_ses_file, why, (long long)g_ses_bytes);
+    fflush(stderr);
+}
+
+/* v41 : fermeture propre au retour du contact — la charge s'est achevee
+ * pendant l'absence (le proprietaire dejeunait) : un echantillon final
+ * (SOC remonte, kW 0) + un marqueur, et la session reste UNE et complete.
+ * Le trou (daemon mort) reste un trou : le rejeu l'interpole et le scan
+ * le bridge par dSOC. */
+static void ses_close_on_recovery(const stats_input_t *in, const char *file,
+                                  int64_t st_start, int64_t st_last,
+                                  double st_soc)
+{
+    char path[640];
+    ses_file_path(file, path, sizeof(path));
+    int fd = open(path, O_WRONLY | O_APPEND | O_CLOEXEC);
+    if (fd < 0) {
+        ses_write_state(false, st_start, st_last, st_soc);
+        return;
+    }
+    g_ses_fd = fd;
+    struct stat st;
+    g_ses_bytes = (fstat(fd, &st) == 0) ? st.st_size : 0;
+    g_ses_capped = g_ses_bytes > SES_MAX_BYTES;
+    int64_t rel = wall_ms() - st_start;
+    if (rel < 0) rel = 0;
+    double soc_end = (in->soc_valid && in->soc_pct >= 0) ? in->soc_pct : st_soc;
+    char rm[96], ln[128];
+    snprintf(rm, sizeof(rm), "# closed-on-recovery epoch_ms=%lld\n",
+             (long long)wall_ms());
+    (void)ses_append_line(rm);
+    snprintf(ln, sizeof(ln), "%.1f,%.1f,0.0,%.1f,-1.0,0\n",
+             (double)rel / 1000.0, soc_end,
+             in->batt_valid ? in->batt_min_c : -1.0);
+    (void)ses_append_line(ln);
+    fsync(fd);
+    close(fd);
+    g_ses_fd = -1;
+    ses_write_state(false, st_start, wall_ms(), soc_end);
+    fprintf(stderr, "battery_daemon: DC session %s closed-on-recovery "
+            "(SOC %.1f)\n", file, soc_end);
     fflush(stderr);
 }
 
@@ -3004,19 +3090,56 @@ static void ses_tick(const stats_input_t *in)
     if (in->charge_kw_valid) g_ses_last_kw_mono = in->now_ms;
 
     if (in->charging) {
-        bool kw_gone = in->now_ms - g_ses_last_kw_mono > SES_KW_STALE_MS;
+        /* v41 : le bit est revenu — la sequence bit-OFF (fermeture propre
+         * au retour) repartira de zero a la prochaine perte */
+        g_ses_rec_seen_ms = 0;
+        /* v41 : kw_gone n'enterre pas une charge vivante — si le SOC grimpe
+         * pendant le silence du signal (le 20/12 : kw -1 ; le 23/12 : kw
+         * 0.0 "valide", pendant que le SOC montait), la session reste
+         * ouverte et les echantillons seront reconstruits par dSOC */
+        bool soc_climbing = in->soc_valid && g_ses_last_soc >= 0 &&
+                            in->soc_pct > g_ses_last_soc + 0.2;
+        bool kw_gone = !soc_climbing &&
+                       in->now_ms - g_ses_last_kw_mono > SES_KW_STALE_MS;
         if (!g_ses_active) {
             if (dc_fresh) {
                 bool st_active = false;
                 int64_t st_start = 0, st_last = 0;
+                double st_soc = -1.0;
                 char file[SES_NAME_MAX] = "";
                 bool have = ses_read_state(&st_active, &st_start, &st_last,
-                                           file, sizeof(file));
+                                           &st_soc, file, sizeof(file));
                 if (have && st_active && file[0] &&
-                    wall_ms() - st_last <= SES_RESUME_MS)
-                    ses_resume_session(in->now_ms, file, st_start, st_last);
-                else
+                    wall_ms() - st_last <= SES_CHG_RESUME_MS) {
+                    if (in->soc_valid && st_soc >= 0 &&
+                        in->soc_pct >= st_soc - 0.05) {
+                        /* v41 : SOC >= dernier logue — MEME session ; le
+                         * dejeuner de 2 h a la borne ne la scinde plus */
+                        g_ses_open_wait_ms = 0;
+                        ses_resume_session(in->now_ms, file, st_start,
+                                           st_last, st_soc);
+                    } else if (in->soc_valid && st_soc >= 0) {
+                        /* v41 : SOC plus bas — on a roule entre-temps,
+                         * nouvelle session (tue aussi l'etat zombie qui
+                         * greffait la charge suivante dans la vieille) */
+                        g_ses_open_wait_ms = 0;
+                        ses_new_session(in->now_ms);
+                    } else {
+                        /* le SOC met ~30 s a revenir apres le contact
+                         * (prouve le 20/12 : echantillon de reprise a
+                         * soc -1) — on attend, nouvelle session apres
+                         * 60 s d'impatience */
+                        if (g_ses_open_wait_ms == 0)
+                            g_ses_open_wait_ms = in->now_ms;
+                        if (in->now_ms - g_ses_open_wait_ms > 60000) {
+                            g_ses_open_wait_ms = 0;
+                            ses_new_session(in->now_ms);
+                        }
+                    }
+                } else {
+                    g_ses_open_wait_ms = 0;
                     ses_new_session(in->now_ms);
+                }
             }
         } else if (kw_gone) {
             ses_end_session("closed (DC power silent)");
@@ -3026,17 +3149,44 @@ static void ses_tick(const stats_input_t *in)
             int64_t rel = wall_ms() - g_ses_start_wall;
             if (rel < 0) rel = 0;
             /* v6 : 5e champ = T° exterieure poussee par la page (POST /env,
-             * fraiche 30 s) ; -1.0 quand la page n'est pas ouverte. */
-            char line[128];
-            snprintf(line, sizeof(line), "%.1f,%.1f,%.1f,%.1f,%.1f\n",
+             * fraiche 30 s) ; -1.0 quand la page n'est pas ouverte.
+             * v41 : 6e champ kw_src (0 = mesure, 1 = reconstruit dSOC).
+             * Garde anti-kw-menteur : un kW sous le seuil de confiance
+             * alors que le SOC grimpe est reconstruit par dSOC (le 23/12 :
+             * 0.0 kW "valides" pendant que le SOC montait a ~87 kW
+             * equivalents) ; le SOC plat garde le kW brut (vrai 0 de fin
+             * de taper, prouve le 20/12 a t=559).  A la reprise, la
+             * baseline etant le dernier SOC d'avant la mort, le premier
+             * echantillon reconstruit la moyenne du trou. */
+            double kw_log = in->charge_kw_valid ? in->charge_kw : -1.0;
+            int kw_src = 0;
+            if (kw_log < SES_KW_TRUST_MIN && in->soc_valid &&
+                g_ses_last_soc >= 0 &&
+                in->soc_pct >= g_ses_last_soc + 0.2) {
+                double dt_h = (double)(wall_ms() - g_ses_last_wall)
+                              / 3600000.0;
+                if (dt_h > 0) {
+                    double kwr = (in->soc_pct - g_ses_last_soc) / 100.0
+                                 * SES_PACK_KWH / dt_h;
+                    if (kwr > 0 && kwr <= 400.0) {
+                        kw_log = kwr;
+                        kw_src = 1;
+                    }
+                }
+            }
+            char line[160];
+            snprintf(line, sizeof(line), "%.1f,%.1f,%.1f,%.1f,%.1f,%d\n",
                      (double)rel / 1000.0,
                      in->soc_valid ? in->soc_pct : -1.0,
-                     in->charge_kw_valid ? in->charge_kw : -1.0,
+                     kw_log,
                      in->batt_valid ? in->batt_min_c : -1.0,
-                     in->ambient_valid ? in->ambient_c : -1.0);
+                     in->ambient_valid ? in->ambient_c : -1.0,
+                     kw_src);
             if (ses_append_line(line)) {
                 g_ses_last_wall = wall_ms();
-                ses_write_state(true, g_ses_start_wall, g_ses_last_wall);
+                if (in->soc_valid) g_ses_last_soc = in->soc_pct;
+                ses_write_state(true, g_ses_start_wall, g_ses_last_wall,
+                                g_ses_last_soc);
             }
         }
     } else {
@@ -3052,20 +3202,43 @@ static void ses_tick(const stats_input_t *in)
             if (in->now_ms - g_ses_charge_lost_ms >= SES_CHARGE_LOST_MS)
                 ses_end_session("ended");
         } else {
-            /* one-shot housekeeping: a state file left active=1 must only
-             * expire when the silence exceeds the resume gap.  Right after
-             * boot the charge frames have not arrived yet, so clearing on
-             * sight would destroy a legitimate resume (seen in testing). */
-            static bool cleaned = false;
-            if (!cleaned) {
-                cleaned = true;
-                bool st_active = false;
-                int64_t st_start = 0, st_last = 0;
-                char file[SES_NAME_MAX] = "";
-                if (ses_read_state(&st_active, &st_start, &st_last,
-                                   file, sizeof(file)) && st_active &&
-                    wall_ms() - st_last > SES_RESUME_MS)
-                    ses_write_state(false, st_start, st_last);
+            /* v41 : retour du contact sur un etat actif — trois destins.
+             * (a) silence > 24 h : etat perime, purge.  (b) bit OFF tenu
+             * SES_REC_SETTLE_MS + SOC >= dernier logue : la charge s'est
+             * finie pendant l'absence (le dejeuner a la borne) —
+             * fermeture PROPRE (ses_close_on_recovery) : la session reste
+             * une et complete.  (c) SOC plus bas : on a roule, purge.
+             * La decision attend le SOC (~30 s au retour du contact,
+             * prouve le 20/12) et un bit OFF tenu (le flicker du 23/12
+             * tenait 17 s) ; un retour du bit reprend la voie de la
+             * reprise.  Remplace le one-shot v40.2 qui purgeait a 30 min
+             * et laissait un etat zombie greffant la charge suivante dans
+             * le vieux fichier. */
+            bool st_active = false;
+            int64_t st_start = 0, st_last = 0;
+            double st_soc = -1.0;
+            char file[SES_NAME_MAX] = "";
+            if (ses_read_state(&st_active, &st_start, &st_last,
+                               &st_soc, file, sizeof(file)) &&
+                st_active && file[0]) {
+                if (wall_ms() - st_last > SES_CHG_RESUME_MS) {
+                    ses_write_state(false, st_start, st_last, st_soc);
+                    g_ses_rec_seen_ms = 0;
+                } else {
+                    if (g_ses_rec_seen_ms == 0)
+                        g_ses_rec_seen_ms = in->now_ms;
+                    if (in->now_ms - g_ses_rec_seen_ms >= SES_REC_SETTLE_MS &&
+                        in->soc_valid && st_soc >= 0) {
+                        if (in->soc_pct >= st_soc - 0.05)
+                            ses_close_on_recovery(in, file, st_start,
+                                                  st_last, st_soc);
+                        else
+                            ses_write_state(false, st_start, st_last, st_soc);
+                        g_ses_rec_seen_ms = 0;
+                    }
+                }
+            } else {
+                g_ses_rec_seen_ms = 0;
             }
         }
     }
@@ -3971,6 +4144,10 @@ typedef struct {
     double energy_kwh;   /* integration trapezoidale des kW valides */
     double prev_t;       /* temps de l'echantillon precedent (-1 = aucun) */
     double prev_kw;      /* kW de l'echantillon precedent (-1 = invalide) */
+    double prev_soc;     /* v41 : SOC de l'echantillon precedent (-1 = invalide) */
+    double lastv_soc;    /* v41 : dernier SOC VALIDE (pont des trous a travers
+                          * les echantillons soc=-1 de reprise, prouve 20/12) */
+    int64_t lastv_t;     /* v41 : temps de ce dernier SOC valide */
     double price_eur_kwh; /* prix archive dans l'en-tete (-1 = non enregistre) */
 } ses_scan_t;
 
@@ -4000,12 +4177,36 @@ static void ses_scan_line(const char *line, ses_scan_t *s)
         if (s->soc_first < 0) s->soc_first = soc;
         s->soc_last = soc;
     }
-    /* energie : trapeze entre deux echantillons ; un trou > 180 s
-     * (coupure contact : la charge est physiquement arretee) ne compte
-     * pas comme de la charge — le rejeu l'affiche en pointille */
+    /* energie :
+     * v41 — le 23/12 a demolit deux hypotheses de la v3 :
+     *   1. un kw muet (0.0 "valide" menteur, ou -1) pendant que le SOC
+     *      grimpe est une charge REELLE non mesuree (le 23/12 : 0.0 kW
+     *      logues, SOC grimpant a ~87 kW equivalents) — le pas vaut
+     *      dSOC x capacite, pas le trapeze a zero ;
+     *   2. un trou > 180 s (daemon mort avec le contact) n'arrete pas la
+     *      charge : 15.6 kWh ont ete injectes pendant celui du 23/12 —
+     *      le trou se bridge par dSOC quand le SOC a monte. */
     if (s->prev_t >= 0 && t > s->prev_t) {
         double dt_h = (t - s->prev_t) / 3600.0;
-        if (dt_h <= 0.05) {
+        double dsoc = (soc >= 0 && s->prev_soc >= 0) ? soc - s->prev_soc
+                                                     : -1.0;
+        int64_t gapv = (s->lastv_t >= 0 && soc >= 0)
+                       ? (int64_t)t - s->lastv_t : -1;
+        if (gapv > 180) {
+            /* v41 : premier SOC valide apres un trou — bridge depuis le
+             * dernier SOC valide d'AVANT (l'echantillon de reprise a un
+             * SOC a -1 le temps que le signal revienne, prouve le 20/12 ;
+             * la paire qui enjambe le trou ne trapeze pas — sinon 5.4 kWh
+             * d'un trou 240->499 s se reduisaient au trapeze d'une paire
+             * de 30 s) */
+            if (soc > s->lastv_soc)
+                s->energy_kwh += (soc - s->lastv_soc) / 100.0 * SES_PACK_KWH;
+        } else if (dt_h > 0.05) {
+            if (dsoc > 0)
+                s->energy_kwh += dsoc / 100.0 * SES_PACK_KWH;
+        } else if (kw < SES_KW_TRUST_MIN && dsoc > 0.2) {
+            s->energy_kwh += dsoc / 100.0 * SES_PACK_KWH;
+        } else {
             if (kw >= 0 && s->prev_kw >= 0)
                 s->energy_kwh += (s->prev_kw + kw) * 0.5 * dt_h;
             else if (kw >= 0)
@@ -4014,6 +4215,11 @@ static void ses_scan_line(const char *line, ses_scan_t *s)
     }
     s->prev_t = t;
     s->prev_kw = kw;
+    if (soc >= 0) {
+        s->prev_soc = soc;
+        s->lastv_soc = soc;
+        s->lastv_t = (int64_t)t;
+    }
 }
 
 /* stream-scan a session file in 16 KB chunks; false if unreadable */
@@ -4027,6 +4233,9 @@ static bool ses_scan_file(const char *path, ses_scan_t *s)
     s->soc_last = -1;
     s->prev_t = -1;
     s->prev_kw = -1;
+    s->prev_soc = -1;
+    s->lastv_soc = -1;
+    s->lastv_t = -1;
     s->price_eur_kwh = -1;
     char line[160];
     size_t ll = 0;
@@ -4199,8 +4408,9 @@ static void ses_history_reply(int fd, const char *want_file)
 
     bool st_active = false;
     int64_t st_start = 0, st_last = 0;
+    double st_soc_unused = -1.0;
     char st_file[SES_NAME_MAX] = "";
-    (void)ses_read_state(&st_active, &st_start, &st_last,
+    (void)ses_read_state(&st_active, &st_start, &st_last, &st_soc_unused,
                          st_file, sizeof(st_file));
 
     /* v3 : resume de la session (box session + cout du rejeu) */
@@ -4211,6 +4421,9 @@ static void ses_history_reply(int fd, const char *want_file)
     sc.soc_last = -1;
     sc.prev_t = -1;
     sc.prev_kw = -1;
+    sc.prev_soc = -1;
+    sc.lastv_soc = -1;
+    sc.lastv_t = -1;
     sc.price_eur_kwh = -1;
 
     size_t off = 0;
@@ -4246,17 +4459,21 @@ static void ses_history_reply(int fd, const char *want_file)
                 }
             } else {
                 /* v6 : 5e champ optionnel out_temp_c (-1.0 sur les
-                 * sessions v3 sans colonne) */
+                 * sessions v3 sans colonne) ; v41 : 6e champ kw_src
+                 * (0 = mesure, 1 = reconstruit dSOC) — les fichiers v4
+                 * et avant n'en ont pas, src reste a 0 */
                 double t = -1, soc = -1, kw = -1, temp = -1, ext = -1.0;
-                int nf = sscanf(line, "%lf,%lf,%lf,%lf,%lf",
-                                &t, &soc, &kw, &temp, &ext);
+                int src = 0;
+                int nf = sscanf(line, "%lf,%lf,%lf,%lf,%lf,%d",
+                                &t, &soc, &kw, &temp, &ext, &src);
                 if (nf >= 4 && t >= 0) {
                     if (nf < 5) ext = -1.0;
+                    if (nf < 6) src = 0;
                     ses_scan_line(line, &sc);
                     int n4 = snprintf(out + off, cap - off,
-                                      "%s[%d.0,%.1f,%.1f,%.1f,%.1f]",
+                                      "%s[%d.0,%.1f,%.1f,%.1f,%.1f,%d]",
                                       emitted ? "," : "",
-                                      (int)t, soc, kw, temp, ext);
+                                      (int)t, soc, kw, temp, ext, src);
                     if (n4 <= 0 || (size_t)n4 >= cap - off) break;
                     off += (size_t)n4;
                     emitted++;

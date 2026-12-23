@@ -258,11 +258,16 @@ Item {
         ctx.strokeStyle = root.replayStroke
         var started = false
         for (i = 0; i < pts.length; i++) {
+            // v41 : pts = [x, y, t] ou [x, y, t, src] — src=1 = echantillon
+            // reconstruit dSOC (le kw "menteur" du 23/12) : segment pointille
+            var srcHere = pts[i].length > 3 ? pts[i][3] : 0
+            var srcPrev = (i > 0 && pts[i - 1].length > 3) ? pts[i - 1][3] : 0
             if (!started) {
                 ctx.beginPath()
                 ctx.moveTo(pts[i][0], pts[i][1])
                 started = true
-            } else if (pts[i][2] - pts[i - 1][2] > GAP_S) {
+            } else if (pts[i][2] - pts[i - 1][2] > GAP_S
+                       || srcHere >= 1 || srcPrev >= 1) {
                 ctx.stroke()                       // segment solide jusqu'a i-1
                 ctx.strokeStyle = root.replayGap
                 dashSeg(ctx, pts[i - 1][0], pts[i - 1][1],
@@ -290,7 +295,8 @@ Item {
     // reutilisee ; offsets en echantillons de 30 s, 0 = fin de session
     readonly property int replayViewPow: 20   // 600 s visibles (graphe kW)
     readonly property int replayViewSoc: 20   // 600 s visibles (mini SOC)
-    property var replaySamples: []            // [t,soc,kw,temp] par echantillon
+    property var replaySamples: []            // [t,soc,kw,temp,ext,src] par
+                                              // echantillon (src: v41 kw_src)
     property var replayMeta: null             // resume /history (energy, soc_end…)
     property var sesMenuItems: []             // liste /sessions (menu deroulant)
     property bool sesMenuOpen: false
@@ -1553,11 +1559,18 @@ Item {
                             ctx.strokeRect(sAxisW, sY0, sPlotW, sY1 - sY0)
                             var sTMax = srs[srs.length - 1][0]
                             // v31.2 : fenetre defilante de 600 s (mini SOC)
-                            var sTRight = sTMax - root.socBackOffset * 30
-                            var sTLeft = sTRight - root.replayViewSoc * 30
-                            if (sTLeft < 0) {
+                            // v41 : session courte affichee entiere (idem kW)
+                            var sTRight, sTLeft
+                            if (srs.length <= root.replayViewSoc) {
                                 sTLeft = 0
-                                if (sTRight < 60) sTRight = 60
+                                sTRight = Math.max(sTMax, 60)
+                            } else {
+                                sTRight = sTMax - root.socBackOffset * 30
+                                sTLeft = sTRight - root.replayViewSoc * 30
+                                if (sTLeft < 0) {
+                                    sTLeft = 0
+                                    if (sTRight < 60) sTRight = 60
+                                }
                             }
                             if (sTMax > 0 && sTRight > sTLeft) {
                                 var sX = function(ix) {
@@ -1578,7 +1591,8 @@ Item {
                                     if (srs[si][1] < 0) continue
                                     if (srs[si][0] < sTLeft || srs[si][0] > sTRight)
                                         continue
-                                    sPts.push([sX(si), sY(si), srs[si][0]])
+                                    sPts.push([sX(si), sY(si), srs[si][0],
+                                               srs[si].length > 5 ? srs[si][5] : 0])
                                 }
                                 root.strokeReplayPath(ctx, sPts)
                                 ctx.restore()
@@ -1734,16 +1748,56 @@ Item {
 
             // v15 : ETA consigne preheat — centre sur la ligne de titre,
             // affiche seulement si le preheat est effectivement actif
-            QText {
+            // v41 (mockup « puissance preheat », cercle plein) : le cluster
+            // gagne l'eclair puissance — |pwrInstantBattery|/1000 lue tant
+            // que le preheat tourne hors charge ; 0,0 kW au demarrage =
+            // normal (le mockup l'assume : « 0 W lu pendant les premieres
+            // secondes »).  Le gradient min/°C (cercle pointille du mockup)
+            // : dedouane plus tard, demande du proprietaire.
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 10
-                text: {
-                    var t = root.etaTick                  // rafraichit chaque seconde
-                    return root.preheatEtaText()
+                y: 9
+                height: 20
+                spacing: 8
+                Canvas {
+                    visible: root.preheatEtaActive && !BattMon.charging
+                    width: 14; height: 18; y: 1
+                    Component.onCompleted: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d")
+                        ctx.clearRect(0, 0, width, height)
+                        ctx.fillStyle = "#D97706"
+                        ctx.beginPath()
+                        ctx.moveTo(8, 0)
+                        ctx.lineTo(2, 10)
+                        ctx.lineTo(6, 10)
+                        ctx.lineTo(4, 18)
+                        ctx.lineTo(12, 7)
+                        ctx.lineTo(7, 7)
+                        ctx.closePath()
+                        ctx.fill()
+                    }
                 }
-                visible: text !== ""
-                font.pixelSize: 15; textBold: true
-                color: "#D97706"
+                QText {
+                    visible: root.preheatEtaActive && !BattMon.charging
+                    y: 2
+                    text: visible
+                          ? ((BattMon.modelKw >= 0
+                              ? BattMon.modelKw.toFixed(1) : "--") + " kW")
+                          : ""
+                    font.pixelSize: 15; textBold: true
+                    color: "#D97706"
+                }
+                QText {
+                    y: 2
+                    text: {
+                        var t = root.etaTick                  // rafraichit chaque seconde
+                        return root.preheatEtaText()
+                    }
+                    visible: text !== ""
+                    font.pixelSize: 15; textBold: true
+                    color: "#D97706"
+                }
             }
 
             Canvas {
@@ -1804,7 +1858,8 @@ Item {
                                 var tPts = []
                                 for (ti = 0; ti < trs.length; ti++) {
                                     if (trs[ti][3] < 0) continue
-                                    tPts.push([tX(ti), tY(ti), trs[ti][0]])
+                                    tPts.push([tX(ti), tY(ti), trs[ti][0],
+                                               trs[ti].length > 5 ? trs[ti][5] : 0])
                                 }
                                 root.strokeReplayPath(ctx, tPts)
                                 ctx.fillStyle = root.replayStroke
@@ -2040,12 +2095,22 @@ Item {
                         ctx.strokeRect(rAxisW, 16, rPlotW, rPlotH)
                         var rTMax = rrs.length ? rrs[rrs.length - 1][0] : 1
                         // v31.2 : fenetre defilante de 600 s dans la session ;
-                        // backOffset (ech. de 30 s) = recul depuis la fin
-                        var rTRight = rTMax - root.backOffset * 30
-                        var rTLeft = rTRight - root.replayViewPow * 30
-                        if (rTLeft < 0) {
+                        // backOffset (ech. de 30 s) = recul depuis la fin.
+                        // v41 : session courte (<= 20 ech.) affichee ENTIÈRE —
+                        // l'ancien calcul en echantillons verrouillait le pan
+                        // (le 23/12 09:09 : 11 ech. sur 1236 s = fenetre de
+                        // fin vide, pan a 0, courbe de puissance invisible)
+                        var rTRight, rTLeft
+                        if (rrs.length <= root.replayViewPow) {
                             rTLeft = 0
-                            if (rTRight < 60) rTRight = 60
+                            rTRight = Math.max(rTMax, 60)
+                        } else {
+                            rTRight = rTMax - root.backOffset * 30
+                            rTLeft = rTRight - root.replayViewPow * 30
+                            if (rTLeft < 0) {
+                                rTLeft = 0
+                                if (rTRight < 60) rTRight = 60
+                            }
                         }
                         if (rrs.length >= 2 && rTRight > rTLeft) {
                             var rX = function(ix) {
@@ -2074,14 +2139,18 @@ Item {
                             for (ri = rStart; ri < rrs.length; ri++) {
                                 if (rrs[ri][2] < 0) continue
                                 if (rrs[ri][0] > rTRight) break
-                                rPts.push([rX(ri), rY(ri), rrs[ri][0]])
+                                // v41 : 5e element = kw_src (pointille si 1)
+                                rPts.push([rX(ri), rY(ri), rrs[ri][0],
+                                           rrs[ri].length > 5 ? rrs[ri][5] : 0])
                             }
                             root.strokeReplayPath(ctx, rPts)
                             // legende des segments reconstruits (si gap visible)
                             var rGap = false
                             var rgi
                             for (rgi = 1; rgi < rPts.length; rgi++)
-                                if (rPts[rgi][2] - rPts[rgi - 1][2] > 180) rGap = true
+                                if (rPts[rgi][2] - rPts[rgi - 1][2] > 180
+                                        || rPts[rgi][3] >= 1
+                                        || rPts[rgi - 1][3] >= 1) rGap = true
                             if (rGap) {
                                 ctx.fillStyle = "#5F747D"; ctx.font = "11px sans-serif"
                                 ctx.fillText("\u2500 \u2500 reconstruction",
