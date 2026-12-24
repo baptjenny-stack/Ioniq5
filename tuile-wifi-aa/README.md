@@ -5,6 +5,20 @@ page wifi à l'écran (AP / client / CarPlay), daemon wifi, boot automatique en
 AP + Android Auto sans fil, scripts de gestion, icônes d'état dans la barre
 du haut.
 
+## Version 1.4.6 (23/12, déployée à bord — versée depuis la voiture le 24/12)
+
+- **AA 2 sens (v9)** : état réel de la pile AA (`GET /aa` sur le démon
+  `aa_btn_daemon`), état visé par le dernier clic, drapeau de transition
+  (`aaBusy`/`apTarget`) — hachurage du bouton pendant la bascule, libellé
+  « Forcer AA » / « Arrêter AA » selon l'état réel.
+- **Onglet Secours enrichi** : terminal local `127.0.0.1:8094`
+  (`rescue.cgi`), préréglages + 4 slots personnalisés, confirmations 3 s.
+- **Curseur positionnable + barre panoramique (v1.4.6)** : retour de la
+  v1.4.5 bis (perdue lors du déploiement v9), restaurée depuis le backup
+  `WifiPage.qml.bak-ba93b329-20261223`.
+- `WifiPage.qml` et `WifiButton.qml` ont été retirés de la voiture (md5
+  vérifiés) et versés ici ; le reste du projet était déjà conforme.
+
 ## Version 1.2 finale (21/12)
 
 - Page wifi en **deux colonnes à largeur égale** (onglet WiFi) : à gauche le
@@ -90,21 +104,21 @@ du haut.
   — icône AP quand `ap_active`, icône client quand le mode client a une IP
   valide.
 
-## Fichiers (md5 vérifiés identiques à la voiture le 21/12)
+## Fichiers (md5 vérifiés identiques à la voiture le 24/12)
 
 Audit : chaque fichier déployable du dépôt a un md5 strictement égal à son
 homologue déployé (QML wifi, daemon wifi, démon aa_btn, scripts AA, icônes,
-et le `main.qml` du projet `icone-dc-ui`) — revérifié le 21/12 pour WifiPage,
-RebootPage, WifiTile/Button/Switch, aa-on.sh, aa-watch.sh et ap-config.sh.
-Les scripts AA existent
+et le `main.qml` du projet `icone-dc-ui`). Revérification complète du 24/12 :
+`WifiPage.qml` (v1.4.6) et `WifiButton.qml` repris de la voiture, le reste
+conforme. Les scripts AA existent
 à bord en deux copies identiques : `/rw_data/aa/bin/` et `/rw_data/aa/aa/`.
 
 | Fichier | Rôle | md5 (réf. déployée) |
 |---|---|---|
-| `qml/WifiPage.qml` | Page wifi v1.2 (AP / client / CarPlay, 2 colonnes, AP éditable, TBT) — déployé : `qml_eco3.0/HomeScreen/` | `7a5b1dd6` |
+| `qml/WifiPage.qml` | Page wifi v1.4.6 (2 colonnes, AP éditable, TBT, Forcer AA, AA 2 sens v9, onglet Secours) — déployé : `qml_eco3.0/HomeScreen/` | `ac5d4149` |
 | `qml/RebootPage.qml` | Page Reboot (fix sous-menu inerte au 1er clic après boot) — déployé : `qml_eco3.0/HomeScreen/` | `944697ea` |
 | `qml/WifiTile.qml` | Tuile de l'écran d'accueil — déployé : `qml_eco3.0/component/` | `9d380d36` |
-| `qml/WifiButton.qml` | Composant bouton (effet appuyé-relâché) — déployé : `qml_eco3.0/component/` | `ed8a3a8f` |
+| `qml/WifiButton.qml` | Composant bouton (effet appuyé-relâché, hachurage AA busy) — déployé : `qml_eco3.0/component/` | `287d1e4f` |
 | `qml/WifiSwitch.qml` | Composant interrupteur — déployé : `qml_eco3.0/component/` | `d4194e14` |
 | `daemon/wifi_daemon` | Daemon prod (AP / client / CarPlay) — déployé : `/rw_data/wifi/wifi_daemon` | `49746fa5` |
 | `daemon/ap-config.sh` | Endpoint édition SSID/PSK de l'AP — déployé : `/rw_data/wifi/ap-config.sh` | `9fb85afe` |
@@ -125,7 +139,7 @@ Les scripts AA existent
 | `assets/wifi_icon_AP.png` | Icône AP (barre du haut, AP en service) | `52506ee1` |
 | `assets/wifi_icon_n.png` | Icône client (barre du haut, client connecté) | `1c4587f4` |
 | `versions/WifiPage_v1.1.qml` | Itération archivée (page avant les 2 colonnes) | `2afa3c55` |
-| `versions/WifiPage_v1.2.qml` | Itération archivée (= `qml/WifiPage.qml` finale) | `7a5b1dd6` |
+| `versions/WifiPage_v1.2.qml` | Itération archivée (finale v1.2, avant v1.3 / v1.4.6) | `7a5b1dd6` |
 
 ## Notes
 
