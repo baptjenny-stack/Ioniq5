@@ -6,25 +6,14 @@
 set -u
 RULOG=/rw_data/wifi/rescue-usb.log
 
-# --- NTP (24/12, GO user) : au boot, TimeManager pose l'heure = temps GPS
-# + offset stocke (-1, marque invalide par son propre code) -> l'horloge
-# redemarre fausse. Ce sous-shell attend l'internet (max 3 min) puis recale
-# via ntpd (notre busybox SCOURGE a l'applet). Ne touche ni a TimeManager,
-# ni a ses conteneurs .itz. Journal : /rw_data/wifi/ntp.log
-BB=/rw_data/wifi/bin/busybox
-(
-    i=0
-    while [ $i -lt 60 ]; do
-        $BB ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1 && break
-        sleep 3
-        i=$((i + 1))
-    done
-    if $BB ntpd -q -p 162.159.200.123 -p fr.pool.ntp.org 2>/dev/null; then
-        echo "$(date '+%F %T') NTP: horloge recallee" >> /rw_data/wifi/ntp.log
-    else
-        echo "$(date '+%F %T') NTP: echec (reseau ou serveur muet)" >> /rw_data/wifi/ntp.log
-    fi
-) &
+# --- NTP (24/12) : au boot, TimeManager pose l'heure = temps GPS + offset
+# stocke (-1, invalide selon son propre code) -> horloge fausse a chaque
+# demarrage. V1 (24/12 matin) : sous-shell en arriere-plan TUÉ par le
+# nettoyage cgroup systemd a la sortie du service. V2 : delegation DETACHEE
+# via systemd-run (cgroup propre, survit a la sortie) — lecon wifi1b.
+# Journal : /rw_data/wifi/ntp.log
+systemd-run --unit=ntp-rescue-oneshot /bin/sh /rw_data/wifi/rescue/ntp-wait.sh >/dev/null 2>&1 || \
+    (setsid /bin/sh /rw_data/wifi/rescue/ntp-wait.sh >/dev/null 2>&1 &)
 D=""
 i=0
 while [ $i -lt 20 ]; do
