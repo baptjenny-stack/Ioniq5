@@ -1,0 +1,20 @@
+[Unit]
+Description=Priorite navigation NDG en dur (helper ndg_aa_native.so -> AppProjection, FIFO /run/ndg_aa/cmd)
+# independant du module aa-cluster-tbt : les injecteurs NDG partagent le ptrace
+# en s'attendant mutuellement (TracerPid), aucun ordre impose.
+After=multi-user.target
+RequiresMountsFor=/rw_data
+
+[Service]
+Type=simple
+Environment=PATH=/bin:/sbin:/usr/bin:/usr/sbin
+ExecStart=/rw_data/ndg/tooling/modules/aa-navfocus/arm.sh
+# exit 3/4 = erreur de config permanente (binaire absent) : ne pas boucler
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=3 4
+StandardOutput=append:/rw_data/ndg/tooling/modules/aa-navfocus/arm.log
+StandardError=append:/rw_data/ndg/tooling/modules/aa-navfocus/arm.log
+
+[Install]
+WantedBy=multi-user.target

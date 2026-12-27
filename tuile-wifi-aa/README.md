@@ -173,3 +173,16 @@ final conforme au code : [`rescue/visuel/`](rescue/visuel/).
 - Système validé au quotidien (AP+AA au boot, bascules écran, icônes barre).
 - Icônes de barre complètes dans `assets/` (md5 identiques aux fichiers
   déployés `/app/share/AppHomeScreen/wifi/`, vérifiés le 20/12).
+## 27/12 — Priorité navigation en dur + mode au démarrage + TBT always-ready
+
+- **[navprio/](navprio/)** : priorité navigation NDG « en dur » (unité
+  aa-navfocus + helper injecté à chaque boot, choix par chips dans la tuile,
+  persistant) — déployé et validé à l'écran. Outils tactiles (protocole SiW
+  décortiqué, injection impossible) dans `navprio/../outils-tactile/`.
+- **[v7-bootmode-tbt/](v7-bootmode-tbt/)** : choix du mode wifi au démarrage
+  (chips **Client / AP** dans la tuile, persistant, effet au prochain boot
+  seulement, défaut client) + **TBT always-ready** (garde qui ré-arme le
+  récepteur nav si AppProjection redémarre, opt-in persistant respectant
+  l'arrêt volontaire) + filet AP de secours au boot si le daemon wifi meurt.
+  v7.1 après tests terrain (vérification patiente du client, opt-in
+  persistant). Déployé à bord, TBT armé (msg READY du module).
