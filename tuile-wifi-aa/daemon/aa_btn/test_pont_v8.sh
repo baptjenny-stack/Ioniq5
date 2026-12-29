@@ -1,0 +1,129 @@
+#!/bin/bash
+# Banc de test PC (WSL) du daemon v8 (v7 + AA automotive /ev) — scratch uniquement, rien a bord.
+# Binaire A : anti-spam desactive (EV_SPAM_SECONDS=0, NAV_SPAM_SECONDS=0).
+# Binaire B : anti-spam par defaut (5 s EV, 1 s nav).
+# Sections 1-12 : regression v7 (navprio/bootmode) ; 13-17 : /ev v8.
+set -u
+T=/tmp/ndgtest
+rm -rf "$T"; mkdir -p "$T/bin"
+LOG=$T/aa_btn.log
+SCRATCH=${SCRATCH:-/mnt/c/Users/kme88/.vibe/scratch/1a832fad-8b6e-4a41-a054-75c66aa33bbc}
+SRC="$SCRATCH/ioniq5-github/tuile-wifi-aa/daemon/aa_btn"
+
+fail=0
+say(){ echo "  $*"; }
+check(){ if [ "$1" = "$2" ]; then say "PASS $3"; else say "ECHEC $3 (attendu=[$2] obtenu=[$1])"; fail=1; fi; }
+has(){ if echo "$2" | grep -q "$1"; then say "PASS $3"; else say "ECHEC $3 (manquant [$1])"; fail=1; fi; }
+nohas(){ if echo "$2" | grep -q "$1"; then say "ECHEC $3 (interdit present [$1])"; fail=1; else say "PASS $3"; fi; }
+
+echo "== 1. compilation v8 =="
+DEFS=(-O2 -Wall -Wextra -static -DAA_BTN_PORT=18092
+      -DNDG_CONF="\"$T/settings.conf\"" -DNF_LIVE="\"$T/navfocus.json\""
+      -DNF_FIFO="\"$T/cmd\"" -DNF_PERSIST="\"$T/persist.conf\""
+      -DAA_BTN_LOG="\"$LOG\"" -DAA_ON_PATH="\"$T/nope.sh\""
+      -DAA_OFF_PATH="\"$T/nope.sh\"" -DTBT_SCRIPT="\"$T/nope.sh\""
+      -DAA_BRIDGE_PID="\"$T/bridge.pid\"" -DAA_RELAY_PID="\"$T/relay.pid\""
+      -DBM_PERSIST="\"$T/bootmode.conf\""
+      -DEV_DISABLED="\"$T/ev-disabled\"" -DEV_ARM="\"$T/ev-arm.sh\""
+      -DEV_FEED_PID="\"$T/ev-feed.pid\"")
+gcc "${DEFS[@]}" -DNAV_SPAM_SECONDS=0 -DEV_SPAM_SECONDS=0 -o "$T/daemon_v8" "$SRC/aa_btn_daemon_v8.c" 2> "$T/build_warn.log" || { echo "ECHEC compilation A"; cat "$T/build_warn.log"; exit 1; }
+gcc "${DEFS[@]}" -o "$T/daemon_v8s" "$SRC/aa_btn_daemon_v8.c" 2>> "$T/build_warn.log" || { echo "ECHEC compilation B"; exit 1; }
+say "compilations OK (statique $(stat -c%s "$T/daemon_v8") o, warnings totaux: $(wc -l < "$T/build_warn.log"))"
+check "$(wc -l < "$T/build_warn.log")" "0" "0 warning"
+gcc -O2 -o "$T/bin/AppProjection" "$SCRATCH/car-wifi/navprio/aa-tbt-ready/test/fake_app2.c" && say "faux AppProjection compile"
+: > "$T/bin/ev_aa_model.so"
+: > "$T/bin/ndg_aa_native.so"
+
+B="http://127.0.0.1:18092"
+CU(){ timeout 8 curl -s "$@"; }
+start(){ "$1" & DPID=$!; sleep 0.4; }
+stop(){ kill -9 "$DPID" 2>/dev/null; wait "$DPID" 2>/dev/null; sleep 0.3; }
+start_fake(){ if [ "${1:-no}" = "armed" ]; then "$T/bin/AppProjection" "$T/bin/ev_aa_model.so" & else "$T/bin/AppProjection" & fi; FP=$!; sleep 0.3; }
+kill_fake(){ kill "$FP" 2>/dev/null; sleep 0.2; }
+
+echo "== 2. etat vierge =="
+start "$T/daemon_v8"
+check "$(CU $B/health)" '{"ok":true}' "GET /health"
+check "$(CU $B/navprio)" '{"ok":true,"set":0,"helper":false,"live":null}' "GET /navprio vierge"
+check "$(CU $B/bootmode)" '{"ok":true,"mode":"ap"}' "GET /bootmode vierge -> ap"
+stop
+
+echo "== 13. GET /ev vierge =="
+start "$T/daemon_v8"
+check "$(CU $B/ev)" '{"ok":true,"ev":"off","armed":false,"disabled":false,"feeder":false}' "GET /ev vierge -> off"
+stop
+
+echo "== 14. POST /ev/on sans arm.sh -> 500 =="
+start "$T/daemon_v8"
+check "$(CU -o /dev/null -w '%{http_code}' -X POST $B/ev/on)" "500" "on sans arm.sh -> 500"
+has 'arm.sh absent' "$(cat $LOG)" "log absent"
+stop
+
+echo "== 15. POST /ev/on avec mock arm.sh =="
+cat > "$T/ev-arm.sh" << 'MOCK'
+#!/bin/sh
+echo "EVCALL REVERT=${EV_AA_REVERT:-0} cap=$EV_AA_CAPACITY_WH" >> "$TESTT_EV/evcalls.log"
+exit 0
+MOCK
+chmod 755 "$T/ev-arm.sh"
+export TESTT_EV="$T"
+rm -f "$T/evcalls.log"
+start "$T/daemon_v8"
+R=$(CU -X POST $B/ev/on)
+check "$(CU -o /dev/null -w '%{http_code}' -X POST $B/ev/on)" "202" "202 Accepted"
+sleep 0.5
+[ -e "$T/ev-disabled" ] && { say "ECHEC disabled aurait du etre retire"; fail=1; } || say "PASS opt-out retire"
+has "^EVCALL REVERT=0 cap=72600" "$(cat "$T/evcalls.log")" "arm.sh appele avec capacity"
+stop
+
+echo "== 16. GET /ev arme + feeder vivant/périmé =="
+start_fake armed
+start "$T/daemon_v8"
+echo $$ > "$T/ev-feed.pid"
+check "$(CU $B/ev)" '{"ok":true,"ev":"armed","armed":true,"disabled":false,"feeder":true}' "armed + feeder vivant"
+echo 999999 > "$T/ev-feed.pid"
+R=$(CU $B/ev)
+has '"feeder":false' "$R" "feeder perime -> false"
+has '"armed":true' "$R" "toujours arme"
+kill_fake
+R=$(CU $B/ev)
+has '"ev":"off"' "$R" "fake tue -> off"
+stop
+
+echo "== 17. POST /ev/off : opt-out + kill feeder + revert =="
+start_fake armed
+sleep 300 & KPID=$!
+echo "$KPID" > "$T/ev-feed.pid"
+start "$T/daemon_v8"
+R=$(CU -X POST $B/ev/off)
+has '"ev":"off"' "$R" "reponse ev=off"
+sleep 0.5
+[ -e "$T/ev-disabled" ] && say "PASS opt-out pose" || { say "ECHEC opt-out non pose"; fail=1; }
+kill -0 "$KPID" 2>/dev/null && { say "ECHEC feeder non tue"; fail=1; } || say "PASS feeder tue via pidfile"
+has "^EVCALL REVERT=1" "$(cat "$T/evcalls.log")" "revert appele (NDG_REVERT=1)"
+check "$(CU $B/ev)" '{"ok":true,"ev":"disabled","armed":true,"disabled":true,"feeder":false}' "GET -> disabled (mock ne desarme pas, opt-out seul)"
+stop
+kill_fake
+
+echo "== 18. anti-spam POST /ev (binaire B, defaut 5 s) =="
+rm -f "$T/ev-disabled"
+start "$T/daemon_v8s"
+CU -X POST $B/ev/on > /dev/null
+R2=$(CU -X POST $B/ev/off)
+has '"already":true' "$R2" "2e POST < 5 s -> already"
+stop
+
+echo "== 19. regression navprio/bootmode sur v8 =="
+printf 'AA_NAV_FOCUS=1\n' > "$T/settings.conf"
+start "$T/daemon_v8"
+R=$(CU $B/navprio)
+has '"set":1' "$R" "navprio lit persist"
+R=$(CU -X POST "$B/bootmode?value=client")
+check "$R" '{"ok":true,"mode":"client"}' "bootmode client"
+check "$(cat "$T/bootmode.conf")" "BOOTMODE=client" "bootmode persiste"
+check "$(CU -o /dev/null -w "%{http_code}" $B/tbt)" "200" "tbt sans script -> reponse (pas de hang)"
+stop
+
+echo
+if [ $fail -eq 0 ]; then echo "RESULTAT : TOUS PASS"; else echo "RESULTAT : ECHECS PRESENTS"; fi
+exit $fail

@@ -1,0 +1,12 @@
+[Unit]
+Description=EV auto-arm: shim AA automotive (sensor 23) dans AppProjection (garde persistante)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/bin/sh /rw_data/aa/ev/ev-auto-arm.sh
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
