@@ -39,6 +39,12 @@ Item {
     // robuste au pas de 0.5 % du SoC ; la session survit a la navigation
     property real estKw: -1
     property real sessStartSoc: -1
+    // v46 : temps de session = horloge du daemon (CLOCK_MONOTONIC, re-ancree
+    // apres coupure/reprise) — Date.now() est banni : les rebases d'horloge
+    // (prouve le 25/12, +1 h a 17:45) faisaient afficher "1 h 04" fantome.
+    // v46.1 : sessStartMs = ancre de repli UNIQUEMENT pour l'AC (pas de
+    // session daemon : le recorder est DC-only, seuil 20 kW).
+    property real sessRelS: -1
     property double sessStartMs: 0
 
     // v11 : energie accumulee de la session (integration de kwShown, dt reel)
@@ -97,7 +103,11 @@ Item {
     // des le premier tick (72.5 kWh / 2.7 kW = 16.1 min par point de %)
     readonly property real acMinPerPct: capacityKwh * 60 / (acFixedKw * 100)
 
-    readonly property real kwShown: {
+    // v46 : puissance brute CAN (renommee kwRaw) — le garde anti-menteur
+    // (tenue 3 min des piques 140->0->140 kW, artefacts CAN prouves sur les
+    // photos du 25/12 : la borne ne fait jamais ca) est applique au tick
+    // ci-dessous, kwShown = valeur affichee.
+    readonly property real kwRaw: {
         if (!charging) return 0
         if (chgDC) {
             if (modelKw > 0.05) return modelKw
@@ -107,6 +117,9 @@ Item {
         // AC : 2.7 kW fixes en permanence (plus d'estimation pente de session)
         return acFixedKw
     }
+    property real kwShown: 0
+    property real lastGoodKw: 0
+    property double lastGoodMs: 0
 
     // ---- historiques ------------------------------------------------------
     // puissance / mode : collecte en charge uniquement, 600 pts a 4 s
@@ -122,16 +135,23 @@ Item {
     property var kwHist: []
     property var chgModeHist: []
     // v42.2 : puissance traction hors charge — |kw| moteur (0x253 via
-    // /status drive.kw, signe), 1 point / 10 s, fenetre glissante 30 min.
-    // Horodatee : la page cachee fige la collecte, la purge par age
-    // resorbe le trou au retour. Avant : le grand graphe du bas restait
-    // vide hors charge (kwHist pousse en charge uniquement, vide 90 s
-    // apres la fin de charge).
+    // /status drive.kw, signe). v47 : echantillonnage DEPLACE ICI (avant :
+    // le poll de la page, qui ne tourne que tuile ouverte — le graphe
+    // restait vide tant que la page Batterie n'avait jamais ete affichee,
+    // bug du 28/12). Le singleton vit depuis le boot : le Timer sonde
+    // /status a 2 s pendant une session de route. Fenetre glissante 4 h /
+    // 8000 pts (100 km de ville a 2 s ~ 6000 pts) ; abscisse du graphe =
+    // km cumules de la session (drive.dist_km du daemon).
     property var drvKwHist: []
     property var drvKwHistT: []               // horodatages (ms) de drvKwHist
-    readonly property int drvKwMaxPts: 901    // 30 min a 2 s (+1)
-    readonly property int drvKwKeepMs: 1800000
+    property var drvKmAt: []                  // km cumules de session a l'echantillon
+    readonly property int drvKwMaxPts: 8000
+    readonly property int drvKwKeepMs: 14400000   // 4 h (100 km a 25 km/h)
     property real drvLastKwMs: 0
+    // v47 : etat de la session de route (bloc drive du /status)
+    property bool driveActive: false
+    property double driveTrelS: -1            // t_rel_s daemon ; baisse = NOUVELLE session
+    property double driveKmCum: 0             // dist_km de la session en cours
     property var socHist: []
     property var socHistT: []                  // horodatages (ms) de socHist
     property int tick: 0
@@ -185,24 +205,25 @@ Item {
         }
     }
 
-    // v42.2 : echantillon traction (appele par phApplyStatus — le poll
-    // /status existe deja, aucune requete HTTP ajoutee). v42.4 : SIGNE
-    // (la traction va de -150 kW de regen a +160 kW d'acceleration,
-    // demande du 23/12) et pitch 2 s (garde 1,9 s = 1 point par poll 2 s).
-    function pushDrvKw(kw) {
+    // v47 : echantillon traction — kw signe + km cumule de la session
+    // (abscisse du graphe traction). Garde 1,9 s = 1 point par poll 2 s.
+    function pushDrvSample(kw, km) {
         var now = Date.now()
         if (now - root.drvLastKwMs < 1900) return
         root.drvLastKwMs = now
         root.drvKwHist.push(kw)
         root.drvKwHistT.push(now)
+        root.drvKmAt.push(km)
         while (root.drvKwHistT.length > 0
                && now - root.drvKwHistT[0] > root.drvKwKeepMs) {
             root.drvKwHist.shift()
             root.drvKwHistT.shift()
+            root.drvKmAt.shift()
         }
         while (root.drvKwHist.length > root.drvKwMaxPts) {
             root.drvKwHist.shift()
             root.drvKwHistT.shift()
+            root.drvKmAt.shift()
         }
     }
 
@@ -227,14 +248,15 @@ Item {
 
     // v14 : en AC le decompte est temps-reel — duree initiale calculee au
     // debut de session ((cible - SOC debut) x acMinPerPct) moins le temps
-    // ecoule depuis sessStartMs. Puissance constante ⇒ equivalent a un SOC
-    // lineaire, mais l'affichage descend a chaque tick (2 s) sans attendre le
-    // pas de SOC. -1 = pas de reference de session (repli formule SOC v13),
-    // -2 = atteint. DC : non utilise.
+    // ecoule depuis le debut de session (v46 : sessRelS du daemon).
+    // Puissance constante ⇒ equivalent a un SOC lineaire, mais l'affichage
+    // descend a chaque tick (2 s) sans attendre le pas de SOC. -1 = pas de
+    // reference de session (repli formule SOC v13), -2 = atteint. DC : non
+    // utilise.
     function estMinAcTime(targetPct) {
-        if (root.sessStartSoc < 0 || root.sessStartMs <= 0) return -1
+        if (root.sessStartSoc < 0 || root.sessRelS < 0) return -1
         var rem = (targetPct - root.sessStartSoc) * root.acMinPerPct
-                  - (Date.now() - root.sessStartMs) / 60000.0
+                  - root.sessRelS / 60.0
         return rem > 0 ? rem : -2
     }
     // heure de fin estimee (AC uniquement, cible 100 %) ; "" si indisponible
@@ -317,20 +339,67 @@ Item {
                 var st = d.stats
                 root.chargeValid = (st && st.charge_kw_valid === true)
                 root.chargeKw = (st && typeof st.charge_kw === "number") ? st.charge_kw : 0.0
+                // v47 : session de route — detection, remise a zero a chaque
+                // nouvelle session, echantillonnage kw+km. Le graphe traction
+                // vit desormais ici, page Batterie ouverte ou non.
+                var da = !!(d.drive && d.drive.active === true)
+                var trel = (d.drive && typeof d.drive.t_rel_s === "number")
+                           ? d.drive.t_rel_s : -1
+                var dkm = (d.drive && typeof d.drive.dist_km === "number")
+                          ? d.drive.dist_km : -1
+                if (da && ((root.driveActive && root.driveTrelS >= 0
+                            && trel < root.driveTrelS - 1)
+                           || (root.driveKmCum > 0.5 && dkm >= 0
+                               && dkm < root.driveKmCum - 0.5))) {
+                    // nouvelle session : t_rel_s / dist_km re-ancres par le
+                    // daemon — la fenetre du graphe repart de zero
+                    root.drvKwHist = []
+                    root.drvKwHistT = []
+                    root.drvKmAt = []
+                    root.driveKmCum = 0
+                    root.drvLastKwMs = 0
+                }
+                root.driveTrelS = trel
+                root.driveActive = da
+                if (da && dkm >= 0) {
+                    root.driveKmCum = dkm
+                    // kw invalide = 0 (la traction est bien nulle a l'arret,
+                    // regle maison) — un point 0 plutot qu'un trou dans l'axe km
+                    if (typeof d.drive.kw === "number")
+                        root.pushDrvSample(d.drive.kw_valid === true
+                                           ? d.drive.kw : 0, dkm)
+                }
                 if (root.charging && root.socValid) {
                     if (root.sessStartSoc < 0) {
                         root.sessStartSoc = root.socPct
-                        root.sessStartMs = Date.now()
                         root.estKw = -1
                         root.sessKwh = 0
                         root.lastTickMs = Date.now()
                         root.lastSessKwh = -1
                         root.lastSessMin = -1
+                    }
+                    // v46 : temps et energie de session = daemon (monotone
+                    // re-ancree, energie incluant les trous projetes). La
+                    // tuile ne date plus rien elle-meme — SAUF en AC : le
+                    // recorder daemon est DC-only (seuil 20 kW), donc
+                    // ses_rel_s = -1 en AC. Repli v46.1 : chrono local de la
+                    // tuile pour l'AC (comportement pre-v46, la maison).
+                    if (typeof d.ses_rel_s === "number" && d.ses_rel_s >= 0) {
+                        root.sessRelS = d.ses_rel_s
+                        root.sessStartMs = 0
+                    } else if (root.chgAC) {
+                        if (root.sessStartMs <= 0) root.sessStartMs = Date.now()
+                        root.sessRelS = (Date.now() - root.sessStartMs) / 1000.0
+                    }
+                    if (typeof d.ses_kwh === "number" && d.ses_kwh >= 0) {
+                        root.sessKwh = d.ses_kwh
                     } else {
-                        var dtH = (Date.now() - root.sessStartMs) / 3600000.0
+                        var dtH = root.sessRelS / 3600.0
                         var kw = ((root.socPct - root.sessStartSoc) / 100.0 * root.capacityKwh) / dtH
                         root.estKw = (dtH >= 0.033 && kw > 0 && kw <= 250) ? kw : -1
                     }
+                    if (root.sessRelS > 120 && root.sessKwh > 0)
+                        root.estKw = root.sessKwh / (root.sessRelS / 3600.0)
                 }
                 // (remise a zero de session en cas d'arret : geree par le Timer)
             } catch (e) { root.serviceOk = false }
@@ -338,10 +407,10 @@ Item {
         x.send()
     }
 
-    // collecte : rapide en charge (2 s), lente a l'arret (30 s, tuile a jour)
+    // collecte : rapide en charge ou en route (2 s), lente a l'arret (30 s)
     Timer {
         id: collectTimer
-        interval: root.charging ? 2000 : 30000
+        interval: root.charging || root.driveActive ? 2000 : 30000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -349,6 +418,26 @@ Item {
         onTriggered: {
             root.refresh()
             root.tick++
+            // v46 : garde anti-menteur — en DC, un kW < 1.5 alors que la
+            // session tourne = artefact CAN (piques 140 -> 0 -> 140 kW en
+            // quelques secondes ; la borne ne fait jamais ca, photos du
+            // 25/12) : la derniere valeur saine est tenue 3 min. Un vrai
+            // zero (debranchement, fin de taper) s'affiche apres.
+            if (root.chgDC) {
+                if (root.kwRaw >= 1.5) {
+                    root.lastGoodKw = root.kwRaw
+                    root.lastGoodMs = Date.now()
+                    root.kwShown = root.kwRaw
+                } else if (root.lastGoodKw > 0
+                           && Date.now() - root.lastGoodMs < 180000) {
+                    root.kwShown = root.lastGoodKw
+                } else {
+                    root.kwShown = root.kwRaw
+                }
+            } else {
+                root.kwShown = root.kwRaw
+                if (!root.charging) root.lastGoodKw = 0
+            }
             if (root.charging) {
                 root.chgOffTicks = 0
                 // energie de session : integration de kwShown sur dt reel
@@ -374,16 +463,23 @@ Item {
                 root.chgOffTicks++
                 if (root.chgOffTicks === 3) {           // fin de session confirmee
                     root.lastSessKwh = root.sessKwh     // totaux figes pour la box
-                    root.lastSessMin = root.sessStartMs > 0
-                            ? Math.round((Date.now() - root.sessStartMs) / 60000) : -1
+                    root.lastSessMin = root.sessRelS >= 0
+                            ? Math.round(root.sessRelS / 60.0) : -1
                     root.clearHist()
                     root.sessStartSoc = -1
+                    root.sessRelS = -1
+                    root.sessStartMs = 0
                     root.estKw = -1
                     root.lastTickMs = 0
                 }
             }
         }
     }
+
+    // v47 : demarrage de route — premier poll immediat (sinon le Timer
+    // repartait sur un cycle 2 s complet). La detection elle-meme peut
+    // garder un retard d'un cycle arret (30 s max, connu et assume).
+    onDriveActiveChanged: if (driveActive) refresh()
 
     Component.onCompleted: refresh()
 }

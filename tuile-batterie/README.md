@@ -1,11 +1,12 @@
-# Ioniq 5 — tuile + sous-menu « Batterie » (état final V1.2.1)
+# Ioniq 5 — tuile + sous-menu « Batterie » (état V1.3 — v47.8)
 
 Tuile et sous-menu Batterie pour l'écran d'accueil Hyundai Ioniq 5
-(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État final V1.2** : identique
-bit à bit à l'état injecté sur la voiture (md5 vérifiés), avec la tuile
-Batterie à la place de la tuile « battery » SCOURGE (retirée et archivée).
-**V1.2.1** ajoute les candidats préparés le 20/12 soir (non injectés, voiture
-hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation ».
+(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État V1.3** : identique à
+l'état injecté sur la voiture le 29/12/2026 (md5 vérifiés à bord, rituel
+anti-écran-noir complet). La tuile Batterie remplace la tuile « battery »
+SCOURGE (retirée et archivée).
+
+![Page Batterie — rejeu de la session route du 25/12, graphe puissance v47, zoom 50 km](visuel/capture_v47_rejeu_route.png)
 
 ![Page Batterie — jour, en charge AC](visuel/capture_jour.png)
 
@@ -19,8 +20,8 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
 | `qml/HomeScreen/main.qml` | main.qml déployé : calque icônes wifi + indicateur « DC xxx kW » dans la barre du haut |
 | `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test de l'indicateur DC : affiché en permanence, valeur figée 230 kW |
 | `qml/component/BatterieTile.qml` | Tuile de l'écran d'accueil (label « Batterie », valeurs T° + kW) |
-| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions DC, T° extérieure, SOC session (v35) |
-| `qml/component/battmon/BattMon.qml` | Collecte temps réel (daemon `127.0.0.1:8088`), estimations, historiques |
+| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions (DC et route), T° extérieure, SOC session, projection de coût (v48) |
+| `qml/component/battmon/BattMon.qml` | Collecte temps réel (daemon `127.0.0.1:8088`), estimations, historiques, échantillonnage traction 4 h (v47) |
 | `qml/component/battmon/qmldir` | Déclaration du singleton BattMon |
 | `qml/component/battmon/ioniq5_model_small.png` | Image véhicule de la box coût |
 | `qml/component/battmon/ioniq5_wire_bg.png` | Fond d'écran filaire de la page (masqué la nuit) |
@@ -28,8 +29,9 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
 | `scripts/check_qml.py` | Vérif d'équilibre des délimiteurs du QML modifié (scanner à états) |
 | `daemon/src/` | Source du daemon v6 (2026-12-20.6) : `/status`, `/sessions`, `/history`, `/price`, `/env` — CSV sessions 5 champs (SOC, kW, T° batt, T° ext) |
 | `demo/` | Session DC fictive de test (celle embarquée sur la voiture) : charge 9 → 85 %, 40 min, coupure contact 10 min, T° ext loguée |
-| `visuel/` | Captures jour/nuit, GIF d'animation de charge, visuels icône charge DC (dégradé défilant), mockups + capture rejeu/T° ext |
+| `visuel/` | Captures jour/nuit, capture v47 (rejeu route), schéma de fonctionnement, mockups validés, GIF d'animation de charge |
 | `ETAT_FINAL.md` | Journal complet des versions v11 → v35 (tests, injections, md5, backups) |
+| `NOTES-CORRECTIONS.md` | Journal des corrections et injections v36 → v47.8 (29/12) |
 
 ## Fonctions
 
@@ -39,38 +41,46 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
   orange/rouge défilant (vague diagonale, bouclage sans saut), visible
   uniquement pendant une charge rapide DC (`BattMon.chgDC` + puissance valide
   du daemon 8088). Même calque que les icônes wifi d'état (`main.qml`).
-
-![Icône charge DC (dégradé orange/rouge défilant)](visuel/icone_charge_dc.gif)
 - **Température batterie** : graphe 2 h horodaté, couleur thermique,
-  remplissage dégradé sous la courbe (style mini-graphe SOC) ; **ETA consigne
-  preheat 21 °C** pendant le preheat effectif.
+  remplissage dégradé sous la courbe qui **suit la couleur de la donnée**
+  (v47.6) ; **ETA consigne preheat 21 °C** pendant le preheat effectif,
+  puissance de chauffe (`heaterKw`) affichée.
 - **Température extérieure (V1.2)** : « T° ext : x °C » dans la tuile
   Température batterie (dégradé thermique), lue dans `appClimateModel.ambienTemp`
   (même source que le cluster), poussée au daemon toutes les 10 s (`POST /env`)
   et **historisée dans les CSV de session** (5e colonne `out_temp_c`) ;
   affichage « -- » si indisponible.
-- **Puissance de recharge** : graphe 10 min en silhouette dégradée + ligne de
-  crête (AC teal / DC bleu), gestion des trous de collecte.
+- **Puissance instantanée (v47)** : graphe style « consommation » —
+  remplissage dégradé deux tons coupé à l'axe zéro (ambre = traction,
+  vert = régénération), abscisse en **km de session**, zoom **20 / 50 / 100 km**,
+  ligne moyenne pointillée signée, échelle Y sur le **P98** (pics brefs rognés
+  et marqués « ▲ pic N kW hors cadre », un pic soutenu étire toujours l'axe).
+  Échantillonnage dans BattMon (singleton vivant depuis le boot, fenêtre
+  glissante 4 h / 8 000 pts) : le tracé existe **dès qu'une session de route
+  démarre**, sans avoir à ouvrir la tuile.
 - **Session** : temps, énergie, puissance moyenne, estimés 80 % / 100 % ;
   en AC, décompte temps réel depuis le début de session + heure de fin
   estimée dans la ligne de statut. **SOC départ → fin** de la session dans
-  la box (V1.2, affiché en rejeu).
-- **Rejeu des sessions DC** : bouton « Rejouer » + menu déroulant (10
-  dernières sessions : date · SOC départ → fin · durée · kW max), courbes
-  grisées rejouées sur les 3 graphes, **ponts pointillés « reconstruction »**
-  sur les coupures contact (trous > 180 s), box session et coût **figés au
-  prix enregistré** (endpoint `/price`, prix écrit dans l'en-tête des CSV),
-  chip « Historique », retour au direct automatique dès qu'une vraie charge
-  démarre. Sessions = CSV horodatés (1 ligne / 30 s,
-  SOC/Puissance/T° batt/T° ext) écrits par le daemon dans
-  `/voicememo/battmon/sessions/` (142 Mo dédiés) — l'enregistrement continue
-  même contact coupé.
-
-![Rejeu d'une session DC : courbes, pont pointillé, box session et coût figés (mockup v34)](visuel/mockup_rejouer_v34.png)
-![État final V1.2 sur la voiture : T° ext : 8 °C, slot SOC, preheat actif avec ETA consigne 21 °C](visuel/capture_v35.png)
-- **Coût estimé** : molettes « capsule » prix du kW (dégradé
-  #1FB3A0/#1EC1D1/#13B1E1), voiture filaire, badge de charge animé
-  (voir `visuel/animation_charge.gif`).
+  la box (affiché en rejeu).
+- **Rejeu des sessions (DC et route)** : bouton « Rejouer » + menu déroulant
+  2 colonnes (Recharge / Route — 10 sessions chacune : date · km ou SOC ·
+  durée), courbes rejouées sur les 3 graphes, **ponts pointillés
+  « reconstruction »** sur les coupures contact (trous > 180 s), box session
+  et coût **figés au prix enregistré** (endpoint `/price`, prix écrit dans
+  l'en-tête des CSV), chip « fin », retour au direct automatique dès qu'une
+  vraie charge démarre. Rejeu **décimé ~1 200 points** (v47.7) : fluide au
+  balayage, pics conservés. Sessions = CSV horodatés écrits par le daemon
+  dans `/voicememo/battmon/sessions/` (142 Mo dédiés) — l'enregistrement
+  continue même contact coupé.
+- **Coût de la recharge (v48)** : molettes « capsule » prix du kW (dégradé
+  #1FB3A0/#1EC1D1/#13B1E1), voiture filaire, badge de charge animé.
+  **Hors charge** : le coût estimé devient une **projection du prochain
+  branchement** (kWh manquants jusqu'à 80 % — ou 100 % si SOC ≥ 80 — × prix
+  tourné), recalculée en continu. **En charge** : coût de la session,
+  recalculé si on retouche le prix (correction d'oubli). **Prix persistant** :
+  au démarrage la tuile lit le dernier prix archivé du daemon (`GET /price`)
+  — fini le retour à 0,59 €, et le push de démarrage qui écrasait l'archive
+  est supprimé.
 - **Preheat batterie** : bouton + machine d'états complète (arrêté / envoi… /
   demandée / démarrage / préparation / actif / arrêt… / non confirmé /
   service indisponible), pastille et texte colorés jour et nuit.
@@ -83,7 +93,60 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
 
 ![Animation de charge (box coût)](visuel/animation_charge.gif)
 
-## Historique condensé (détail complet dans `ETAT_FINAL.md`)
+## Nouveautés V1.3 — refonte v47 + coût v48 (29/12/2026)
+
+### Graphe puissance relu pour la lecture
+
+![Graphe puissance — zoom 50 km, moyenne, échelle P98 (mockup validé)](visuel/mockup_puissance_v47.png)
+
+- remplissage dégradé deux tons coupé à l'axe zéro (choix A validé : ambre
+  0.75→0.08 en traction, vert 0.08→0.75 en régénération) ;
+- abscisse en **km de session** (axe linéaire, graduations 20/15/10/5/0),
+  boutons de zoom **20 / 50 / 100 km** dans le titre ;
+- ligne moyenne **signée** sur les échantillons visibles ;
+- échelle Y sur le **P98** des |kW| visibles : un pic bref ne déforme plus
+  tout le graphe — il est rogné au cadre et signalé « ▲ pic N kW hors
+  cadre », un pic soutenu étire toujours l'axe ;
+- crête décimée (et non supprimée) quand la densité monte : visible au
+  balayage ;
+- échantillonnage **déplacé dans BattMon** : vivant depuis le boot, le tracé
+  existe dès le début d'une session de route (fini le traçage conditionné à
+  l'ouverture de la tuile) ;
+- portage complet au rejeu des sessions route : km reconstruits depuis la
+  vitesse, mêmes couleurs, mêmes zooms, trous > 180 s en pont pointillé.
+
+### Carte température : le rejeu au rendu live
+
+- chaque segment du rejeu prend la **couleur thermique de la donnée**
+  (`tempColor` : bleu foncé −10 °C → bleu clair 20 °C → vert 21 °C →
+  jaune ~30 °C → rouge 40 °C) — fini le trait ambre uni ;
+- le **remplissage sous la courbe suit aussi la couleur** de la donnée
+  (tranches verticales décimées, alpha 0.16) — live et rejeu ;
+- rejeu décimé (~1 segment / 2 px, ~1 200 points sur la session test de
+  4 058) : fluide au balayage, le pic de 160 kW est conservé.
+
+### Box coût : projection live et prix persistant
+
+![Box coût — projection live du prochain branchement (mockup v48)](visuel/mockup_cout_projection_v48.png)
+
+- **hors charge**, le gros chiffre affiche le coût **projeté du prochain
+  branchement** : kWh manquants jusqu'à 80 % (ou 100 % si SOC déjà ≥ 80)
+  × prix tourné — recalculé en continu, on peut comparer les tarifs avant
+  d'arriver à la borne ;
+- **en charge**, coût de la session en cours ; la molette reste réglable
+  (correction d'oubli), le total se recalcule ;
+- **le prix survit aux redémarrages** : au démarrage la tuile lit
+  `GET /price` (le daemon archive chaque changement dans `price.txt`) —
+  0,59 € ne reste que le tout premier lancement ; le push de démarrage qui
+  écrasait l'archive avec la valeur par défaut a été supprimé ;
+- chip « ● Direct / ● fin » remonté en haut de la mini-box SOC (fin du
+  chevauchement avec la valeur en balayage).
+
+### Schéma de fonctionnement
+
+![Schéma de fonctionnement détaillé : sources, daemon, colonne direct et colonne logué](visuel/schema_fonctionnement.png)
+
+## Historique condensé (détail complet dans `ETAT_FINAL.md` et `NOTES-CORRECTIONS.md`)
 
 | Versions | Contenu |
 |---|---|
@@ -100,8 +163,15 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
 | v31–v31.2 | Rejeu des sessions DC complet : menu 10 sessions, fenêtre défilante 600 s, coût figé au prix enregistré (`/price`), ponts pointillés sur coupures contact, chip sans clic-traverse |
 | v33–v34 | Nouveau log fictif réaliste 9 → 85 % (plateau 120 kW, taper, coupure contact 10 min au milieu) + colonne T° ext `out_temp_c` (CSV v4) |
 | v35 | **V1.2** : T° extérieure dans la tuile (`appClimateModel.ambienTemp`, `POST /env` 10 s, daemon v6) + SOC départ → fin dans le menu et la box session |
-| v36–v37 | **V1.2.1** (préparation, non injecté) : filtres rejeu (T° et kW négatifs exclus, plongées corrigées, ponts pointillés) + hint « → glisser » masqué tant que le pan n'a pas de recul |
-| v39 | **Journal de bord** (préparation, non injecté) : sessions de ROUTE loggées par le daemon (`drive_*.csv`, 1 ligne / 10 s : SOC, kW traction signés 0x253, vitesse 0x1AB, T° batt, T° ext 0x226, rapport) ; ouverture rapport+READY tenus 15 s, fermeture P tenu 2 min, manoeuvres < 0,2 km écartées, reprise après contact (30 min) ; `/drivesessions` + `/drivehistory` ; menu Rejouer 2 colonnes (Recharge / Route). Décodes validés SCOURGE doc 35. Daemon compilé (md5 `17b4dd47478c`), page 2751 lignes `EQUILIBRE OK` |
+| v36–v37 | **V1.2.1** : filtres rejeu (T° et kW négatifs exclus, plongées corrigées, ponts pointillés) + hint « → glisser » masqué tant que le pan n'a pas de recul |
+| v39 | **Journal de bord** : sessions de ROUTE loggées par le daemon (`drive_*.csv`, 1 ligne / 10 s) ; `/drivesessions` + `/drivehistory` ; menu Rejouer 2 colonnes (Recharge / Route) |
+| v40–v42 | Session route manuelle (bouton de la barre de titre, 1 appui = arrêt), session courte affichée entière, kW du preheat (`heaterKw`), croix de suppression des sessions, TBT always-ready |
+| v46 | Daemon v46 : horloge monotone du daemon, garde anti-pic (`kwRaw` → `kwShown`), compensation SOC des coupures contact, ancre de repli AC |
+| v47 | Refonte mise en page : graphe T° aligné sur la colonne gauche (`sideTileH`), graphe puissance regagne 332 px, largeurs inchangées |
+| v47.1–v47.3 | Graphe puissance style « consommation » : dégradé deux tons, abscisse km, zoom 20/50/100 km, moyenne signée, échantillonnage dans BattMon 4 h / 8 000 pts, crête décimée au balayage |
+| v47.4–v47.6 | T° rejeu = rendu live exact (couleur thermique par segment), remplissage qui suit la couleur de la donnée (live et rejeu) |
+| v47.7 | Rejeu fluide : décimation ~1 200 pts (pics conservés), tracé T° allégé, plus de repaints à vide en rejeu |
+| v47.8 | **V1.3** : coût = projection live hors charge, prix restauré du daemon au démarrage (fini l'init 0,59), chip Direct remonté, points discrets du tracé T° rejeu supprimés |
 
 ## V1.2.1 déployée (20/12 soir)
 
@@ -109,20 +179,19 @@ hors ligne) : filtres rejeu v36, hint de glisser v37 — voir « En préparation
   (T°/kW < 0 exclus du rejeu) + hint v37 conditionnel — **posé à bord le
   20/12 soir, md5 vérifié** (backup `BatteriePage.avant-v37-20261220.qml`,
   a8674a0a). Test offscreen avec les args du live : zéro erreur QML.
-- **Pourquoi le swipe « ne fait rien » en temps réel** (constaté le 20/12,
-  capture ci-dessous) : le pan est borné à `points collectés − 150` (fenêtre
-  live). Collecte 4 s en charge / 30 s à l'arrêt, rétention 2 h : il faut
-  **10 min de charge** ou **75 min à l'arrêt** avant que le glisser révèle de
-  l'historique. Sous le seuil, rien ne bouge — comportement normal, le hint
-  v37 cesse de l'annoncer.
-- **Daemon v8 déployé** (md5 `476fb23d`, backup `battery_daemon.avant-v8-20261220`)
-  : compensation SOC des trous de coupure (`gap_est_kwh`, `energy_total_kwh`
-  dans /sessions et /history, clamp 240 kW, fuseau CET) + règle v7 (kw<5 et
-  SOC +1.0 %/30 s → kw=-1). Tests v8 12/12 et régression v7 OK.
-- Session réelle 090852 (CSV patché, backup `.avant-patch-v8`) : **5,15 kWh
-  loggés + 7,52 compensés = 12,67 kWh** vs borne 14,4 kWh / 4,93 € (−12 %).
+- **Pourquoi le swipe « ne fait rien » en temps réel** (constaté le 20/12) :
+  le pan est borné à `points collectés − 150` (fenêtre live). Collecte 4 s en
+  charge / 30 s à l'arrêt, rétention 2 h : il faut **10 min de charge** ou
+  **75 min à l'arrêt** avant que le glisser révèle de l'historique. Sous le
+  seuil, rien ne bouge — comportement normal, le hint v37 cesse de
+  l'annoncer. *(v47 : la fenêtre passe à 4 h / 8 000 pts dans BattMon.)*
+- **Daemon v8 déployé** (md5 `476fb23d`) : compensation SOC des trous de
+  coupure (`gap_est_kwh`, `energy_total_kwh` dans /sessions et /history,
+  clamp 240 kW, fuseau CET) + règle v7 (kw<5 et SOC +1.0 %/30 s → kw=-1).
+- Session réelle 090852 (CSV patché) : **5,15 kWh loggés + 7,52 compensés =
+  12,67 kWh** vs borne 14,4 kWh / 4,93 € (−12 %).
 
-![Temps réel 20/12 10:31 — hint « glisser » sans historique suffisant (v37 masque ce hint sous le seuil)](visuel/capture_temps_reel_1031.jpg)
+![Temps réel 20/12 10:31 — hint « glisser » sans historique suffisant](visuel/capture_temps_reel_1031.jpg)
 
 ## Prérequis
 
@@ -151,7 +220,7 @@ Le script :
    pousse les nouveaux (page, lanceur, tuile, battmon), vérifie les md5,
    remonte la partition en read-only ;
 5. relance l'UI par `kill -15` sur le PID (jamais `killall`) ;
-6. nettoye `/tmp`.
+6. nettoie `/tmp`.
 
 ## Installation (clé USB)
 
@@ -166,16 +235,16 @@ tar xzf /media/usb/tuile-batterie-v1.tar.gz -C /tmp
 cd /tmp/tuile-batterie-v1 && ./scripts/install.sh
 ```
 
-## md5 (état final V1, vérifiés sur la voiture)
+## md5 (état V1.3 — v47.8, vérifiés sur la voiture le 29/12/2026)
 
 ```
-5ace8229e0825a3b28bd6de06e352360  qml/HomeScreen/QHMI_HomeScreenMain_Advanced.qml
-e86f9fb45272e093d99fcd9ac915bd90  qml/HomeScreen/BatteriePage.qml
-8d264b8089bd0b37b2dbf32ade7bb6d9  qml/component/BatterieTile.qml
-6ad27bd7308c04cf434a5c4a5a681593  qml/component/battmon/BattMon.qml
-afcc645a237caf5734e532c5d78df587  qml/component/battmon/qmldir
+4df4b43cbe69290129ff0430f7f01e86  qml/HomeScreen/BatteriePage.qml
+05296e783d7b1a138ecec26e46e204c1  qml/component/battmon/BattMon.qml
+c4bbba23ff3a0740ea00a0e487067207  qml/component/BatterieTile.qml
+6fde7a0d9b94abf461a594a68246923e  qml/component/battmon/qmldir
 0cb1cc231db4060e38655860276e299b  qml/component/battmon/ioniq5_model_small.png
 e6f8ee518d41bf28edf7682b38a1da22  qml/component/battmon/ioniq5_wire_bg.png
+5ace8229e0825a3b28bd6de06e352360  qml/HomeScreen/QHMI_HomeScreenMain_Advanced.qml (inchangé)
 ```
 
 ## Origine et licences
