@@ -11,6 +11,8 @@ Tweaks de l'écran d'accueil Hyundai Ioniq 5 (HMC PRM/gen5,
 | [`tuile-wifi-aa/`](tuile-wifi-aa/) | Tuile wifi + Android Auto sans fil | Page wifi écran (AP / client / CarPlay), daemon wifi, boot automatique AP + AA, scripts de gestion, icônes d'état dans la barre du haut, **onglet Secours : terminal de secours local** (préréglages de réparation, console à verdicts, sans réseau). |
 | [`icone-dc-ui/`](icone-dc-ui/) | Icône charge DC UI | Indicateur « DC xxx kW » dans la barre du haut, dégradé orange/rouge défilant, visible uniquement pendant une charge rapide DC. |
 | [`tuile-tetris/`](tuile-tetris/) | Tuile Tetris | Jeu Tetris plein écran (duel écran splitté multipoint) ouvert depuis une tuile d'accueil ; v42.8 : bouton Quitter côté conducteur (accessible en mode 1 joueur). |
+| [`blocage-ota/`](blocage-ota/) | Blocage OTA Hyundai | Watcher systemd qui maintient AppDMClient en mode offline (D-Bus session, toutes les 30 s) : plus d'OTA qui effacerait les mods ; Bluelink, eCall/SOS et maj USB préservés. |
+| [`auto-disclaimer/`](auto-disclaimer/) | Auto-accept disclaimer | Écran d'accord du boot auto-accepté en ~1 s (timer QML sur Screen_AppStandbyClock_Confirm) ; bouton Accepter reste fonctionnel. |
 
 Chaque dossier contient son `README.md` détaillé (comportement, fichiers,
 injection, état). Les QML s'installent dans

@@ -424,6 +424,36 @@ fichiers** (BatteriePage.qml + component/battmon/BattMon.qml).
   (c) pas de sftp-server à bord → scp impossible, passer par `ssh cat` dans
   les deux sens (md5 identiques prouvés).
 
+## 11. SYSTEME — OTA-block + auto-accept disclaimer (29/12)
+
+Les deux en dur, sans interface : un service systemd + un QML patché.
+
+- **OTA block** : l'OTA passe par `AppDMClient` (`/app/bin/AppDMClient`, lancé par
+  AppLauncher, pas de service systemd). Interface D-Bus session
+  `com.lge.hkmc.avn.upgrade.fota.fotaInterface`, path `/com/lge/hkmc/avn/appfunc/AppDMClient` :
+  `setOFFlineMode(int32:1)` = mode offline (préserve Bluelink, eCall/SOS, maj USB) ;
+  `GetOTAEnableStatus` = support OTA de la région (1 en Europe), PAS l'état offline.
+  Logs : `/log_data/AppUpgrade/fota/DMClient.log`. Persistence :
+  `/rw_data/scripts/ota-block.sh` (watcher, un appel toutes les 30 s — CPU négligeable ;
+  le bus session est lu dans `/proc/<pid>/environ` d'AppDMClient car le socket change à
+  chaque boot) + `/etc/systemd/system/ota-block.service` (enabled, Nice 19, restart auto).
+  Preuve 14:09 : `mode : 1 , m_bOfflineMode : true` → « Currently Offline », result 0.
+  Rollback : `systemctl disable --now ota-block` + rm du script.
+  **Piège** : fichiers poussés en CRLF → `syntax error` du shell à bord — toujours
+  `tr -d '\r'` + `sh -n` avant enable.
+- **Auto-accept disclaimer** : l'écran d'accord du boot est
+  `/app/share/AppStandbyClock/qml_eco3.0/Screen_AppStandbyClock_Confirm.qml` (LF à bord).
+  Patch : `Timer autoAcceptAgree` (800 ms, repeat) →
+  `QML_Handler.qmlSendEvtKey(HMIEVENTS.KEY_EVT_CONFIRMSCREEN_BUTTON_CONFIRM_CLICKED)` —
+  le même événement que le bouton AGREE ; l'acceptation ferme l'écran et détruit le
+  timer. Effet : disclaimer visible ~1 s au boot puis auto-accepté. Backup
+  `.avant-autodiscl-20261229.qml` (md5 `969e5a57`), patché md5 `67e81901`. Test à
+  chaud : relance de l'appli (kill pidof, respawn par AppLauncher) charge le QML
+  sans crash mais ne réaffiche PAS l'écran confirm (boot only) — verdict réel au
+  prochain boot. Rollback : restaurer le `.avant-*` (remount rw).
+- Sources locales : scratchpad session `chantier-disclaimer-ota/` (Confirm.qml patché,
+  ota-block.sh, ota-block.service, captures discl-t2/t5.png).
+
 ## Injection (au GO) — rappel de la discipline maison
 
 - QML : `cat` local → `ssh 'cat > /tmp/x'`, backup `.avant-*` daté à bord, remount rw/ro,

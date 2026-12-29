@@ -1,0 +1,13 @@
+[Unit]
+Description=Block OTA updates (AppDMClient offline mode)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/rw_data/scripts/ota-block.sh
+Restart=always
+RestartSec=10
+Nice=19
+
+[Install]
+WantedBy=multi-user.target
