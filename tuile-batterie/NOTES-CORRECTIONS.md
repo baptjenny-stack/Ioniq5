@@ -395,10 +395,34 @@ fichiers** (BatteriePage.qml + component/battmon/BattMon.qml).
 
 ## 9. DETTES — voiture rallumée (rien de faisable hors ligne)
 
-- `TetrisGame.qml` : version voiture `9e2afd60` jamais revenue (absente du snapshot 23/12) → scp + diff + commit.
+- `TetrisGame.qml` — **Fait le 29/12** : les trois fichiers Tetris (`TetrisGame.qml` md5 `6c458dfa`, `TetrisPanel.qml` `7c00af6e`, `component/TetrisTile.qml` `56b39e73`, tous datés 23/12 à bord) rapatriés sur PC dans `Desktop/rapatriement-tetris-20261229/` (CABLAGE-TETRIS.txt : md5 + lignes de câblage QHMI). L'attendu `9e2afd60` n'était pas à bord sous cette empreinte — c'est l'état 23/12 de la voiture qui fait foi.
 - Source du daemon v46 (`2026-12-26.1`) : absente du PC, seul le binaire `67308742` est là → récupérer le source ou relire les constantes dans le binaire (20 kW, 30 min, 24 h, 8 Mo, 90 s, 5 km/h, 15 s).
 - `QHMI_HomeScreenMain_Advanced.qml` : jamais tiré de la voiture (copie 27/12 disponible, probablement identique). **Fait le 29/12** : récupéré dans le paquet de restauration (zip du 29/12, `arborescence/` + `archive/`).
 - **Horodatage des logs du daemon (PRÊT, pas de GO — 29/12)** : deux constats au dépouillement du jour. (a) `daemon.log` n'a AUCUN horodatage (le service fait un bête `>> daemon.log`) — impossible de dater une ligne. (b) Les noms de fichiers de session (`drive_AAAAMMJJ_HHMMSS.csv`) sont en UTC : le système est en fuseau UTC depuis le 27/12 04:33 (`/etc/localtime -> Universal`, vestige probable des corrections d'horloge de la session wifi/AA) — décalage −1 h en hiver, −2 h en été. **Diagnostic complet** : le noyau est À L'HEURE (29/12 : voiture 10:43:33 UTC = 11:43:32 PC, à la seconde près), les epoch sont sains, l'affichage du menu Rejouer est juste — seul l'écrit clair du daemon (noms, log) est décalé. **Correctif prêt** (sauvegarde `.avant-horodatage-*` du service, puis daemon-reload + restart) : dans `/etc/systemd/system/battery-daemon.service`, remplacer `exec ... >> /rw_data/battery/daemon.log 2>&1` par `... 2>&1 | while IFS= read -r l; do echo "$(TZ=Europe/Paris date "+%F %T") $l"; done >> /rw_data/battery/daemon.log` — chaque ligne préfixée de l'heure locale, le système reste en UTC. **À vérifier avant application** : l'existence de `/usr/share/zoneinfo/Europe/Paris` à bord ; élucider pourquoi le système est passé en UTC le 27/12 (ne pas toucher à `/etc/localtime` sans ça). Les noms de fichiers de session resteront en UTC quoi qu'il arrive (générés par le binaire, source perdue) — cosmétique, le tri reste correct.
+
+## 10. TETRIS — v42.8 : bouton Quitter côté conducteur (29/12)
+
+- Constat (propriétaire) : en mode 1 joueur, le bouton « Quitter » (`x:1740`,
+  haut droite de `TetrisPanel.qml`) est COUVERT par le masque d'invitation
+  Joueur 2 (Rectangle z:10 ancré sur rightGame) — il fallait d'abord toucher
+  la moitié Joueur 2 pour pouvoir quitter.
+- Correctif v42.8 : `TetrisPanel.qml` seul. `quitButton` déplacé `x:1740` →
+  `x:65` (côté conducteur, aligné sur le jeu Joueur 1 ; coin libre du jeu :
+  terrain à x:320 interne, commandes à y:290, titre DUEL centré ~x:960).
+  En-tête 42.7 → 42.8. Le libellé reste « Quitter ».
+- Vérif : qmlscene offscreen (stubs batterie, arbre-test) sur TetrisPanel +
+  TetrisGame + TetrisTile → 3 OK. Aucune collision géométrique.
+- À bord : backup `TetrisPanel.qml.avant-v428-20261229.qml` (md5 `7c00af6e`),
+  v42.8 md5 `f4fc5a9d` (3375 octets, CRLF comme à bord). Relances AppHomeScreen :
+  captures avant/après 385 Ko / 273 Ko / 275 Ko — écran vivant. Pas de cache QML
+  à bord (pas de /root/.cache).
+- Rappels d'injection appris ce jour : (a) `/` (ext4 mmcblk0p3) était repassé
+  ro depuis les injections batterie du matin — `mount -o remount,rw /` avant
+  écriture, remis ro après (le remount de /app seul échoue : /app est sur /).
+  (b) `pkill -f AppHomeScreen` se tue LUI-MÊME (le motif matche la ligne de
+  commande du shell ssh) → utiliser `kill $(pidof AppHomeScreen)`.
+  (c) pas de sftp-server à bord → scp impossible, passer par `ssh cat` dans
+  les deux sens (md5 identiques prouvés).
 
 ## Injection (au GO) — rappel de la discipline maison
 
