@@ -922,6 +922,15 @@ Item {
         return "Start preheat"
     }
     function phButtonEnabled() {
+        // v48 : preheat lance par le vehicule seul (BMS / AA / Maps) — le
+        // bouton ne commande pas ce qu'il n'a pas lance (REX 29/12 : le
+        // chip « actif (vehicule) » s'affichait, le bouton restait bleu
+        // et cliquable « Start preheat »). Inactif pendant la chauffe du
+        // vehicule, reactive par la garde de fraicheur 5 s de
+        // phPrecondConfirmed des que le BMS relache. NOTRE preheat garde
+        // son bouton Stop : phOn est vrai en meme temps que
+        // phPrecondConfirmed dans ce cas, la garde ci-dessous ne mord pas.
+        if (phPrecondConfirmed && !phOn) return false
         return phServiceOk && !phPending && phHeaterState !== "stopping"
                && phBlockReason === ""
                && (phOn || (phReady && !phTempHigh))
@@ -1079,6 +1088,21 @@ Item {
             var etaS = (21 - phBattMin) / slope * 60
             if (etaS > 5400) return "consigne 21 \u00b0C dans > 1 h 30"
             return "consigne 21 \u00b0C dans \u2248 " + fmtEta(etaS)
+        }
+        // v48 : 3e repli — preheat actif, rien de mesurable encore : le
+        // capteur 0x2FC rapporte des degres ENTIERS, la premiere tranche
+        // (ex. 12 -> 13 C) prend 2,8-5,4 min a ~4-5 kW ; ni l'ETA du daemon
+        // ni la pente n'existent pendant ce delai (constat 29/12 : preheat
+        // AA/Maps, eclair 4,9 kW affiche, ETA absente). Estimation par
+        // mini-table du modele appris (preheat_model.tsv, 6 sessions),
+        // marquee « estimee » — la mesure reprend la main des que la pente
+        // est lisible.
+        if (phBattValid && phBattMin > 0 && phBattMin < 21) {
+            var etaEst = (21 - phBattMin)
+                         * (phBattMin <= 14 ? 3.0 : (phBattMin <= 17 ? 3.7 : 4.5))
+                         * 60
+            if (etaEst > 5400) return "consigne 21 \u00b0C dans > 1 h 30"
+            return "consigne 21 \u00b0C dans \u2248 " + fmtEta(etaEst) + " (estim\u00e9e)"
         }
         return ""
     }

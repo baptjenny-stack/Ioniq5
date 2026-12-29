@@ -130,6 +130,48 @@ propre burst. Le bouton Start/Stop n'est pas touché : on affiche, on ne command
 `BatteriePage.avant-fix-statut-vehicule-20261229.qml` (md5 `792e3b96`).
 **Test** : `check-qml-local.sh` → 4 fichiers OK.
 
+## 4. INTÉGRÉ (local, v48) — ETA estimée dès le début d'un preheat (constat AA/Maps du 29/12)
+
+Constat (photo propriétaire) : preheat lancé par Google Maps / AA sans fil —
+chip « ● actif (véhicule) » correct, éclair « 4.9 kW » affiché, mais **pas
+d'ETA**. Diagnostic : les deux sources d'ETA sont mesurées — le `/model` du
+daemon renvoie `eta_21c_s = -1` tant que SA pente n'est pas mesurable
+(`warm_rate = 0`), et le repli pente de la tuile exige une pente > 0
+(garde-fou v47 anti « 30 h 30 ») — or le capteur 0x2FC rapporte des degrés
+**entiers** : la première tranche (12 → 13 °C) prend 2,8-5,4 min à ~4-5 kW
+(modèle appris) → aucun signal pendant 3-5 min. Correctif v48 : **troisième
+repli** dans `preheatEtaText()` — estimation par mini-table du modèle appris
+(≤ 14 °C : 3,0 min/°C ; 15-17 : 3,7 ; ≥ 18 : 4,5), affichée
+« consigne 21 °C dans ≈ N min (estimée) » ; la mesure (daemon ou pente)
+reprend la main dès qu'elle est lisible, le mot « estimée » disparaît.
+Côté tuile seul, daemon intact, garde-fous conservés. Check QML 4/4.
+**INJECTÉE le 29/12 avec la 4bis (lot v48, un seul GO)** : md5 `88bf66b3`
+des deux côtés, baseline `4df4b43c` / 1 process vérifiée, backup
+`BatteriePage.qml.avant-v48-20261229.qml` à bord, capture de contrôle
+`verif-v48.png` (274 Ko, écran vivant).
+
+
+
+## 4bis. INTÉGRÉ (local, v48) — bouton inactif pendant un preheat véhicule (REX 29/12)
+
+REX propriétaire (preheat AA/Maps, ~3 min de test) : chip
+« ● actif (véhicule) » correct, textes et états du bouton corrects en usage
+normal — mais le bouton restait bleu et cliquable « Start preheat » pendant
+que le BMS chauffait déjà : un appui aurait envoyé une demande redondante.
+C'était la décision du matin (« on affiche, on ne commande pas ») :
+**révisée au vu du réel**. Correctif v48 : `phButtonEnabled()` refuse
+l'activation tant que `phPrecondConfirmed && !phOn` (preheat du véhicule,
+pas le nôtre) ; réactivation automatique par la garde de fraîcheur 5 s de
+`phPrecondConfirmed` quand le BMS relâche. NOTRE preheat garde son bouton
+Stop (phOn vrai en même temps que phPrecondConfirmed — la garde ne mord
+pas). Porte ouverte plus tard : « Stop » sur un preheat véhicule si le
+daemon s'avère un jour capable d'arrêter proprement une chauffe BMS
+(testable). Check QML 4/4. **INJECTÉE le 29/12 avec la 4 (lot v48, un
+GO)** — voir la note d'injection en section 4. Le propriétaire validera en
+réel : bouton inactif pendant un preheat AA/BMS, re-disponible après
+l'arrêt auto (≤ 5 s si AA relâche avant consigne ; quand la T° redescend
+sous 21 °C si la consigne est atteinte).
+
 ## 5. INTÉGRÉ (local, v47) — la fourchette d'ETA s'affiche enfin
 
 **Constat** : le daemon calcule une fourchette (`eta_low_s` = 0,8×, `eta_high_s` = 1,25×) ;
@@ -355,7 +397,8 @@ fichiers** (BatteriePage.qml + component/battmon/BattMon.qml).
 
 - `TetrisGame.qml` : version voiture `9e2afd60` jamais revenue (absente du snapshot 23/12) → scp + diff + commit.
 - Source du daemon v46 (`2026-12-26.1`) : absente du PC, seul le binaire `67308742` est là → récupérer le source ou relire les constantes dans le binaire (20 kW, 30 min, 24 h, 8 Mo, 90 s, 5 km/h, 15 s).
-- `QHMI_HomeScreenMain_Advanced.qml` : jamais tiré de la voiture (copie 27/12 disponible, probablement identique).
+- `QHMI_HomeScreenMain_Advanced.qml` : jamais tiré de la voiture (copie 27/12 disponible, probablement identique). **Fait le 29/12** : récupéré dans le paquet de restauration (zip du 29/12, `arborescence/` + `archive/`).
+- **Horodatage des logs du daemon (PRÊT, pas de GO — 29/12)** : deux constats au dépouillement du jour. (a) `daemon.log` n'a AUCUN horodatage (le service fait un bête `>> daemon.log`) — impossible de dater une ligne. (b) Les noms de fichiers de session (`drive_AAAAMMJJ_HHMMSS.csv`) sont en UTC : le système est en fuseau UTC depuis le 27/12 04:33 (`/etc/localtime -> Universal`, vestige probable des corrections d'horloge de la session wifi/AA) — décalage −1 h en hiver, −2 h en été. **Diagnostic complet** : le noyau est À L'HEURE (29/12 : voiture 10:43:33 UTC = 11:43:32 PC, à la seconde près), les epoch sont sains, l'affichage du menu Rejouer est juste — seul l'écrit clair du daemon (noms, log) est décalé. **Correctif prêt** (sauvegarde `.avant-horodatage-*` du service, puis daemon-reload + restart) : dans `/etc/systemd/system/battery-daemon.service`, remplacer `exec ... >> /rw_data/battery/daemon.log 2>&1` par `... 2>&1 | while IFS= read -r l; do echo "$(TZ=Europe/Paris date "+%F %T") $l"; done >> /rw_data/battery/daemon.log` — chaque ligne préfixée de l'heure locale, le système reste en UTC. **À vérifier avant application** : l'existence de `/usr/share/zoneinfo/Europe/Paris` à bord ; élucider pourquoi le système est passé en UTC le 27/12 (ne pas toucher à `/etc/localtime` sans ça). Les noms de fichiers de session resteront en UTC quoi qu'il arrive (générés par le binaire, source perdue) — cosmétique, le tri reste correct.
 
 ## Injection (au GO) — rappel de la discipline maison
 

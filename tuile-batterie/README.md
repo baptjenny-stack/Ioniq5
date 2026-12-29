@@ -1,9 +1,10 @@
-# Ioniq 5 — tuile + sous-menu « Batterie » (état V1.3 — v47.8)
+# Ioniq 5 — tuile + sous-menu « Batterie » (état V1.3.1 — v48)
 
 Tuile et sous-menu Batterie pour l'écran d'accueil Hyundai Ioniq 5
-(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État V1.3** : identique à
-l'état injecté sur la voiture le 29/12/2026 (md5 vérifiés à bord, rituel
-anti-écran-noir complet). La tuile Batterie remplace la tuile « battery »
+(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État V1.3.1** : identique à
+l'état injecté sur la voiture le 29/12/2026 au soir (md5 vérifiés à bord,
+rituel anti-écran-noir complet) — v48 ajoute le bouton inactif pendant un
+preheat lancé par le véhicule et l'ETA « estimée » au démarrage d'un preheat. La tuile Batterie remplace la tuile « battery »
 SCOURGE (retirée et archivée).
 
 ![Page Batterie — rejeu de la session route du 25/12, graphe puissance v47, zoom 50 km](visuel/capture_v47_rejeu_route.png)
@@ -20,7 +21,7 @@ SCOURGE (retirée et archivée).
 | `qml/HomeScreen/main.qml` | main.qml déployé : calque icônes wifi + indicateur « DC xxx kW » dans la barre du haut |
 | `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test de l'indicateur DC : affiché en permanence, valeur figée 230 kW |
 | `qml/component/BatterieTile.qml` | Tuile de l'écran d'accueil (label « Batterie », valeurs T° + kW) |
-| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions (DC et route), T° extérieure, SOC session, projection de coût (v48) |
+| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions (DC et route), T° extérieure, SOC session, projection de coût, prix persistant, bouton inactif sur preheat véhicule, ETA estimée (v48) |
 | `qml/component/battmon/BattMon.qml` | Collecte temps réel (daemon `127.0.0.1:8088`), estimations, historiques, échantillonnage traction 4 h (v47) |
 | `qml/component/battmon/qmldir` | Déclaration du singleton BattMon |
 | `qml/component/battmon/ioniq5_model_small.png` | Image véhicule de la box coût |
@@ -29,6 +30,7 @@ SCOURGE (retirée et archivée).
 | `scripts/check_qml.py` | Vérif d'équilibre des délimiteurs du QML modifié (scanner à états) |
 | `daemon/src/` | Source du daemon v6 (2026-12-20.6) : `/status`, `/sessions`, `/history`, `/price`, `/env` — CSV sessions 5 champs (SOC, kW, T° batt, T° ext) |
 | `demo/` | Session DC fictive de test (celle embarquée sur la voiture) : charge 9 → 85 %, 40 min, coupure contact 10 min, T° ext loguée |
+| `package/` | Paquets prêts à copier : `tuile-batterie-v1.tar.gz` (historique) + `tuile-batterie-complete-v48-20261229.zip` — **paquet complet de restauration** (état v48 + manifeste md5 + guide pas à pas + bazar historique v8 → v46) |
 | `visuel/` | Captures jour/nuit, capture v47 (rejeu route), schéma de fonctionnement, mockups validés, GIF d'animation de charge |
 | `ETAT_FINAL.md` | Journal complet des versions v11 → v35 (tests, injections, md5, backups) |
 | `NOTES-CORRECTIONS.md` | Journal des corrections et injections v36 → v47.8 (29/12) |
@@ -172,6 +174,7 @@ SCOURGE (retirée et archivée).
 | v47.4–v47.6 | T° rejeu = rendu live exact (couleur thermique par segment), remplissage qui suit la couleur de la donnée (live et rejeu) |
 | v47.7 | Rejeu fluide : décimation ~1 200 pts (pics conservés), tracé T° allégé, plus de repaints à vide en rejeu |
 | v47.8 | **V1.3** : coût = projection live hors charge, prix restauré du daemon au démarrage (fini l'init 0,59), chip Direct remonté, points discrets du tracé T° rejeu supprimés |
+| v48 | **V1.3.1** : bouton inactif pendant un preheat lancé par le véhicule (réactivation ≤ 5 s après relâchement du BMS, ou quand la T° redescend sous 21 °C si la consigne est atteinte), ETA « estimée » pendant les 3-5 premières minutes (mini-table du modèle appris — le capteur 0x2FC rapporte des degrés entiers — la mesure reprend la main ensuite) |
 
 ## V1.2.1 déployée (20/12 soir)
 
@@ -238,7 +241,7 @@ cd /tmp/tuile-batterie-v1 && ./scripts/install.sh
 ## md5 (état V1.3 — v47.8, vérifiés sur la voiture le 29/12/2026)
 
 ```
-4df4b43cbe69290129ff0430f7f01e86  qml/HomeScreen/BatteriePage.qml
+88bf66b32d8b0ee4391a156b6931f436  qml/HomeScreen/BatteriePage.qml
 05296e783d7b1a138ecec26e46e204c1  qml/component/battmon/BattMon.qml
 c4bbba23ff3a0740ea00a0e487067207  qml/component/BatterieTile.qml
 6fde7a0d9b94abf461a594a68246923e  qml/component/battmon/qmldir
