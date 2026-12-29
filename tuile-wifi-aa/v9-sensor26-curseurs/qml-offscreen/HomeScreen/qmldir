@@ -1,0 +1,4 @@
+singleton ConstantModel 1.0 ConstantModel.qml
+singleton AppHome_Enum 1.0 AppHome_Enum.qml
+singleton QML_Handler 1.0 QML_Handler.qml
+singleton HMIEVENTS 1.0 HMIEVENTS.qml

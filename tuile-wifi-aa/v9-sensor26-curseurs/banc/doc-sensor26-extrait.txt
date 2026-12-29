@@ -1,0 +1,37 @@
+232: ## Battery % curve (sensor 26, 2026-11-10)
+233: 
+234: Maps doesn't take the car's state of charge from sensor 23: it shows **energy ? capacity** (`1.3` / `1.4`). On E-GMP the BMS energy (`ENERGYMAP`) reaches 0 near **display 2.3 %**, so Maps read up to 2
+235: 
+236: **From the code (Google Maps 26.44.06):**
+237: - The car-sensor dispatcher (`pyi`) registers handlers for its sensor types 1, 2, 6, 7, 10, 11, 14, 17, 18, 23, 24 and 25. Type 23 is parsed straight from the bytes as the energy model; 25 is decoded 
+238:   ```
+239:   cdpz { 1: cdqu { 1: int32, 2: int32, 4: repeated cdqt { 3: float raw %, 4: float shown % } } }
+240:   ```
+241: - `avqa` keeps the points only if 0 < raw < 100, 0 ? shown ? 100, raw rising and shown not falling (`avqa` doesn't read fields 1 and 2).
+242: - **Fields 1 and 2 are the EV trip settings** (Maps 26.44, 2026-11-21): `awfg.b()` returns `cdqu.1` and `awfg.c()` returns `cdqu.2` when they are > 0 (and a projected-car check, `akvk.E().b()`, passes
+243: - `ayzm.K(energy, capacity, curve)` takes raw % = energy ? 100 ? capacity and maps it through the points, linear between them, with (0, 0) and (100, 100) assumed at the ends. Every battery percent Map
+244: 
+245: **On the wire it's field 26, wrapped.** Maps' sensor numbers aren't Android Auto's (Maps' 11, driving status, is the wire's 13). Tested on a US Ioniq 5 with a curve that adds 20 points, so the effect 
+246: 
+247: | SensorBatch field, contents | Maps' battery % |
+248: |---|---|
+249: | 25, `cdpz` | unchanged |
+250: | 25, `{1: cdpz}` | unchanged |
+251: | **26, `{1: cdpz}`** | **20 points higher** |
+252: 
+253: Field 26 is what Open Android Auto calls `RAW_EV_TRIP_SETTINGS {1: bytes}`; the phone asks for it as soon as the head unit offers it. The Android Auto library only parses requests for types it accepts
+254: 
+255: **What the mod sends** (`SocCurve`, every 5 s after the model, as its own `0x8003` message): 13 points (raw 1, 5, 10, 20 ? 90, 95, 99 %) on the line through (raw 0, shown 2 %) and the car's current (e
+256: 
+257: **Zero point:** `EvModelTemplate.ENERGY_ZERO_PCT` = 2.3 %, from parked log rows (energy and display SOC together): a 2022 EV6 fits 649 Wh/% ? (SOC ? 2.32 %) from 7 to 100 %, a 2023 Ioniq 5 730 Wh/% ? 
+258: 
+259: ## Field findings (2026-11-17, a 2022 EV6's logs)
+260: 
+261: Issue #13 (Open-HMG/projection-ev-routing): a 2022 EV6 AWD, US 260507, ~90k mi. 28 logs over a week: ~1000 km, mostly interstate at 105?130 km/h, 5?28 ?C. The two long days were about 1000 ft down and
+262: 
+263: **Road load per model.** On 84 steady 10 km stretches, with the logged climate power taken out, the Ioniq 5 road load predicted 234 Wh/km at 120 km/h. The EV6 used ~193.
+264: - Over all stretches, the model came out 22 % high on energy.
+265: - Maps' own plan agrees: at the 350 kW stop it expected 42.3 % on arrival, and the car arrived at 45.6 %.
+266: - Highway data can't separate A from C. Any C from 0.35 to 0.45 with its fitted A matches within ~3 Wh/km.
+267: - The EV6 now gets **A = 180 N, C = 0.40 N/(m/s)?** (`CAR_ROAD_LOAD`). That is CdA ~0.65 m? against the Ioniq 5's ~0.80, and rolling resistance ~0.0085. With it, the model comes out 4 % high on the sa
+268: - The sender picks the pair once per session from `ro.build.product` (`EvModelSender.carIndex`) and patches it into 2.1.1 (A, plus the cold penalty) and 2.3.1 (C, `ROAD_C_OFFSET`).
