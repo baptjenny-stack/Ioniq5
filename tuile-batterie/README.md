@@ -257,13 +257,18 @@ cd /tmp/tuile-batterie-v1 && ./scripts/install.sh
 ## md5 (état v51.1 — paquet de restauration du 30/12/2026)
 
 Octets exacts poussés/injectés le 30/12 (QML v51.1 depuis le dépôt,
-infrastructure et données depuis l'état embarqué du 30/12). Liste complète
-aux chemins voiture dans `package/tuile-batterie-complete-v51.1-20261230.zip`
+infrastructure et données depuis l'état embarqué du 30/12) — **revérifiés à
+bord le 30/12 soir : 76/84 OK**, écarts = fichiers vivants du daemon
+(`daemon.log`, `status.json`, `model_meta.json`, `price.txt`, `drive.state`),
+2 sessions CSV déplacées en `voicememo/battmon/backup/` (déplacées, pas
+perdues) et `QBatteryHomeItemEco3.qml` poussé en LF (corrigé dans le paquet).
+Liste complète aux chemins voiture dans
+`package/tuile-batterie-complete-v51.1-20261230.zip`
 (`MANIFESTE.md5`, 84 fichiers — rot3d/ et rot3d-accueil/ inclus) :
 
 ```
 90485d683bd72337d7119ca5b8edb0d0  qml/HomeScreen/BatteriePage.qml              (v51.1)
-0481eae5b122962c3de400f3953bf035  qml/component/QBatteryHomeItemEco3.qml       (v51.1)
+a6e055d83e19e67e322446d0138fdec6  qml/component/QBatteryHomeItemEco3.qml       (v51.1, poussé LF — md5 vérifié à bord)
 18e703899933cb276766ba741c4a4574  qml/component/QButtonBatteryHomeItemEco3.qml (v51.1)
 c4bbba23ff3a0740ea00a0e487067207  qml/component/BatterieTile.qml
 05296e783d7b1a138ecec26e46e204c1  qml/component/battmon/BattMon.qml
