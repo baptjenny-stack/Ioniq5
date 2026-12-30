@@ -454,6 +454,26 @@ Les deux en dur, sans interface : un service systemd + un QML patché.
 - Sources locales : scratchpad session `chantier-disclaimer-ota/` (Confirm.qml patché,
   ota-block.sh, ota-block.service, captures discl-t2/t5.png).
 
+## 12. ICONES WIFI DYNAMIQUES — v3 calque icone-dc-ui (30/12)
+
+- Demande : l'icône client reflète la force du signal — 5 états (0-4 arches),
+  éventail vers le haut, teal `#22C8CD` (la couleur exacte des icônes, extraite des
+  PNG : `#22C8CD`), l'icône reste affichée même ultra-faible (contour seul).
+  L'icône AP inchangée (option A : binaire allumé/éteint, l'AP n'a pas de force propre).
+- Réalisation : `icone-dc-ui/qml/HomeScreen/main.qml` — propriété `wifiRssi` lue du
+  champ `signal` du status.json (le champ existait déjà : **zéro changement daemon**),
+  l'Image client remplacée par un Canvas (4 arcs concentriques, allumés = f(seuils
+  -50/-60/-70/-80 dBm), point de base toujours teal). Timer 3 s existant.
+  Mockup PIL validé avant code (`mockup-forces-signal.png`).
+- À bord : backup `main.qml.avant-v3-icone-20261229.qml`, poussé converti LF
+  (md5 `e75e79a1`), HMI relancé, écran vivant. **Validé par le propriétaire**
+  (2 arches à -67 dBm).
+- Leçons : (a) les applis UI ne se lancent PAS en SSH — `wl_display invalid object`,
+  l'AppManager compose ses surfaces lui-même, même env complet ; (b) le mode
+  ingénieur du HU s'ouvre à la main : Paramètres → SW info → ~10 appuis → PIN
+  `19480717` (communauté) ; (c) la bulle de charge du cluster = abandonnée pour
+  l'instant (voir scratchpad chantier-bulle-charge-cluster.md).
+
 ## Injection (au GO) — rappel de la discipline maison
 
 - QML : `cat` local → `ssh 'cat > /tmp/x'`, backup `.avant-*` daté à bord, remount rw/ro,

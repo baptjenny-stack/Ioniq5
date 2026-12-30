@@ -334,6 +334,7 @@ Rectangle {
 
         property bool wifiApActive: false
         property bool wifiClientUp: false
+        property int wifiRssi: 0            // v3 : dBm du client (0 = inconnu)
 
         // v2 : les icones wifi se calent a GAUCHE du groupe natif visible
         // (rune B, bluetooth connecte, LIVE) au lieu d'une marge fixe.
@@ -383,6 +384,7 @@ Rectangle {
                             wifiClientUp = (d.mode === "client")
                                            && (typeof d.ip === "string") && d.ip !== ""
                                            && d.ip !== "0.0.0.0"
+                            wifiRssi = (typeof d.signal === "number") ? Math.round(d.signal) : 0
                         } catch (e) {
                             wifiApActive = false
                             wifiClientUp = false
@@ -422,16 +424,45 @@ Rectangle {
             fillMode: Image.PreserveAspectFit
             smooth: true
         }
-        Image {
-            source: "file:///app/share/AppHomeScreen/wifi/wifi_icon_n.png"
+        // v3 : icone client dynamique — elevant 4 arcs dessine en Canvas, la
+        // force suit le RSSI du status.json ("signal", deja lu toutes les 3 s).
+        // Seuils : >-50 = 4 arcs, >-60 = 3, >-70 = 2, >-80 = 1, <=-80 = 0
+        // (contour seul) — l'icone reste affichee des que le client est
+        // connecte, meme ultra-faible. Couleur teal = celle des icones AP.
+        Canvas {
+            id: wifiClientFan
             visible: wifiStatusOverlay.wifiClientUp && !wifiStatusOverlay.wifiApActive
-            width: 46
-            height: 46
+            width: 46; height: 46
             anchors.right: parent.right
             anchors.rightMargin: wifiStatusOverlay.rightShift
             anchors.verticalCenter: parent.verticalCenter
-            fillMode: Image.PreserveAspectFit
-            smooth: true
+            onPaint: {
+                var ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                var s = wifiStatusOverlay.wifiRssi
+                var lit = 0
+                if (s > -50)      lit = 4
+                else if (s > -60) lit = 3
+                else if (s > -70) lit = 2
+                else if (s > -80) lit = 1
+                var cx = width / 2, by = height - 6
+                var radii = [33, 26, 19, 12]   // du plus externe au plus interne
+                for (var i = 0; i < radii.length; i++) {
+                    var r = radii[i]
+                    ctx.beginPath()
+                    ctx.arc(cx, by, r, Math.PI * 1.25, Math.PI * 1.75, false)
+                    ctx.strokeStyle = (i >= radii.length - lit) ? "#22C8CD" : "#3A4750"
+                    ctx.lineWidth = (i >= radii.length - lit) ? 4.5 : 3.5
+                    ctx.stroke()
+                }
+                ctx.beginPath()
+                ctx.arc(cx, by, 4.5, 0, Math.PI * 2)
+                ctx.fillStyle = "#22C8CD"
+                ctx.fill()
+            }
+            Component.onCompleted: requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            Connections { target: wifiStatusOverlay; onWifiRssiChanged: wifiClientFan.requestPaint() }
         }
 
         // DC charge power - gradient orange/red, font of the date (chantier 20261219)
