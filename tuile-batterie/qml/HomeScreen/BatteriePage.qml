@@ -3683,18 +3683,34 @@ Item {
                     NumberAnimation { from: 0.57; to: 0.22; duration: 1200; easing.type: Easing.InOutSine }
                 }
             }
-            // v50 : voiture 3D pivotante — 36 trames PNG 260x154 (modele extrait
-            // de l'APK evDash, CC-BY 4.0 dannzjs/Sketchfab) affichees tour a tour
-            // par un Timer ; Image + Repeater + Timer uniquement (primitives
-            // simples, pas de Canvas, pas de texture geante) : risque ecran
-            // noir minimal
+            // v51 : voiture 3D STATIQUE, tournee au doigt — 36 trames PNG 260x154
+            // (modele extrait de l'APK evDash, CC-BY 4.0 dannzjs/Sketchfab) ;
+            // glisser horizontalement = tourner, relacher = reste en place ;
+            // Image + Repeater + MouseArea uniquement (pas de Canvas, pas de
+            // texture geante, pas de Timer) : risque ecran noir minimal
             Item {
                 id: carWrap
                 x: 210; y: 112; width: 280; height: 166
-                property int frame: 0
-                Timer {
-                    interval: 110; repeat: true; running: carWrap.visible
-                    onTriggered: carWrap.frame = (carWrap.frame + 1) % 36
+                property int frame: 15
+                property real acc: 0
+                MouseArea {
+                    anchors.fill: parent
+                    property real lastX: 0
+                    onPressed: {
+                        lastX = mouse.x
+                        carWrap.acc = 0
+                    }
+                    onPositionChanged: {
+                        if (!pressed)
+                            return
+                        carWrap.acc += mouse.x - lastX
+                        lastX = mouse.x
+                        var step = Math.floor(carWrap.acc / 5)
+                        if (step !== 0) {
+                            carWrap.acc -= step * 5
+                            carWrap.frame = ((carWrap.frame - step) % 36 + 36) % 36
+                        }
+                    }
                 }
                 Repeater {
                     model: 36
