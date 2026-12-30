@@ -3683,32 +3683,27 @@ Item {
                     NumberAnimation { from: 0.57; to: 0.22; duration: 1200; easing.type: Easing.InOutSine }
                 }
             }
-            // image source pour le canvas (chargement)
-            Image {
-                id: carSrc
-                source: "../component/battmon/ioniq5_model_small.png"
-                visible: false
-                cache: true
-                onStatusChanged: if (status === Image.Ready) carWrap.requestPaint()
-            }
+            // v50 : voiture 3D pivotante — 36 trames PNG 260x154 (modele extrait
+            // de l'APK evDash, CC-BY 4.0 dannzjs/Sketchfab) affichees tour a tour
+            // par un Timer ; Image + Repeater + Timer uniquement (primitives
+            // simples, pas de Canvas, pas de texture geante) : risque ecran
+            // noir minimal
             Item {
                 id: carWrap
                 x: 210; y: 112; width: 280; height: 166
-                function requestPaint() { carFillCv.requestPaint() }
-                Canvas {
-                    id: carFillCv
-                    anchors.fill: parent
-                    // vague verte retiree puis balancement retire puis image
-                    // etiree pleine zone (demandes utilisateur) : le canvas ne
-                    // dessine plus que la voiture ; halo, badge et pulses
-                    // cable sont conserves
-                    Component.onCompleted: requestPaint()
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        ctx.clearRect(0, 0, width, height)
-                        if (carSrc.status !== Image.Ready)
-                            return
-                        ctx.drawImage(carSrc, 0, 0, width, height)
+                property int frame: 0
+                Timer {
+                    interval: 110; repeat: true; running: carWrap.visible
+                    onTriggered: carWrap.frame = (carWrap.frame + 1) % 36
+                }
+                Repeater {
+                    model: 36
+                    Image {
+                        source: "../component/battmon/rot3d/rot" + index + ".png"
+                        visible: index === carWrap.frame
+                        width: 280; height: 166
+                        fillMode: Image.Stretch
+                        cache: true
                     }
                 }
             }
