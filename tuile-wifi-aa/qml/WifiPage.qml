@@ -43,7 +43,7 @@ Item {
         requested = true
         refresh()
         refreshTbt()
-        refreshAa()
+        refreshEv()
     }
     function close() {
         requested = false
@@ -79,12 +79,6 @@ Item {
     property bool apActive: false
     property string apSsid: ""
     property int apClients: 0
-    property string aaFlash: ""
-    // AA 2 sens (v9) : état réel de la pile (GET /aa), état visé par le
-    // dernier clic, et drapeau de transition (hachurage du bouton)
-    property bool aaOn: false
-    property bool aaBusy: false
-    property bool aaWant: false
     // Sens de la transition AP (v9) : "on" | "off" — posé au clic, effacé à
     // la fin confirmée de la bascule. Pilote le hachurage (busyOn) + le libellé.
     property string apTarget: ""
@@ -96,6 +90,14 @@ Item {
     property bool tbtOn: false
     property bool tbtConfirm: false
     property string tbtFlash: ""
+    // AA automotive (v8) : shim EV (sensor 23) dans AppProjection, pilote via
+    // aa_btn_daemon /ev — arme = % batterie + courbe envoyes a Google Maps
+    property bool evOn: false          // shim charge dans AppProjection
+    property bool evDisabled: false    // opt-out persistant (/rw_data/aa/ev/disabled)
+    property int evArrC: 0             // v9 : % mini d'arrivee aux bornes (0 = Maps decide)
+    property int evArrD: 0             // v9 : % vise a l'arrivee a destination (0 = Maps decide)
+    property bool evBusy: false
+    property string evFlash: ""
     property string carplaySsid: ""
     property string carplayPsk: ""
     property int carplayBand: 2
@@ -238,20 +240,20 @@ Item {
     readonly property color cSubTitle: pageNight ? "#A6ADB4" : "#6F7880"
     readonly property color cTabOff:   pageNight ? "#828990" : "#5A6169"
     readonly property color cAccent:   "#00A9CE"
-    readonly property color cInk:      pageNight ? "#282E34" : "#333C44"
-    readonly property color cSub:      pageNight ? "#50575E" : "#6F7880"
-    readonly property color cLabel:    pageNight ? "#5A6169" : "#8A9199"
-    readonly property color cWarn:     pageNight ? "#7A4A12" : "#DE8F2E"
-    readonly property color cErr:      pageNight ? "#A03430" : "#C4443C"
-    readonly property color cCard:      pageNight ? "#B4B4B4" : "#CCFFFFFF"
-    readonly property color cCardBorder: pageNight ? "#8C9196" : "#DCDCDC"
-    readonly property color cSep:       pageNight ? "#969BA0" : "#E7EAEE"
-    readonly property color cChipBg:    pageNight ? "#C4C8CB" : "#EEF1F4"
-    readonly property color cChipBorder: pageNight ? "#969BA0" : "#D5DAE0"
-    readonly property color cChipSel:   pageNight ? "#9FD8E6" : "#D9F2F8"
-    readonly property color cTrack:     pageNight ? "#969BA0" : "#E4E7EA"
-    readonly property color cPillBorder: pageNight ? "#8C9196" : "#C9CDD2"
-    readonly property color cKeyBg:     pageNight ? "#C4C8CB" : "#F7F9FA"
+    readonly property color cInk:      pageNight ? "#D8DCE0" : "#333C44"
+    readonly property color cSub:      pageNight ? "#A8B0B8" : "#6F7880"
+    readonly property color cLabel:    pageNight ? "#8A9199" : "#8A9199"
+    readonly property color cWarn:     pageNight ? "#E8A94E" : "#DE8F2E"
+    readonly property color cErr:      pageNight ? "#E06A62" : "#C4443C"
+    readonly property color cCard:      pageNight ? "#2E3236" : "#CCFFFFFF"
+    readonly property color cCardBorder: pageNight ? "#454B51" : "#DCDCDC"
+    readonly property color cSep:       pageNight ? "#454B51" : "#E7EAEE"
+    readonly property color cChipBg:    pageNight ? "#3A4046" : "#EEF1F4"
+    readonly property color cChipBorder: pageNight ? "#4A5056" : "#D5DAE0"
+    readonly property color cChipSel:   pageNight ? "#7BC4D6" : "#D9F2F8"
+    readonly property color cTrack:     pageNight ? "#4A5056" : "#E4E7EA"
+    readonly property color cPillBorder: pageNight ? "#4A5056" : "#C9CDD2"
+    readonly property color cKeyBg:     pageNight ? "#3A4046" : "#F7F9FA"
     readonly property color cKeyPress:  pageNight ? "#A6A6A6" : "#E2E6EA"
     readonly property color cRowPress:  pageNight ? "#A6A6A6" : "#F0F2F5"
     readonly property color cFieldBg:   pageNight ? "#C4C8CB" : "#F2F4F6"
@@ -412,73 +414,6 @@ Item {
         xhr.send()
     }
 
-    // Forcer AA : pont local aa_btn_daemon (127.0.0.1:8092) -> aa-on.sh
-    function postAa() {
-        aaWant = true
-        aaBusy = true
-        aaBusyTimer.restart()
-        aaFlash = "AA\u2026"
-        var xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return
-            var msg = "AA : erreur pont"
-            if (xhr.status === 200 || xhr.status === 202) {
-                try {
-                    var d = JSON.parse(xhr.responseText)
-                    msg = d.already ? "AA d\u00e9j\u00e0 actif" : "AA : lancement\u2026"
-                } catch (e) { msg = "AA : erreur pont" }
-            }
-            aaFlash = msg
-            aaFlashTimer.restart()
-            refreshAa()
-        }
-        xhr.open("POST", "http://127.0.0.1:8092/aa")
-        xhr.send()
-    }
-
-    // Arr\u00eater AA : pont local aa_btn_daemon (127.0.0.1:8092) -> aa-off.sh.
-    // Coupe la pile AA \u2014 le t\u00e9l\u00e9phone cesse de boucler sur \u00ab connexion
-    // Android Auto en cours \u00bb quand l'AP est \u00e9teint (BT reste libre pour
-    // la musique et les appels).
-    function postAaStop() {
-        aaWant = false
-        aaBusy = true
-        aaBusyTimer.restart()
-        aaFlash = "AA\u2026"
-        var xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return
-            var msg = "AA : erreur pont"
-            if (xhr.status === 200 || xhr.status === 202) {
-                try {
-                    var d = JSON.parse(xhr.responseText)
-                    msg = d.already ? "AA d\u00e9j\u00e0 arr\u00eat\u00e9" : "AA : arr\u00eat\u2026"
-                } catch (e) { msg = "AA : erreur pont" }
-            }
-            aaFlash = msg
-            aaFlashTimer.restart()
-            refreshAa()
-        }
-        xhr.open("POST", "http://127.0.0.1:8092/aa/stop")
-        xhr.send()
-    }
-
-    // \u00c9tat r\u00e9el de la pile AA : GET /aa -> {"aa":"on"|"off"} (aa_btn_daemon).
-    // Pilot le bouton 2 sens et lib\u00e8re le hachurage quand l'\u00e9tat vis\u00e9 est atteint.
-    function refreshAa() {
-        var xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return
-            if (xhr.status !== 200) return
-            try {
-                var d = JSON.parse(xhr.responseText)
-                root.aaOn = d.aa === "on"
-                if (root.aaBusy && root.aaOn === root.aaWant) root.aaBusy = false
-            } catch (e) {}
-        }
-        xhr.open("GET", "http://127.0.0.1:8092/aa")
-        xhr.send()
-    }
 
     // Cluster TBT : trial NDG AA -> cluster via aa_btn_daemon (127.0.0.1:8092)
     // GET /tbt = etat (JSON du module tbt-btn.sh), POST /tbt/start | /tbt/stop.
@@ -503,16 +438,93 @@ Item {
             if (xhr.status === 200 || xhr.status === 202) {
                 try {
                     var d = JSON.parse(xhr.responseText)
-                    if (d.already) msg = "Cluster TBT : d\u00e9j\u00e0 en cours"
+                    if (d.already) msg = "D\u00e9j\u00e0 en cours"
                     else if (act === "start") msg = "TBT en cours"
                     else msg = "TBT arr\u00eat\u00e9"
-                } catch (e) { msg = "Cluster TBT : erreur pont" }
+                } catch (e) { msg = "Erreur pont" }
             }
             root.tbtFlash = msg
             tbtFlashTimer.restart()
             refreshTbt()
         }
         xhr.open("POST", "http://127.0.0.1:8092/tbt/" + act)
+        xhr.send()
+    }
+
+    // AA automotive (v8) : pont local aa_btn_daemon (127.0.0.1:8092) -> arm.sh.
+    // ON : retire l'opt-out puis injecte le shim a chaud (rien ne redemarre).
+    // OFF : pose l'opt-out, tue le feeder, desarme proprement (NDG_REVERT=1 :
+    // les 5 pointeurs originaux sont restaures). Opt-out persistant : le choix
+    // survit aux reboots ; la garde aa-ev-auto respecte le meme fichier.
+    function postEv(act) {
+        root.evBusy = true
+        root.evFlash = "AA auto\u2026"
+        evBusyTimer.restart()
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            var msg = "Erreur pont"
+            if (xhr.status === 200 || xhr.status === 202) {
+                try {
+                    var d = JSON.parse(xhr.responseText)
+                    msg = d.already ? "D\u00e9j\u00e0 en cours"
+                          : (act === "on" ? "Activation\u2026"
+                                          : "Arr\u00eat\u2026")
+                } catch (e) { msg = "Erreur pont" }
+            } else if (xhr.status === 500) {
+                msg = "Indisponible"
+            }
+            root.evFlash = msg
+            evFlashTimer.restart()
+            refreshEv()
+        }
+        xhr.open("POST", "http://127.0.0.1:8092/ev/" + act)
+        xhr.send()
+    }
+
+    // Etat reel AA automotive : GET /ev (pont v9) ->
+    // {"ev":"armed"|"off"|"disabled","armed":B,"disabled":B,"feeder":B,
+    //  "arrival":{"charger":N,"dest":M}}   N/M = 0 si non regle (Maps decide)
+    function refreshEv() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status !== 200) return
+            try {
+                var d = JSON.parse(xhr.responseText)
+                root.evOn = d.armed === true
+                root.evDisabled = d.disabled === true
+                if (root.evBusy && (root.evOn || root.evDisabled)) root.evBusy = false
+                if (d.arrival) {
+                    arrSliderC.setVal(d.arrival.charger | 0)
+                    arrSliderD.setVal(d.arrival.dest | 0)
+                }
+            } catch (e) {}
+        }
+        xhr.open("GET", "http://127.0.0.1:8092/ev")
+        xhr.send()
+    }
+
+    // v9 : cibles d'arrivee (sensor 26) — POST /arrival?value=CxD au pont.
+    // Le pont persiste /rw_data/aa/ev/arrival.conf et pousse la cible au shim
+    // via son FIFO ; le feeder v2.1 la re-applique a chaque (re)arm du shim.
+    function postArrival() {
+        var xhr = new XMLHttpRequest()
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status === 200) {
+                root.evFlash = "Cible "
+                               + (root.evArrC === 0 ? "auto" : root.evArrC)
+                               + "/"
+                               + (root.evArrD === 0 ? "auto" : root.evArrD)
+                               + " ok"
+            } else {
+                root.evFlash = "Erreur pont"
+            }
+            evFlashTimer.restart()
+        }
+        xhr.open("POST", "http://127.0.0.1:8092/arrival?value="
+                         + root.evArrC + "x" + root.evArrD)
         xhr.send()
     }
 
@@ -972,19 +984,9 @@ Item {
         onTriggered: root.refreshConsole()
     }
 
-    Timer {
-        id: aaFlashTimer
-        interval: 3000
-        onTriggered: root.aaFlash = ""
-    }
 
     // Garde-fou du hachurage AA : si l'état visé n'est jamais atteint
     // (script lent, pile récalcitrante), le bouton redevient cliquable.
-    Timer {
-        id: aaBusyTimer
-        interval: 12000
-        onTriggered: root.aaBusy = false
-    }
 
     Timer {
         id: tbtFlashTimer
@@ -996,6 +998,19 @@ Item {
         id: tbtConfirmTimer
         interval: 3000
         onTriggered: root.tbtConfirm = false
+    }
+
+    // AA automotive (v8) : flash du bouton + garde-fou du busy (l'injection
+    // prend 2-5 s ; si l'etat ne revient jamais, le bouton se delibre).
+    Timer {
+        id: evFlashTimer
+        interval: 4000
+        onTriggered: root.evFlash = ""
+    }
+    Timer {
+        id: evBusyTimer
+        interval: 12000
+        onTriggered: root.evBusy = false
     }
 
     // ---- onglet Secours : timers -----------------------------------------
@@ -1040,7 +1055,7 @@ Item {
         interval: 2000
         running: root.visible
         repeat: true
-        onTriggered: { root.refreshTbt(); root.refreshAa() }
+        onTriggered: { root.refreshTbt(); root.refreshEv() }
     }
 
     // ---- background: the stock themed home background (styleguide §3) ----
@@ -1133,52 +1148,7 @@ Item {
             }
         }
 
-        WifiButton {
-            id: tbtButton
-            anchors.left: saveLogsButton.right
-            anchors.leftMargin: 10
-            y: 22
-            width: 170
-            height: 46
-            label: root.tbtFlash !== ""
-                     ? root.tbtFlash
-                     : (root.tbtOn ? "TBT ON"
-                                   : (root.tbtConfirm ? "Confirmer ?" : "TBT OFF"))
-            night: root.pageNight
-            onClicked: {
-                QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
-                if (root.tbtOn) {
-                    root.postTbt("stop")
-                } else if (root.tbtConfirm) {
-                    root.tbtConfirm = false
-                    root.postTbt("start")
-                } else {
-                    root.tbtConfirm = true
-                    tbtConfirmTimer.restart()
-                }
-            }
-        }
 
-        // Pastille TBT : vert clignotant lent = TBT actif, rouge fixe = TBT OFF.
-        Rectangle {
-            id: tbtDot
-            anchors.left: tbtButton.left
-            anchors.leftMargin: 12
-            anchors.verticalCenter: tbtButton.verticalCenter
-            width: 12
-            height: 12
-            radius: 6
-            z: 2
-            color: root.tbtOn ? "#2E7D32" : "#C62828"
-            border.color: "#FFFFFF"
-            border.width: 1
-            SequentialAnimation on opacity {
-                running: root.tbtOn
-                loops: Animation.Infinite
-                NumberAnimation { to: 0.15; duration: 900 }
-                NumberAnimation { to: 1.0; duration: 900 }
-            }
-        }
 
         WifiButton {
             id: saveLogsButton
@@ -1462,6 +1432,52 @@ Item {
                     buttonEnabled: root.serviceOk && !root.applying
                     onClicked: root.post("/client/connect")
                 }
+
+                WifiButton {
+                    id: tbtButton
+                    x: 670
+                    y: 120
+                    width: 170
+                    height: 48
+                    label: root.tbtFlash !== ""
+                             ? root.tbtFlash
+                             : (root.tbtOn ? "TBT ON"
+                                           : (root.tbtConfirm ? "Confirmer ?" : "TBT OFF"))
+                    night: root.pageNight
+                    onClicked: {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        if (root.tbtOn) {
+                            root.postTbt("stop")
+                        } else if (root.tbtConfirm) {
+                            root.tbtConfirm = false
+                            root.postTbt("start")
+                        } else {
+                            root.tbtConfirm = true
+                            tbtConfirmTimer.restart()
+                        }
+                    }
+                }
+
+                // Pastille TBT : vert clignotant lent = TBT actif, rouge fixe = TBT OFF.
+                Rectangle {
+                    id: tbtDot
+                    anchors.right: tbtButton.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: tbtButton.verticalCenter
+                    width: 12
+                    height: 12
+                    radius: 6
+                    z: 2
+                    color: root.tbtOn ? "#2E7D32" : "#C62828"
+                    border.color: "#FFFFFF"
+                    border.width: 1
+                    SequentialAnimation on opacity {
+                        running: root.tbtOn
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.15; duration: 900 }
+                        NumberAnimation { to: 1.0; duration: 900 }
+                    }
+                }
                 WifiButton {
                     x: 174
                     y: 120
@@ -1482,6 +1498,191 @@ Item {
                     buttonEnabled: root.serviceOk && !root.applying
                     onClicked: root.post("/client/band?value="
                                          + (root.band5g ? "2.4" : "5"))
+                }
+
+                // AA automotive (v8) : bouton + pastille, zone libre bas-gauche.
+                // ON = injection a chaud du shim (rien ne redemarre) ; OFF =
+                // desarmement propre + opt-out persistant (survit aux reboots).
+                WifiButton {
+                    id: evButton
+                    x: 458
+                    y: 120
+                    width: 200
+                    height: 48
+                    label: root.evFlash !== ""
+                           ? root.evFlash
+                           : (root.evOn ? "AA automotV ON" : "AA automotV OFF")
+                    night: root.pageNight
+                    busy: root.evBusy
+                    buttonEnabled: root.serviceOk && !root.evBusy
+                    onClicked: {
+                        QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                        root.postEv(root.evOn ? "off" : "on")
+                    }
+                }
+
+                // Pastille : vert clignotant = shim arme, rouge fixe = coupé.
+                Rectangle {
+                    id: evDot
+                    anchors.right: evButton.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: evButton.verticalCenter
+                    width: 12
+                    height: 12
+                    radius: 6
+                    z: 2
+                    color: root.evOn ? "#2E7D32" : "#C62828"
+                    border.color: "#FFFFFF"
+                    border.width: 1
+                    SequentialAnimation on opacity {
+                        running: root.evOn
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.15; duration: 900 }
+                        NumberAnimation { to: 1.0; duration: 900 }
+                    }
+                }
+
+                // v9 : curseurs cibles d'arrivee (sensor 26), a droite du bouton.
+                // 0 = auto (Maps garde ses reglages). Pas de 5 %, plage 0..90.
+                // Le POST part au relachement du doigt — jamais pendant le drag.
+                // Fait main : QtQuick.Controls (Slider) n'est pas disponible sur l'HMI.
+                Item {
+                    id: arrSliderC
+                    x: 32
+                    y: 190
+                    width: 430
+                    height: 46
+                    property int val: 0
+                    property bool dragging: false
+                    function setVal(v) {
+                        if (!dragging && v >= 0 && v <= 90) val = Math.round(v / 5) * 5
+                    }
+                    function setFromX(mx) {
+                        val = Math.max(0, Math.min(90, Math.round((mx / arrTrackC.width) * 18) * 5))
+                    }
+                    QText {
+                        text: "Bornes mini"
+                        font.pixelSize: 14
+                        color: root.cLabel
+                    }
+                    QText {
+                        x: parent.width - 70
+                        width: 70
+                        horizontalAlignment: Text.AlignRight
+                        text: parent.val === 0 ? "auto" : parent.val + " %"
+                        font.pixelSize: 14
+                        textBold: true
+                        color: root.cInk
+                    }
+                    Rectangle {
+                        id: arrTrackC
+                        y: 26
+                        width: parent.width
+                        height: 8
+                        radius: 4
+                        color: root.cTrack
+                        Rectangle {
+                            x: 0
+                            width: arrSliderC.val * arrTrackC.width / 90
+                            height: parent.height
+                            radius: 4
+                            color: root.cAccent
+                        }
+                        Rectangle {
+                            x: arrSliderC.val * arrTrackC.width / 90 - 10
+                            y: -6
+                            width: 20
+                            height: 20
+                            radius: 10
+                            color: "#FFFFFF"
+                            border.color: root.cAccent
+                            border.width: 2
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.topMargin: 18
+                        onPressed: {
+                            QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                            parent.dragging = true
+                            parent.setFromX(mouse.x)
+                        }
+                        onPositionChanged: if (parent.dragging) parent.setFromX(mouse.x)
+                        onReleased: {
+                            parent.dragging = false
+                            root.evArrC = parent.val
+                            root.postArrival()
+                        }
+                    }
+                }
+                Item {
+                    id: arrSliderD
+                    x: 480
+                    y: 190
+                    width: 430
+                    height: 46
+                    property int val: 0
+                    property bool dragging: false
+                    function setVal(v) {
+                        if (!dragging && v >= 0 && v <= 90) val = Math.round(v / 5) * 5
+                    }
+                    function setFromX(mx) {
+                        val = Math.max(0, Math.min(90, Math.round((mx / arrTrackD.width) * 18) * 5))
+                    }
+                    QText {
+                        text: "Arriv\u00e9e vis\u00e9e"
+                        font.pixelSize: 14
+                        color: root.cLabel
+                    }
+                    QText {
+                        x: parent.width - 70
+                        width: 70
+                        horizontalAlignment: Text.AlignRight
+                        text: parent.val === 0 ? "auto" : parent.val + " %"
+                        font.pixelSize: 14
+                        textBold: true
+                        color: root.cInk
+                    }
+                    Rectangle {
+                        id: arrTrackD
+                        y: 26
+                        width: parent.width
+                        height: 8
+                        radius: 4
+                        color: root.cTrack
+                        Rectangle {
+                            x: 0
+                            width: arrSliderD.val * arrTrackD.width / 90
+                            height: parent.height
+                            radius: 4
+                            color: root.cAccent
+                        }
+                        Rectangle {
+                            x: arrSliderD.val * arrTrackD.width / 90 - 10
+                            y: -6
+                            width: 20
+                            height: 20
+                            radius: 10
+                            color: "#FFFFFF"
+                            border.color: root.cAccent
+                            border.width: 2
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.topMargin: 18
+                        onPressed: {
+                            QML_Handler.qmlSendEvtKey(HMIEVENTS.EVT_HOME_SOUND_BEEP_PLAY)
+                            parent.dragging = true
+                            parent.setFromX(mouse.x)
+                        }
+                        onPositionChanged: if (parent.dragging) parent.setFromX(mouse.x)
+                        onReleased: {
+                            parent.dragging = false
+                            root.evArrD = parent.val
+                            root.postArrival()
+                        }
+                    }
                 }
             }
 
@@ -1587,21 +1788,6 @@ Item {
                         root.post(root.mode === "carplay"
                                   ? "/mode?value=client" : "/carplay/start")
                     }
-                }
-                WifiButton {
-                    x: 246
-                    y: 190
-                    width: 160
-                    height: 48
-                    label: root.aaFlash !== ""
-                          ? root.aaFlash
-                          : (root.aaOn ? "Arr\u00eater AA" : "Forcer AA")
-                    primary: true
-                    night: root.pageNight
-                    busy: root.aaBusy
-                    busyOn: root.aaWant
-                    buttonEnabled: root.serviceOk && !root.aaBusy
-                    onClicked: root.aaOn ? root.postAaStop() : root.postAa()
                 }
                 QText {
                     x: 24
