@@ -1,11 +1,18 @@
-# Ioniq 5 — tuile + sous-menu « Batterie » (état V1.3.1 — v48)
+# Ioniq 5 — tuile + sous-menu « Batterie » (état v51.1 — accueil 3D)
 
 Tuile et sous-menu Batterie pour l'écran d'accueil Hyundai Ioniq 5
-(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État V1.3.1** : identique à
-l'état injecté sur la voiture le 29/12/2026 au soir (md5 vérifiés à bord,
-rituel anti-écran-noir complet) — v48 ajoute le bouton inactif pendant un
-preheat lancé par le véhicule et l'ETA « estimée » au démarrage d'un preheat. La tuile Batterie remplace la tuile « battery »
+(HMC PRM/gen5, `AppHomeScreen` / `qml_eco3.0`). **État v51.1** : identique à
+l'état injecté sur la voiture le 30/12/2026 (v50 : md5 vérifiés à bord ;
+v51.1 : validé terrain, capture du jour 10:05). Depuis v48 : nuit sombre
+anti-éblouissement + fix priceRestored (v49), **voiture 3D pivotante** sur la
+page — 36 trames rot3d issues du modèle evDash, Image+Repeater+Timer 110 ms,
+ni Canvas ni texture géante (v50) — et **accueil 3D** : chips
+Batterie/Autonomie sous la voiture, pastille éclair + ficelle branchée sur le
+flanc, tap = ouverture/fermeture trappe via `POST /chargedoor/open|close`
+(v51.1). La tuile Batterie remplace la tuile « battery »
 SCOURGE (retirée et archivée).
+
+![Accueil 3D — chips sous la voiture + pastille/ficelle trappe de charge](captures-accueil/capture-port-jour-live.png)
 
 ![Page Batterie — rejeu de la session route du 25/12, graphe puissance v47, zoom 50 km](visuel/capture_v47_rejeu_route.png)
 
@@ -21,17 +28,23 @@ SCOURGE (retirée et archivée).
 | `qml/HomeScreen/main.qml` | main.qml déployé : calque icônes wifi + indicateur « DC xxx kW » dans la barre du haut |
 | `qml/HomeScreen/main.qml.test-icone-dc` | Variante de test de l'indicateur DC : affiché en permanence, valeur figée 230 kW |
 | `qml/component/BatterieTile.qml` | Tuile de l'écran d'accueil (label « Batterie », valeurs T° + kW) |
-| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions (DC et route), T° extérieure, SOC session, projection de coût, prix persistant, bouton inactif sur preheat véhicule, ETA estimée (v48) |
+| `qml/HomeScreen/BatteriePage.qml` | Sous-menu : graphes T°/puissance, session, coût, preheat, trappe de charge, rejeu des sessions (DC et route), T° extérieure, SOC session, projection de coût, prix persistant, bouton inactif sur preheat véhicule, ETA estimée (v48), nuit sombre (v49), voiture 3D pivotante tactile (v50/v51) |
+| `qml/component/QBatteryHomeItemEco3.qml` | **Accueil 3D** : fond usine masqué, voiture rot3d-accueil (4 variantes jour/nuit × normal/red), % sur le vitrage, chip Autonomie (v51.1) |
+| `qml/component/QButtonBatteryHomeItemEco3.qml` | **Accueil 3D** : chips Batterie/Autonomie sous la voiture + pastille éclair/ficelle trappe de charge — tap = `POST /chargedoor/open\|close` daemon 8088, état `/status` rafraîchi 5 s (v51.1) |
 | `qml/component/battmon/BattMon.qml` | Collecte temps réel (daemon `127.0.0.1:8088`), estimations, historiques, échantillonnage traction 4 h (v47) |
 | `qml/component/battmon/qmldir` | Déclaration du singleton BattMon |
 | `qml/component/battmon/ioniq5_model_small.png` | Image véhicule de la box coût |
 | `qml/component/battmon/ioniq5_wire_bg.png` | Fond d'écran filaire de la page (masqué la nuit) |
+| `qml/component/battmon/rot3d/` | 36 trames 260×154 de la voiture 3D pivotante de la page (v50, modèle evDash, cycle Timer 110 ms) |
+| `qml/component/rot3d-accueil/` | 4 rendus de la voiture 3D de l'accueil (jour/nuit × normal/red, v51.1) |
 | `scripts/install.sh` | Test anti-écran-noir puis injection (wifi ou hotspot) |
 | `scripts/check_qml.py` | Vérif d'équilibre des délimiteurs du QML modifié (scanner à états) |
+| `rot3d-generateur-accueil.py`, `rot3d-generateur-frames2.py` | Générateurs des rendus 3D (maillage → PNG : décimation clustering, z-buffer, lambert, supersampling ×2) |
 | `daemon/src/` | Source du daemon v6 (2026-12-20.6) : `/status`, `/sessions`, `/history`, `/price`, `/env` — CSV sessions 5 champs (SOC, kW, T° batt, T° ext) |
 | `demo/` | Session DC fictive de test (celle embarquée sur la voiture) : charge 9 → 85 %, 40 min, coupure contact 10 min, T° ext loguée |
-| `package/` | Paquets prêts à copier : `tuile-batterie-v1.tar.gz` (historique) + `tuile-batterie-complete-v48-20261229.zip` — **paquet complet de restauration** (état v48 + manifeste md5 + guide pas à pas + bazar historique v8 → v46) |
+| `package/` | Paquets prêts à copier : `tuile-batterie-v1.tar.gz` (historique) + `tuile-batterie-complete-v51.1-20261230.zip` — **paquet complet de restauration, référence** (état v51.1, manifeste md5 84 fichiers, guide pas à pas) + `tuile-batterie-complete-v48-20261229.zip` (état v48 + bazar historique v8 → v46) |
 | `visuel/` | Captures jour/nuit, capture v47 (rejeu route), schéma de fonctionnement, mockups validés, GIF d'animation de charge |
+| `captures-accueil/` | Capture live de l'accueil 3D (trappe ouverte, jour, 30/12) |
 | `ETAT_FINAL.md` | Journal complet des versions v11 → v35 (tests, injections, md5, backups) |
 | `NOTES-CORRECTIONS.md` | Journal des corrections et injections v36 → v47.8 (29/12) |
 
@@ -175,6 +188,9 @@ SCOURGE (retirée et archivée).
 | v47.7 | Rejeu fluide : décimation ~1 200 pts (pics conservés), tracé T° allégé, plus de repaints à vide en rejeu |
 | v47.8 | **V1.3** : coût = projection live hors charge, prix restauré du daemon au démarrage (fini l'init 0,59), chip Direct remonté, points discrets du tracé T° rejeu supprimés |
 | v48 | **V1.3.1** : bouton inactif pendant un preheat lancé par le véhicule (réactivation ≤ 5 s après relâchement du BMS, ou quand la T° redescend sous 21 °C si la consigne est atteinte), ETA « estimée » pendant les 3-5 premières minutes (mini-table du modèle appris — le capteur 0x2FC rapporte des degrés entiers — la mesure reprend la main ensuite) |
+| v49 | Nuit sombre anti-éblouissement + fix `priceRestored` |
+| v50 | **Voiture 3D pivotante** sur la page : 36 trames rot3d 260×154 (modèle Ioniq 5 extrait de l'APK evDash, CC-BY 4.0 dannzjs/Sketchfab, décimation clustering 8657 sommets / 19 123 triangles), rendu z-buffer + lambert + supersampling ×2, cycle Timer QML 110 ms — Image+Repeater+Timer uniquement, ni Canvas ni texture géante (limite SoC) |
+| v51–v51.1 | **Accueil 3D** : chips Batterie/Autonomie calées sous la voiture, pastille éclair + ficelle bezier branchée sur le flanc (tap = `POST /chargedoor/open\|close`, état `/status` 5 s, éclair vert + liseré vert port ouvert, pastille grise daemon off), tactile rot3d (signe corrigé après retour utilisateur) |
 
 ## V1.2.1 déployée (20/12 soir)
 
@@ -238,16 +254,24 @@ tar xzf /media/usb/tuile-batterie-v1.tar.gz -C /tmp
 cd /tmp/tuile-batterie-v1 && ./scripts/install.sh
 ```
 
-## md5 (état V1.3 — v47.8, vérifiés sur la voiture le 29/12/2026)
+## md5 (état v51.1 — paquet de restauration du 30/12/2026)
+
+Octets exacts poussés/injectés le 30/12 (QML v51.1 depuis le dépôt,
+infrastructure et données depuis l'état embarqué du 30/12). Liste complète
+aux chemins voiture dans `package/tuile-batterie-complete-v51.1-20261230.zip`
+(`MANIFESTE.md5`, 84 fichiers — rot3d/ et rot3d-accueil/ inclus) :
 
 ```
-88bf66b32d8b0ee4391a156b6931f436  qml/HomeScreen/BatteriePage.qml
-05296e783d7b1a138ecec26e46e204c1  qml/component/battmon/BattMon.qml
+90485d683bd72337d7119ca5b8edb0d0  qml/HomeScreen/BatteriePage.qml              (v51.1)
+0481eae5b122962c3de400f3953bf035  qml/component/QBatteryHomeItemEco3.qml       (v51.1)
+18e703899933cb276766ba741c4a4574  qml/component/QButtonBatteryHomeItemEco3.qml (v51.1)
 c4bbba23ff3a0740ea00a0e487067207  qml/component/BatterieTile.qml
+05296e783d7b1a138ecec26e46e204c1  qml/component/battmon/BattMon.qml
 6fde7a0d9b94abf461a594a68246923e  qml/component/battmon/qmldir
 0cb1cc231db4060e38655860276e299b  qml/component/battmon/ioniq5_model_small.png
 e6f8ee518d41bf28edf7682b38a1da22  qml/component/battmon/ioniq5_wire_bg.png
-5ace8229e0825a3b28bd6de06e352360  qml/HomeScreen/QHMI_HomeScreenMain_Advanced.qml (inchangé)
+604d9c7af8f56982946e9ab00aca866f  qml/HomeScreen/QHMI_HomeScreenMain_Advanced.qml (copie voiture 30/12)
+e75e79a1b8058cb722a35656e7d21d2b  qml/HomeScreen/main.qml (icônes v3, calque icone-dc-ui)
 ```
 
 ## Origine et licences
