@@ -133,13 +133,24 @@ Item {
         if (AppHomeModel.dayLightSuffix === undefined) return false
         return AppHomeModel.dayLightSuffix !== "#GUI_DAY"
     }
-    readonly property color boxColor: pageNight ? "#B4B4B4" : "#CCFFFFFF"
+    readonly property color boxColor: pageNight ? "#2E3236" : "#CCFFFFFF"
 
     // v30 : fonds des boutons Home / Kill log et chips desactivees
     // (Start/Port blocked) — blancs fixes le jour, gris la nuit
-    readonly property color btnBg: pageNight ? "#B4B4B4" : "#FFFFFF"
-    readonly property color btnBgPressed: pageNight ? "#9E9E9E" : "#E6E6E6"
-    readonly property color btnBgDisabled: pageNight ? "#B4B4B4" : "#F1F6F8"
+    readonly property color btnBg: pageNight ? "#3A4046" : "#FFFFFF"
+    readonly property color btnBgPressed: pageNight ? "#4A5056" : "#E6E6E6"
+    readonly property color btnBgDisabled: pageNight ? "#33383D" : "#F1F6F8"
+    // v49 : nuit sombre anti-eblouissement (meme traitement que la tuile
+    // wifi v9.1) : cartes #2E3236, textes clairs, grilles ardoise ;
+    // jour strictement inchange.
+    readonly property color inkMain:   pageNight ? "#D8DCE0" : "#000000"
+    readonly property color inkDark:   pageNight ? "#D8DCE0" : "#333C44"
+    readonly property color inkSub:    pageNight ? "#A8B0B8" : "#5F747D"
+    readonly property color boxBorder: pageNight ? "#4A5056" : "#C8C8C8"
+    readonly property color gridLine:  pageNight ? "#3A4046" : "#E0E0E0"
+    readonly property color gridZero:  pageNight ? "#5A646E" : "#8A949E"
+    readonly property color rowDivider: pageNight ? "#3A4046" : "#E1E5E9"
+    readonly property color rowPressed: pageNight ? "#3A4046" : "#E0F2FC"
 
     // v32 : couleurs du trace rejeu — le gris #808991 disparait sur le fond
     // de carte nuit #B4B4B4 ; la nuit on passe a l'ardoise foncée, jour inchange
@@ -615,22 +626,22 @@ Item {
         var top = 1000
         for (var k = 0; k < steps.length; k++)
             if (p98 <= steps[k]) { top = steps[k]; break }
-        ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
-        ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+        ctx.strokeStyle = root.gridLine; ctx.lineWidth = 1
+        ctx.fillStyle = root.inkMain; ctx.font = "12px sans-serif"
         var zeroY = ch - botH - plotH / 2
         for (var g = 0; g <= 4; g++) {
             var gy = ch - botH - g * plotH / 4
-            ctx.strokeStyle = (g === 2) ? "#8A949E" : "#E0E0E0"   // l'axe zero se demarque
+            ctx.strokeStyle = (g === 2) ? root.gridZero : root.gridLine   // l'axe zero se demarque
             ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(cw, gy); ctx.stroke()
             var val = -top + g * top / 2
             ctx.fillText(Math.round(val) + "", 2, gy + 4)
         }
-        ctx.strokeStyle = "#C8C8C8"
+        ctx.strokeStyle = root.gridLine
         ctx.strokeRect(axisW, 16, plotW, plotH)
         // pas de donnees tracables — cadre vide, message discret si fourni
         if (end - start < 2 || kmAt.length < end || kmEnd <= 0) {
             if (emptyMsg !== "") {
-                ctx.fillStyle = "#5F747D"; ctx.font = "13px sans-serif"
+                ctx.fillStyle = root.inkSub; ctx.font = "13px sans-serif"
                 ctx.fillText(emptyMsg, axisW + plotW / 2 - 110, zeroY - 8)
             }
             return
@@ -718,7 +729,7 @@ Item {
             ctx.strokeStyle = "#8A949E"; ctx.lineWidth = 1.5
             ctx.beginPath(); ctx.moveTo(axisW + 12, 26); ctx.lineTo(axisW + 26, 26); ctx.stroke()
             ctx.beginPath(); ctx.moveTo(axisW + 30, 26); ctx.lineTo(axisW + 44, 26); ctx.stroke()
-            ctx.fillStyle = "#5F747D"; ctx.font = "11px sans-serif"
+            ctx.fillStyle = root.inkSub; ctx.font = "11px sans-serif"
             ctx.fillText("trou du log", axisW + 50, 30)
         }
         // v47.5 : marqueurs des pics coupes — un triangle au bord du cadre
@@ -1406,15 +1417,15 @@ Item {
                        ? "#068FC0" : "#07A8DF"
             }
             border.width: buttonEnabled ? 0 : 1
-            border.color: "#C5D5DE"
+            border.color: root.boxBorder
 
             QText {
                 anchors.centerIn: parent
                 text: root.doorButtonText()
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
-                color: !doorButton.buttonEnabled ? "#5F747D"
-                       : (root.doorOpen ? "#FFFFFF" : "#000000")
+                color: !doorButton.buttonEnabled ? root.inkSub
+                       : (root.doorOpen ? "#FFFFFF" : root.inkMain)
             }
 
             MouseArea {
@@ -1456,15 +1467,15 @@ Item {
                        ? "#068FC0" : "#07A8DF"
             }
             border.width: buttonEnabled ? 0 : 1
-            border.color: "#C5D5DE"
+            border.color: root.boxBorder
 
             QText {
                 anchors.centerIn: parent
                 text: root.phButtonText()
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
-                color: !preheatButton.buttonEnabled ? "#5F747D"
-                       : (root.phOn ? "#FFFFFF" : "#000000")
+                color: !preheatButton.buttonEnabled ? root.inkSub
+                       : (root.phOn ? "#FFFFFF" : root.inkMain)
             }
 
             MouseArea {
@@ -1596,8 +1607,8 @@ Item {
                                       : (root.replayActive ? "Stop rejeu" : "Rejouer")
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
-                color: !rejouerButton.buttonEnabled ? "#5F747D"
-                       : (root.replayActive ? "#FFFFFF" : "#000000")
+                color: !rejouerButton.buttonEnabled ? root.inkSub
+                       : (root.replayActive ? "#FFFFFF" : root.inkMain)
             }
 
             MouseArea {
@@ -1640,7 +1651,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.replayChipText()
                 font.pixelSize: 14
-                color: "#333C44"
+                color: root.inkDark
             }
             // absorbe les clics : rien ne doit passer au travers du chip
             MouseArea { anchors.fill: parent }
@@ -1695,8 +1706,8 @@ Item {
                 text: "New Road Trip"
                 font.pixelSize: ConstantModel.FONT_SIZE_24
                 textBold: true
-                color: !driveButton.buttonEnabled ? "#5F747D"
-                       : (root.driveManual ? "#FFFFFF" : "#000000")
+                color: !driveButton.buttonEnabled ? root.inkSub
+                       : (root.driveManual ? "#FFFFFF" : root.inkMain)
             }
 
             MouseArea {
@@ -1731,7 +1742,7 @@ Item {
             height: Math.max(root.sesMenuItems.length > 10 ? 10 : root.sesMenuItems.length,
                              root.driveMenuItems.length > 10 ? 10 : root.driveMenuItems.length) * 36 + 28
             radius: 12
-            color: root.pageNight ? "#B4B4B4" : "#FFFFFF"
+            color: root.pageNight ? "#3A4046" : "#FFFFFF"
             border.color: "#5A646E"
             border.width: 2
             z: 50
@@ -1739,16 +1750,16 @@ Item {
             QText {
                 x: 18; y: 5
                 text: "Recharge"
-                font.pixelSize: 12; textBold: true; color: "#5F747D"
+                font.pixelSize: 12; textBold: true; color: root.inkSub
             }
             QText {
                 x: 518; y: 5
                 text: "Route"
-                font.pixelSize: 12; textBold: true; color: "#5F747D"
+                font.pixelSize: 12; textBold: true; color: root.inkSub
             }
             Rectangle {
                 x: 500; y: 6; width: 1; height: parent.height - 12
-                color: root.pageNight ? "#8A949E" : "#E1E5E9"
+                color: root.pageNight ? "#3A4046" : "#E1E5E9"
             }
 
             Column {
@@ -1760,7 +1771,7 @@ Item {
                         property var it: root.sesMenuItems[index]
                         Rectangle {
                             anchors.fill: parent; anchors.margins: 2; radius: 8
-                            color: sesRowMouse.pressed ? "#E0F2FC" : "transparent"
+                            color: sesRowMouse.pressed ? root.rowPressed : "transparent"
                         }
                         QText {
                             // v42 : largeur bornee + elide (place pour la
@@ -1770,7 +1781,7 @@ Item {
                             elide: Text.ElideRight
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
-                            font.pixelSize: 15; color: "#333C44"
+                            font.pixelSize: 15; color: root.inkDark
                         }
                         // v35 : SOC depart -> fin, au centre de la ligne
                         QText {
@@ -1778,7 +1789,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: (it && !it.active)
                                   ? root.fmtSocRange(it.soc_start, it.soc_end, true) : ""
-                            font.pixelSize: 15; color: "#333C44"
+                            font.pixelSize: 15; color: root.inkDark
                         }
                         QText {
                             anchors.right: parent.right; anchors.rightMargin: 34
@@ -1787,7 +1798,7 @@ Item {
                                         + " \u00b7 "
                                         + (it.kw_max > 0 ? Math.round(it.kw_max) + " kW" : "--"))
                                      : ""
-                            font.pixelSize: 15; color: "#333C44"
+                            font.pixelSize: 15; color: root.inkDark
                         }
                         MouseArea {
                             id: sesRowMouse; anchors.fill: parent
@@ -1868,7 +1879,7 @@ Item {
                             anchors.bottom: parent.bottom; anchors.left: parent.left
                             anchors.leftMargin: 8; anchors.right: parent.right
                             anchors.rightMargin: 8; height: 1
-                            color: index < 9 ? "#E1E5E9" : "transparent"
+                            color: index < 9 ? root.rowDivider : "transparent"
                         }
                     }
                 }
@@ -1887,7 +1898,7 @@ Item {
                         property var it: root.driveMenuItems[index]
                         Rectangle {
                             anchors.fill: parent; anchors.margins: 2; radius: 8
-                            color: drvRowMouse.pressed ? "#E0F2FC" : "transparent"
+                            color: drvRowMouse.pressed ? root.rowPressed : "transparent"
                         }
                         QText {
                             // v42 : espace simple avant (manuelle) ; largeur
@@ -1897,7 +1908,7 @@ Item {
                             text: root.fmtSessionDate(it ? it.start_epoch_ms : 0)
                                   + (it && it.manual ? " (manuelle)" : "")
                             elide: Text.ElideRight
-                            font.pixelSize: 15; color: "#333C44"
+                            font.pixelSize: 15; color: root.inkDark
                         }
                         QText {
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -1909,7 +1920,7 @@ Item {
                                     + (it.energy_kwh > 0
                                        ? it.energy_kwh.toFixed(1) + " kWh" : "--")
                                   : ""
-                            font.pixelSize: 15; color: "#333C44"
+                            font.pixelSize: 15; color: root.inkDark
                         }
                         QText {
                             anchors.right: parent.right; anchors.rightMargin: 34
@@ -1921,7 +1932,7 @@ Item {
                                         + (it.avg_kph > 0
                                            ? Math.round(it.avg_kph) + " km/h" : "--"))
                                      : ""
-                            font.pixelSize: 15; color: "#333C44"
+                            font.pixelSize: 15; color: root.inkDark
                         }
                         MouseArea {
                             id: drvRowMouse; anchors.fill: parent
@@ -1999,7 +2010,7 @@ Item {
                             anchors.bottom: parent.bottom; anchors.left: parent.left
                             anchors.leftMargin: 8; anchors.right: parent.right
                             anchors.rightMargin: 8; height: 1
-                            color: index < 9 ? "#E1E5E9" : "transparent"
+                            color: index < 9 ? root.rowDivider : "transparent"
                         }
                     }
                 }
@@ -2026,7 +2037,7 @@ Item {
                 visible: root.delPendingFile !== ""
                 z: 60
                 width: 248; height: 76; radius: 10
-                color: root.pageNight ? "#B4B4B4" : "#FFFFFF"
+                color: root.pageNight ? "#3A4046" : "#FFFFFF"
                 border.color: "#5A646E"; border.width: 2
                 x: Math.max(8, Math.min(parent.width - width - 8,
                                         root.delAnchorX - width - 8))
@@ -2035,7 +2046,7 @@ Item {
                 QText {
                     x: 14; y: 8
                     text: "Supprimer ce log ?"
-                    font.pixelSize: 14; textBold: true; color: "#333C44"
+                    font.pixelSize: 14; textBold: true; color: root.inkDark
                 }
                 Rectangle {
                     x: 14; y: 36; width: 104; height: 30; radius: 15
@@ -2053,11 +2064,11 @@ Item {
                 Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 14
                     y: 36; width: 104; height: 30; radius: 15
-                    color: root.pageNight ? "#9AA4AD" : "#E1E5E9"
+                    color: root.pageNight ? "#4A5056" : "#E1E5E9"
                     border.color: "#5A646E"; border.width: 1
                     QText {
                         anchors.centerIn: parent
-                        text: "Annuler"; font.pixelSize: 14; color: "#333C44"
+                        text: "Annuler"; font.pixelSize: 14; color: root.inkDark
                     }
                     MouseArea {
                         id: delNoMouse; anchors.fill: parent
@@ -2089,7 +2100,7 @@ Item {
                 anchors.centerIn: parent
                 text: "Home"
                 font.pixelSize: ConstantModel.FONT_SIZE_24
-                color: "#000000"
+                color: root.inkMain
             }
 
             MouseArea {
@@ -2127,7 +2138,7 @@ Item {
 
         Rectangle {
             x: 0; y: 284; width: content.sideW; height: content.sideTileH
-            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+            radius: 14; color: root.boxColor; border.color: root.boxBorder; border.width: 1
 
             // v11 : valeur petite a GAUCHE du label SOC, capacite a droite
             QText {
@@ -2141,7 +2152,7 @@ Item {
                 anchors.leftMargin: 10
                 anchors.verticalCenter: socVal.verticalCenter
                 text: "SOC"
-                font.pixelSize: 17; color: "#000000"
+                font.pixelSize: 17; color: root.inkMain
             }
             QText {
                 id: socCap
@@ -2149,7 +2160,7 @@ Item {
                 anchors.rightMargin: 20
                 y: 14
                 text: root.capacityKwh > 0 ? root.capacityKwh.toFixed(1) + " kWh" : "--"
-                font.pixelSize: 13; color: "#000000"
+                font.pixelSize: 13; color: root.inkMain
             }
             // v22 : retour Direct apres balayage (comme les grands graphes)
             // v48 : y:0 — le chip ne chevauche plus la valeur SOC
@@ -2159,7 +2170,7 @@ Item {
                 y: 0
                 visible: !root.socFollowLive
                 text: root.replayActive ? "\u25cf  fin" : "\u25cf  Direct"
-                font.pixelSize: 15; textBold: true; color: "#000000"
+                font.pixelSize: 15; textBold: true; color: root.inkMain
 
                 MouseArea {
                     anchors.fill: parent
@@ -2200,15 +2211,15 @@ Item {
                         if (sOk >= 2) {
                             sLo -= 1; sHi += 1
                             if (sHi - sLo < 4) { sLo -= 2; sHi += 2 }
-                            ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
-                            ctx.fillStyle = "#000000"; ctx.font = "10px sans-serif"
+                            ctx.strokeStyle = root.gridLine; ctx.lineWidth = 1
+                            ctx.fillStyle = root.inkMain; ctx.font = "10px sans-serif"
                             for (var sg = 0; sg <= 4; sg++) {
                                 var sgy = sY1 - sg * (sY1 - sY0) / 4
                                 ctx.beginPath(); ctx.moveTo(sAxisW, sgy); ctx.lineTo(width, sgy); ctx.stroke()
                                 var sval = sLo + sg * (sHi - sLo) / 4
                                 ctx.fillText(Math.round(sval) + "%", 2, sgy + 3)
                             }
-                            ctx.strokeStyle = "#C8C8C8"
+                            ctx.strokeStyle = root.gridLine
                             ctx.strokeRect(sAxisW, sY0, sPlotW, sY1 - sY0)
                             var sTMax = srs[srs.length - 1][0]
                             // v31.2 : fenetre defilante de 600 s (mini SOC)
@@ -2268,15 +2279,15 @@ Item {
                         if (hi - lo < 4) { lo -= 2; hi += 2 }
                     }
                     // grille + etiquettes ordonnees
-                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
-                    ctx.fillStyle = "#000000"; ctx.font = "10px sans-serif"
+                    ctx.strokeStyle = root.gridLine; ctx.lineWidth = 1
+                    ctx.fillStyle = root.inkMain; ctx.font = "10px sans-serif"
                     for (var g = 0; g <= 4; g++) {
                         var gy = plotY1 - g * (plotY1 - plotY0) / 4
                         ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
                         var val = lo + g * (hi - lo) / 4
                         ctx.fillText(Math.round(val) + "%", 2, gy + 3)
                     }
-                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeStyle = root.gridLine
                     ctx.strokeRect(axisW, plotY0, plotW, plotY1 - plotY0)
                     if (s.length < 2 || t.length < s.length) return
                     // balayage v22 : fenetre = [0 .. len-1-offset], etiree
@@ -2334,9 +2345,9 @@ Item {
 
         Rectangle {
             x: 0; y: 458; width: content.sideW; height: content.sideTileH
-            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+            radius: 14; color: root.boxColor; border.color: root.boxBorder; border.width: 1
 
-            QText { x: 20; y: 12; text: "Puissance de recharge"; font.pixelSize: 17; color: "#000000" }
+            QText { x: 20; y: 12; text: "Puissance de recharge"; font.pixelSize: 17; color: root.inkMain }
             QText {
                 x: 20; y: 48
                 text: (root.charging && root.kwShown > 0)
@@ -2349,15 +2360,15 @@ Item {
                 text: root.chgMode !== ""
                       ? "en charge " + root.chgMode
                       : "pas en charge"
-                font.pixelSize: 13; color: "#000000"
+                font.pixelSize: 13; color: root.inkMain
             }
         }
 
         Rectangle {
             x: 0; y: 110; width: content.sideW; height: content.sideTileH
-            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+            radius: 14; color: root.boxColor; border.color: root.boxBorder; border.width: 1
 
-            QText { x: 20; y: 12; text: "Temp\u00e9rature batterie"; font.pixelSize: 17; color: "#000000" }
+            QText { x: 20; y: 12; text: "Temp\u00e9rature batterie"; font.pixelSize: 17; color: root.inkMain }
             QText {
                 x: 20; y: 48
                 text: root.battValid ? root.battMinC + " \u00b0C" : "--"
@@ -2378,7 +2389,7 @@ Item {
             QText {
                 x: 20; y: 118
                 text: "cellule la plus froide \u00b7 0x2FC"
-                font.pixelSize: 13; color: "#000000"
+                font.pixelSize: 13; color: root.inkMain
             }
         }
 
@@ -2390,13 +2401,13 @@ Item {
             height: content.graphTempH
             radius: 14
             color: root.boxColor
-            border.color: "#C8C8C8"
+            border.color: root.boxBorder
             border.width: 1
 
             QText {
                 x: 20; y: 8
                 text: "Temp\u00e9rature batterie (\u00b0C) \u00b7 2 h"
-                font.pixelSize: 17; color: "#000000"
+                font.pixelSize: 17; color: root.inkMain
             }
 
             // v15 : ETA consigne preheat — centre sur la ligne de titre,
@@ -2494,15 +2505,15 @@ Item {
                         if (tOk >= 2) {
                             if (tHi - tLo < 4) { tLo -= 2; tHi += 2 }
                             else { tLo -= 1; tHi += 1 }
-                            ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
-                            ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                            ctx.strokeStyle = root.gridLine; ctx.lineWidth = 1
+                            ctx.fillStyle = root.inkMain; ctx.font = "12px sans-serif"
                             for (var tg = 0; tg <= 4; tg++) {
                                 var tgy = height - tBotH - tg * tPlotH / 4
                                 ctx.beginPath(); ctx.moveTo(tAxisW, tgy); ctx.lineTo(width, tgy); ctx.stroke()
                                 var tval = tLo + tg * (tHi - tLo) / 4
                                 ctx.fillText(Math.round(tval) + "\u00b0", 2, tgy + 4)
                             }
-                            ctx.strokeStyle = "#C8C8C8"
+                            ctx.strokeStyle = root.gridLine
                             ctx.strokeRect(tAxisW, 16, tPlotW, tPlotH)
                             var tTMax = trs[trs.length - 1][0]
                             if (tTMax > 0) {
@@ -2511,7 +2522,7 @@ Item {
                                     return height - tBotH
                                            - ((trs[iy][3] - tLo) / (tHi - tLo)) * tPlotH
                                 }
-                                ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                                ctx.fillStyle = root.inkMain; ctx.font = "12px sans-serif"
                                 for (var tk = 0; tk <= 4; tk++) {
                                     var tkx = tAxisW + tk * tPlotW / 4
                                     var tAgeMin = Math.round((tTMax - tTMax * tk / 4) / 60)
@@ -2603,8 +2614,8 @@ Item {
                         else { lo -= 1; hi += 1 }
                     }
                     // grille + etiquettes ordonnees
-                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
-                    ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                    ctx.strokeStyle = root.gridLine; ctx.lineWidth = 1
+                    ctx.fillStyle = root.inkMain; ctx.font = "12px sans-serif"
                     for (var g = 0; g <= 4; g++) {
                         var gy = height - botH - g * plotH / 4
                         ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
@@ -2631,7 +2642,7 @@ Item {
                             ctx.fillText(root.fmtAgeMin(ageMin), lx, height - 8)
                         }
                     }
-                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeStyle = root.gridLine
                     ctx.strokeRect(axisW, 16, plotW, plotH)
                     if (end - start < 2 || !timeOk) return
                     // v47.6 : remplissage qui SUIT la couleur de la donnee
@@ -2739,7 +2750,7 @@ Item {
                       : (root.tempFollowLive ? "\u2192 glisser : historique" : "\u25cf  Direct")
                 font.pixelSize: 15
                 textBold: root.tempFollowLive ? false : true
-                color: "#000000"
+                color: root.inkMain
 
                 MouseArea {
                     anchors.fill: parent
@@ -2757,7 +2768,7 @@ Item {
             height: content.graphH
             radius: 14
             color: root.boxColor
-            border.color: "#C8C8C8"
+            border.color: root.boxBorder
             border.width: 1
 
             // v22 : legendes colorisees — "AC vert" = #1FB3A0 (courbe AC),
@@ -2775,12 +2786,12 @@ Item {
                             + (root.kmZoomVisible
                                ? root.kmView + " km \u00b7 " : "10 min \u00b7 ")
                           : "Puissance de recharge (kW) \u00b7 10 min \u00b7 "
-                    font.pixelSize: 17; color: "#000000"
+                    font.pixelSize: 17; color: root.inkMain
                 }
                 QText { visible: !root.powerTractionMode
                         text: "AC vert"; font.pixelSize: 17; color: "#1FB3A0" }
                 QText { visible: !root.powerTractionMode
-                        text: " \u00b7 "; font.pixelSize: 17; color: "#000000" }
+                        text: " \u00b7 "; font.pixelSize: 17; color: root.inkMain }
                 QText { visible: !root.powerTractionMode
                         text: "DC bleu"; font.pixelSize: 17; color: "#13B1E1" }
                 QText { visible: root.powerTractionMode
@@ -2872,17 +2883,17 @@ Item {
                             for (ri = 0; ri < rSteps.length; ri++)
                                 if (rPeak <= rSteps[ri] * 4) { rTop = rSteps[ri] * 4; break }
                         }
-                        ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
-                        ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                        ctx.strokeStyle = root.gridLine; ctx.lineWidth = 1
+                        ctx.fillStyle = root.inkMain; ctx.font = "12px sans-serif"
                         for (var rg = 0; rg <= 4; rg++) {
                             var rgy = height - rBotH - rg * rPlotH / 4
                             ctx.strokeStyle = (rSigned && rg === 2)
-                                    ? "#B8C0C6" : "#E0E0E0"   // l'axe zero se demarque
+                                    ? root.gridZero : root.gridLine   // l'axe zero se demarque
                             ctx.beginPath(); ctx.moveTo(rAxisW, rgy); ctx.lineTo(width, rgy); ctx.stroke()
                             var rval = rSigned ? (-rTop + rg * rTop / 2) : (rg * rTop / 4)
                             ctx.fillText((rval % 1 === 0 ? rval : rval.toFixed(1)) + "", 2, rgy + 4)
                         }
-                        ctx.strokeStyle = "#C8C8C8"
+                        ctx.strokeStyle = root.gridLine
                         ctx.strokeRect(rAxisW, 16, rPlotW, rPlotH)
                         var rTMax = rrs.length ? rrs[rrs.length - 1][0] : 1
                         // v31.2 : fenetre defilante de 600 s dans la session ;
@@ -2924,7 +2935,7 @@ Item {
                                            - ((rrs[iy][2] + rTop) / (2 * rTop)) * rPlotH
                                 return height - rBotH - (rrs[iy][2] / rTop) * rPlotH
                             }
-                            ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                            ctx.fillStyle = root.inkMain; ctx.font = "12px sans-serif"
                             for (var rk = 0; rk <= 4; rk++) {
                                 var rkx = rAxisW + rk * rPlotW / 4
                                 var rkT = rTLeft + (rTRight - rTLeft) * rk / 4
@@ -2958,7 +2969,7 @@ Item {
                                         || rPts[rgi][3] >= 1
                                         || rPts[rgi - 1][3] >= 1) rGap = true
                             if (rGap) {
-                                ctx.fillStyle = "#5F747D"; ctx.font = "11px sans-serif"
+                                ctx.fillStyle = root.inkSub; ctx.font = "11px sans-serif"
                                 ctx.fillText("\u2500 \u2500 reconstruction",
                                              rAxisW + 10, 28)
                             }
@@ -2990,8 +3001,8 @@ Item {
                     var plotH = height - 16 - botH
                     var top = sc.top
                     // grille + etiquettes ordonnees
-                    ctx.strokeStyle = "#E0E0E0"; ctx.lineWidth = 1
-                    ctx.fillStyle = "#000000"; ctx.font = "12px sans-serif"
+                    ctx.strokeStyle = root.gridLine; ctx.lineWidth = 1
+                    ctx.fillStyle = root.inkMain; ctx.font = "12px sans-serif"
                     for (var g = 0; g <= 4; g++) {
                         var gy = height - botH - g * plotH / 4
                         ctx.beginPath(); ctx.moveTo(axisW, gy); ctx.lineTo(width, gy); ctx.stroke()
@@ -3013,7 +3024,7 @@ Item {
                                          kx - (ageMin <= 0 ? 30 : 14), height - 8)
                         }
                     }
-                    ctx.strokeStyle = "#C8C8C8"
+                    ctx.strokeStyle = root.gridLine
                     ctx.strokeRect(axisW, 16, plotW, plotH)
                     if (end - start < 2) return
                     var bw = plotW / (win - 1)
@@ -3131,7 +3142,7 @@ Item {
                       : (root.followLive ? "\u2192 glisser : historique" : "\u25cf  Direct")
                 font.pixelSize: 15
                 textBold: root.followLive ? false : true
-                color: "#000000"
+                color: root.inkMain
 
                 MouseArea {
                     anchors.fill: parent
@@ -3147,9 +3158,9 @@ Item {
             y: 110
             width: content.rightW
             height: content.rightTopH
-            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+            radius: 14; color: root.boxColor; border.color: root.boxBorder; border.width: 1
 
-            QText { x: 20; y: 12; text: "Session de recharge"; font.pixelSize: 17; color: "#000000" }
+            QText { x: 20; y: 12; text: "Session de recharge"; font.pixelSize: 17; color: root.inkMain }
             // statut en haut a droite (v14 : + heure de fin estimee en AC)
             // v22 : "fin ~ hh h mm" en texte degrade (haut teal -> bas bleu,
             // degrade "Memos vocaux") — QText ne sait pas faire de degradé,
@@ -3187,18 +3198,18 @@ Item {
                         var wFin = ctx.measureText(stFin).width
                         ctx.fillStyle = g
                         ctx.fillText(stFin, width, height - 4)
-                        ctx.fillStyle = "#000000"
+                        ctx.fillStyle = root.inkMain
                         ctx.fillText(stBase + " \u00b7 ", width - wFin, height - 4)
                     } else {
                         // v31 : "rejeu" en gris, statuts live en noir
-                        ctx.fillStyle = root.replayActive ? "#5F747D" : "#000000"
+                        ctx.fillStyle = root.replayActive ? root.inkSub : root.inkMain
                         ctx.fillText(stBase, width, height - 4)
                     }
                 }
             }
 
             // colonne gauche : temps + energie de session
-            QText { x: 20; y: 48; text: "Temps"; font.pixelSize: 15; color: "#000000" }
+            QText { x: 20; y: 48; text: "Temps"; font.pixelSize: 15; color: root.inkMain }
             QText {
                 x: 20; y: 70
                 text: {
@@ -3210,9 +3221,9 @@ Item {
                     return BattMon.lastSessMin >= 0 ? BattMon.fmtDur(BattMon.lastSessMin) : "--"
                 }
                 font.pixelSize: 34; textBold: true
-                color: root.replayActive ? "#5F747D" : "#1FB3A0"
+                color: root.replayActive ? root.inkSub : "#1FB3A0"
             }
-            QText { x: 20; y: 126; text: "Energie"; font.pixelSize: 15; color: "#000000" }
+            QText { x: 20; y: 126; text: "Energie"; font.pixelSize: 15; color: root.inkMain }
             QText {
                 x: 20; y: 148
                 text: {
@@ -3224,13 +3235,13 @@ Item {
                           : (BattMon.lastSessKwh >= 0 ? BattMon.lastSessKwh.toFixed(1) + " kWh" : "--")
                 }
                 font.pixelSize: 34; textBold: true
-                color: root.replayActive ? "#5F747D" : "#1FB3A0"
+                color: root.replayActive ? root.inkSub : "#1FB3A0"
             }
 
             // colonne centrale : puissance moyenne depuis le debut de charge
             // v35 : SOC de la session (depart -> fin) dans le creux du bas
-            QText { x: 195; y: 48; text: "Puissance moyenne"; font.pixelSize: 15; color: "#000000" }
-            QText { x: 195; y: 126; text: "SOC"; font.pixelSize: 15; color: "#000000" }
+            QText { x: 195; y: 48; text: "Puissance moyenne"; font.pixelSize: 15; color: root.inkMain }
+            QText { x: 195; y: 126; text: "SOC"; font.pixelSize: 15; color: root.inkMain }
             QText {
                 x: 195; y: 148
                 text: {
@@ -3248,7 +3259,7 @@ Item {
                 // colonne Estime 100 % (x 365, photo du 23/12 « PAS BEAU ») ;
                 // 28 px tient meme le pire cas "100 -> 100 %"
                 font.pixelSize: 28; textBold: true
-                color: root.replayActive ? "#5F747D" : "#1FB3A0"
+                color: root.replayActive ? root.inkSub : "#1FB3A0"
             }
             QText {
                 x: 195; y: 70
@@ -3268,13 +3279,13 @@ Item {
                     return "--"
                 }
                 font.pixelSize: 34; textBold: true
-                color: root.replayActive ? "#5F747D" : "#1FB3A0"
+                color: root.replayActive ? root.inkSub : "#1FB3A0"
             }
 
             // colonne droite : estimations 80 % / 100 %
             // (v14 : en AC, decompte temps-reel — re-evalue a chaque tick 2 s)
             // v31 : pendant un rejeu, "atteint" si le SOC final l'a atteint
-            QText { x: 365; y: 48; text: "Estim\u00e9 80 %"; font.pixelSize: 15; color: "#000000" }
+            QText { x: 365; y: 48; text: "Estim\u00e9 80 %"; font.pixelSize: 15; color: root.inkMain }
             QText {
                 x: 365; y: 70
                 text: {
@@ -3285,9 +3296,9 @@ Item {
                     return e === -2 ? "atteint" : BattMon.fmtDur(e)
                 }
                 font.pixelSize: 34; textBold: true
-                color: root.replayActive ? "#5F747D" : "#1FB3A0"
+                color: root.replayActive ? root.inkSub : "#1FB3A0"
             }
-            QText { x: 365; y: 126; text: "Estim\u00e9 100 %"; font.pixelSize: 15; color: "#000000" }
+            QText { x: 365; y: 126; text: "Estim\u00e9 100 %"; font.pixelSize: 15; color: root.inkMain }
             QText {
                 x: 365; y: 148
                 text: {
@@ -3297,18 +3308,21 @@ Item {
                     return BattMon.fmtDur(BattMon.estMinTo100())
                 }
                 font.pixelSize: 34; textBold: true
-                color: root.replayActive ? "#5F747D" : "#1FB3A0"
+                color: root.replayActive ? root.inkSub : "#1FB3A0"
             }
         }
 
         // ---- v11 etape 4 : box cout de la recharge (colonne droite 2) ----
         Rectangle {
             id: costBox
+            // v49 : correctif bug v48 — la propriete n'etait jamais declaree,
+            // pullPrice() echouait donc silencieusement (prix jamais restaure)
+            property bool priceRestored: false
             anchors.right: parent.right
             y: 330
             width: content.rightW
             height: content.rightBotH
-            radius: 14; color: root.boxColor; border.color: "#C8C8C8"; border.width: 1
+            radius: 14; color: root.boxColor; border.color: root.boxBorder; border.width: 1
             clip: true
 
             readonly property real priceKwh: wUnit.item && wDix.item && wCen.item
@@ -3322,13 +3336,13 @@ Item {
                               / 100.0 * root.capacityKwh)
                 : -1
 
-            QText { x: 20; y: 12; text: "Co\u00fbt de la recharge  \u20ac/kW"; font.pixelSize: 17; color: "#000000" }
+            QText { x: 20; y: 12; text: "Co\u00fbt de la recharge  \u20ac/kW"; font.pixelSize: 17; color: root.inkMain }
             QText {
                 anchors.right: parent.right
                 anchors.rightMargin: 20
                 y: 12
                 text: "Co\u00fbt estim\u00e9"
-                font.pixelSize: 15; color: "#000000"
+                font.pixelSize: 15; color: root.inkMain
             }
             QText {
                 anchors.right: parent.right
@@ -3379,7 +3393,7 @@ Item {
                             && root.replayMeta.price_eur_kwh >= 0
                             ? " \u00b7 enregistr\u00e9" : " \u00b7 prix actuel"))
                       : ""
-                font.pixelSize: 13; color: "#5F747D"
+                font.pixelSize: 13; color: root.inkSub
             }
 
             // v31.2 : archive le prix aupres du daemon (price.txt + en-tete
